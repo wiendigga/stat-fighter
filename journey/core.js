@@ -2,7 +2,7 @@
 // Shared state and helpers for the journey screens. Classic script: every screen file reads
 // globalThis.StatFighter.kit, so the app still runs from file:// without modules or a build step.
 {
-  const { methods, content, stats, calculate, links } = globalThis.StatFighter;
+  const { methods, content, stats, protocol, rcode, createSession } = globalThis.StatFighter;
   const kit = { methods, content, stats, screens: {} };
   globalThis.StatFighter.kit = kit;
 
@@ -20,54 +20,36 @@
   const firstId = playable()[0][0];
   Object.assign(kit, { listed, regionBy, playable, firstId });
 
-  // ---- Per-fighter drafts and settings ----
+  // ---- The planning session, and what this device remembers of it ----
   const storageKey = 'stat-fighter:journey:v2';
   const scoresKey = 'stat-fighter:scores:v1';
-  const states = Object.fromEntries(Object.values(methods).map(m => [m.id, { draft: { ...m.defaults }, outcome: null, stale: false }]));
   const settings = { effects: true };
+  const session = createSession({ methods, stats, protocol, rcode, version: content.version, disclaimer: content.disclaimer.copy, warn: (...args) => console.warn(...args), changed: () => kit.save() });
+  Object.assign(kit, { session, settings });
   let activeId = firstId;
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved) {
-      for (const m of Object.values(methods)) for (const key of Object.keys(m.defaults)) {
-        if (typeof saved.drafts?.[m.id]?.[key] === 'string') states[m.id].draft[key] = saved.drafts[m.id][key];
-      }
-      if (methods[saved.activeId] && content.fighters[saved.activeId]) activeId = saved.activeId;
-      if (typeof saved.effects === 'boolean') settings.effects = saved.effects;
-    } else {
-      const legacy = JSON.parse(localStorage.getItem('stat-fighter:journey:v1'));
-      if (legacy?.draft) for (const key of Object.keys(methods[firstId].defaults)) if (typeof legacy.draft[key] === 'string') states[firstId].draft[key] = legacy.draft[key];
-      if (typeof legacy?.effects === 'boolean') settings.effects = legacy.effects;
-    }
+    const saved = JSON.parse(localStorage.getItem(storageKey)), legacy = saved ? null : JSON.parse(localStorage.getItem('stat-fighter:journey:v1'));
+    session.restore(saved ?? { drafts: { [firstId]: legacy?.draft } });
+    if (methods[saved?.activeId] && content.fighters[saved.activeId]) activeId = saved.activeId;
+    const effects = (saved ?? legacy)?.effects;
+    if (typeof effects === 'boolean') settings.effects = effects;
   } catch { /* Local-file/private contexts may not provide storage. */ }
-  for (const m of Object.values(methods)) if (!m.modes.some(mode => mode.id === states[m.id].draft.mode)) states[m.id].draft.mode = m.defaults.mode;
-  kit.states = states;
-  kit.settings = settings;
-
-  // Planning extras (dropout allowance, enrolment step) never change the verified number.
-  kit.extraKeys = m => [...(m.dropout === false ? [] : ['dropout']), ...(m.extraFields ?? [])];
-  // The form and shared links calculate here and nowhere else.
-  kit.calculate = (m, inputs, objective) => {
-    const answer = calculate.calculate({ method: m.id, objective, inputs }, { methods, stats });
-    if (answer.error?.cause) console.warn('Calculation failed.', answer.error.cause);
-    return answer;
+  kit.save = () => {
+    try { localStorage.setItem(storageKey, JSON.stringify({ ...session.snapshot(), effects: settings.effects })); } catch { /* storage unavailable */ }
   };
 
   // Rotating lines: one stable pick per fighter until the next successful calculation. The seed
   // is never re-rolled on input events and is not saved.
-  kit.newSeed = () => Math.floor(Math.random() * 1e6);
+  const seeds = {};
+  kit.reseed = () => { seeds[kit.activeId] = Math.floor(Math.random() * 1e6); };
   kit.pool = (f, key) => [f[key], ...(f[key + 'More'] ?? [])].filter(Boolean);
-  kit.pick = (list, salt = 0) => list[(kit.state.seed + salt) % list.length];
-  kit.save = () => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify({ activeId: kit.activeId, effects: settings.effects, drafts: Object.fromEntries(Object.entries(states).map(([id, s]) => [id, s.kept ?? s.draft])) }));
-    } catch { /* storage unavailable */ }
-  };
-  kit.choose = id => {
-    kit.activeId = id; kit.method = methods[id]; kit.fighter = content.fighters[id]; kit.state = states[id];
-    if (!Number.isInteger(kit.state.seed)) kit.state.seed = kit.newSeed();
-    kit.save();
-  };
+  kit.pick = (list, salt = 0) => list[(seeds[kit.activeId] + salt) % list.length];
+  // Shortcuts to whoever is in the ring.
+  Object.defineProperties(kit, {
+    activeId: { get: () => session.activeId }, method: { get: () => session.method }, state: { get: () => session.state },
+    fighter: { get: () => content.fighters[session.activeId] },
+  });
+  kit.choose = id => { session.select(id); if (!Number.isInteger(seeds[id])) kit.reseed(); };
   kit.choose(activeId);
   kit.regionId = kit.fighter.region;
   kit.routeError = '';
@@ -90,7 +72,6 @@
   // ---- Paths ----
   kit.path = (stage, id = kit.activeId) => `#${stage}?test=${encodeURIComponent(id)}`;
   kit.regionPath = (id = kit.regionId) => `#continent?region=${encodeURIComponent(id)}`;
-  kit.urlFor = (raw, run = false) => links.write(kit.method, raw, { run });
   // Keep the address bar in step with the draft. Safari throws a SecurityError when replaceState is
   // called too often (holding ▲ on a number field), so a refused update is retried once things settle.
   let urlTimer = 0;

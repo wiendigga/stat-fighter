@@ -82,14 +82,8 @@
   function use(key) {
     const r = compute(), row = r.out?.rows.find(x => x[2] === key);
     if (!row || !view.to) return;
-    const { method: id, field } = view.to, m = kit.methods[id], s = kit.states[id];
-    s.draft[field] = String(Number(row[1].toPrecision(6)));
-    if (!m.modes.find(mode => mode.id === s.draft.mode)?.fields.includes(field)) {
-      const owner = m.modes.find(mode => mode.fields.includes(field));
-      if (owner) s.draft.mode = owner.id;
-    }
-    if (s.outcome) s.stale = true;
-    delete s.kept; kit.save();
+    const { method: id, field } = view.to;
+    kit.session.place(id, field, String(Number(row[1].toPrecision(6))));
     location.hash = kit.path('arena', id);
   }
 
@@ -99,7 +93,7 @@
       view = readState();
       const { tool, mode, values, to } = view;
       const toolList = convert.tools.map(t => `<button type="button" class="j-button${t === tool ? ' hot' : ''}" data-tool="${t.id}" aria-pressed="${t === tool}">${escape(t.title.toUpperCase())}<span aria-hidden="true">${t === tool ? '▶' : ''}</span></button>`).join('');
-      const back = to ? `<p class="j-convert-return">For <b>${escape(content.fighters[to.method].name)}</b>: ${escape(kit.methods[to.method].fieldView(to.field, kit.states[to.method].draft).label ?? to.field)}. <a class="j-text-link" href="${kit.path('arena', to.method)}">← Back to the arena without a value</a></p>` : '';
+      const back = to ? `<p class="j-convert-return">For <b>${escape(content.fighters[to.method].name)}</b>: ${escape(kit.methods[to.method].fieldView(to.field, kit.session.stateOf(to.method).draft).label ?? to.field)}. <a class="j-text-link" href="${kit.path('arena', to.method)}">← Back to the arena without a value</a></p>` : '';
       return kit.cabinet(`${kit.heading('TRAINING ROOM / NO OPPONENT', 'Convert your numbers', 'Translate what you know into what the fighters ask for. Nothing here is a sample size.')}
         <div class="j-convert">
           <nav class="j-convert-tools" aria-label="Conversion tools" data-arrow-nav>${toolList}</nav>

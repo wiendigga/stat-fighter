@@ -4,8 +4,8 @@
 // at once; the fight sequence is decoration on top of it, skippable and absent without effects.
 {
   const kit = globalThis.StatFighter.kit;
-  const { content, stats, escape, fmt, pct } = kit;
-  const { convert, protocol, rcode, calculate } = globalThis.StatFighter;
+  const { content, session, escape, fmt, pct } = kit;
+  const { convert } = globalThis.StatFighter;
   let arenaError = '';
   let fightTimers = [];
   let finishFight = null;
@@ -41,30 +41,13 @@
     return `<div class="j-fields effect-fields${selected?.repeat ? ' j-repeat-fields' : ''}">${m.inputFields(kit.state.draft).map(id => field(id)).join('')}</div>${selected?.repeat ? '<p class="j-small">All group means have equal weight. Change the group count above; hidden group values are retained.</p>' : ''}`;
   }
 
-  // ---- Corner advice: unusual but valid inputs. Advisory only; never blocks a calculation. ----
-  function advice() {
-    const m = kit.method, out = [];
-    let p;
-    try { p = m.normalize(kit.state.draft); } catch { return out; }
-    const r = kit.state.outcome && !kit.state.stale ? kit.state.outcome.result : null;
-    if (['d', 'dᶻ'].includes(m.effectSymbol) && Math.abs(p.effect) > 1) out.push(`${m.effectSymbol} = ${Number(Math.abs(p.effect).toPrecision(3))} is a huge effect. Most real treatments land well below 1. Is this optimistic?`);
-    if (p.power < .8) out.push(`Power ${pct(p.power)} misses a real effect more than one time in five.`);
-    if (p.ratio !== undefined && (p.ratio > 3 || p.ratio < 1 / 3)) out.push('Allocation beyond 3:1 buys the same power with a lot more total sample.');
-    if (!m.marginPlanning && p.alpha > .05) out.push(`Alpha ${p.alpha} is lenient. Check what your field and reviewers accept.`);
-    const { groups, unit } = r ? kit.state.outcome.summary : { groups: [] };
-    if (groups.length) {
-      const smallest = Math.min(...groups.map(g => g.size));
-      if (smallest < 10) out.push(`Only ${smallest} ${groups.length > 1 ? 'per group' : unit}. Approximations and normality checks get shaky this small.`);
-    }
-    out.push(...(m.advice?.(p, r) ?? []));
-    return out;
-  }
+  // ---- Corner: advice, the fighter's line and The Null's ----
   function bubbleText() {
     const f = kit.fighter, s = kit.state;
     if (arenaError) return { text: arenaError, tone: 'error' };
     if (s.outcome && s.stale) return { text: kit.pick(content.lines.stale), tone: 'stale' };
     if (s.outcome) return { text: kit.pick(kit.pool(f, 'resultTitle')), tone: 'win' };
-    const tip = advice()[0];
+    const tip = session.advice()[0];
     return tip ? { text: tip, tone: 'advice' } : { text: kit.pick(kit.pool(f, 'waiting')), tone: '' };
   }
   // The Null's corner: a taunt while waiting, a grudging line after a fresh result, silent otherwise.
@@ -78,7 +61,7 @@
     if (bubble) { bubble.textContent = b.text; bubble.dataset.tone = b.tone; }
     const nullBubble = kit.root.querySelector('#j-null-bubble'), taunt = nullText();
     if (nullBubble) { nullBubble.textContent = taunt; nullBubble.hidden = !taunt; }
-    const box = kit.root.querySelector('#j-advice'), tips = advice();
+    const box = kit.root.querySelector('#j-advice'), tips = session.advice();
     if (box) { box.hidden = !tips.length; box.querySelector('ul').innerHTML = tips.map(t => `<li>${escape(t)}</li>`).join(''); }
     const clock = kit.root.querySelector('#j-clock b');
     if (clock) clock.textContent = kit.state.draft.alpha;
@@ -124,67 +107,27 @@
       ${m.calculationNote ? `<p class="j-small j-calculation-note">${escape(m.calculationNote)}</p>` : ''}`;
   }
 
-  // Dropout allowance: a separate line, so the verified number is never altered.
-  const enrolment = d => protocol.enrolment(kit.method, kit.state.outcome.parameters, kit.state.outcome.result, d);
-  function dropoutLine() {
-    const raw = kit.state.draft.dropout, d = Number(raw);
-    if (raw === undefined || !String(raw).trim() || d === 0) return 'No dropout allowance. Enter a proportion to see how many to enrol.';
-    if (!Number.isFinite(d) || d < 0 || d >= .9) return 'Dropout allowance must be a proportion from 0 to below 0.9.';
-    const e = enrolment(d), r = kit.state.outcome.result;
-    return `ENROL ${fmt.format(e.total)}${e.detail ? ` (${e.detail})` : ''} so that about ${fmt.format(r.total)} remain after ${(d * 100).toFixed(1).replace(/\.0$/, '')}% dropout.`;
-  }
-  const tableRaw = () => ({ ...kit.state.outcome.inputs, ...Object.fromEntries(kit.extraKeys(kit.method).map(k => [k, kit.state.draft[k]])) });
-  // Extras follow the mode of the result (Bell and Towel: dropout for participants, enrolment for events).
-  const shownExtras = () => kit.method.shownExtras(kit.state.outcome.inputs);
-  const showsDropout = () => shownExtras().includes('dropout');
-  function tables() {
-    const m = kit.method;
-    if (!m.resultTables || !kit.state.outcome) return [];
-    const { parameters: p, result: r } = kit.state.outcome;
-    return m.resultTables(tableRaw(), p, r);
-  }
   const tableHtml = t => `<div class="j-table-wrap" tabindex="0" role="region" aria-label="${escape(t.title)}"><table class="j-table${t.columns ? ' j-wide' : ''}"><caption>${escape(t.title)}</caption>${t.columns ? `<thead><tr>${t.columns.map(c => `<th scope="col">${escape(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${t.rows.map(row => t.columns ? `<tr>${row.map(c => `<td>${escape(c)}</td>`).join('')}</tr>` : `<tr><th scope="row">${escape(row[0])}</th><td>${escape(row[1])}</td></tr>`).join('')}</tbody></table></div>${t.note ? `<p class="j-small">${escape(t.note)}</p>` : ''}`;
-  // A report that cannot be built says so and leaves the result and the other reports alone.
-  function report(name, build) {
-    try { return { ok: true, value: build() }; }
-    catch (error) { console.warn(`${name} failed.`, error); return { ok: false, value: `${name} is not available for this result.` }; }
+  function extrasOut(report) {
+    const { ok, value } = report.planning();
+    if (!ok) return `<p class="j-small">${escape(value)}</p>`;
+    return `${value.enrolLine ? `<p class="j-dropout-out">${escape(value.enrolLine)}</p>` : ''}${value.tables.map(tableHtml).join('')}`;
   }
-  function extrasOut() {
-    if (!kit.state.outcome) return '';
-    const out = report('This planning step', extrasHtml);
-    return out.ok ? out.value : `<p class="j-small">${escape(out.value)}</p>`;
-  }
-  function extrasHtml() {
-    return `${showsDropout() ? `<p class="j-dropout-out">${escape(dropoutLine())}</p>` : ''}${tables().map(tableHtml).join('')}`;
-  }
-  // Protocol-ready paragraph: the same numbers as the receipt, the tables and the enrol line.
-  // R code: verify the result with an independent package, and analyse the data.
-  function rSnippets() {
-    const { parameters: p, result: r } = kit.state.outcome, raw = tableRaw();
-    return rcode.snippets(kit.method, raw, p, r, { disclaimer: content.disclaimer.copy });
-  }
-  const rReport = () => { const out = report('R code', rSnippets); return out.ok ? { ...out.value, ok: true } : { ok: false, status: out.value, verify: out.value, analysis: out.value }; };
-  const protocolReport = () => report('Protocol text', protocolText);
-  const reproducible = () => { const s = rReport(); return s.ok && ['exact', 'close'].includes(s.check); };
   const rBlock = (id, title, status, code, stale) => `<details class="j-receipt j-rcode"><summary>${title}</summary><p class="j-small">${escape(status)}</p><pre id="j-${id}" tabindex="0">${escape(code)}</pre><button class="j-button" data-copy="${id}" ${stale ? 'disabled' : ''}>COPY R CODE</button></details>`;
-  function protocolText() {
-    const { parameters: p, result: r } = kit.state.outcome, m = kit.method;
-    return protocol.text(m, tableRaw(), p, r, { dropout: showsDropout() ? kit.state.draft.dropout : 0, version: content.version, engine: kit.state.outcome.engine, disclaimer: content.disclaimer.copy, reproducible: reproducible() });
-  }
   function afterResult() {
     const { outcome, stale } = kit.state, m = kit.method;
     if (!outcome) return '';
     const { parameters: p, result: r, inputs: raw } = outcome;
-    const extras = shownExtras(), text = protocolReport();
+    const report = session.report(), text = report.protocol();
     return `<section class="j-extras" aria-labelledby="j-extras-title">
         <h3 id="j-extras-title">${escape(m.labelsFor(raw).extraTitle)}</h3>
-        <div class="j-fields">${extras.map(id => id === 'dropout' ? dropoutField() : field(id, true)).join('')}</div>
-        <div id="j-extras-out" aria-live="polite">${extrasOut()}</div>
+        <div class="j-fields">${report.extras.map(id => id === 'dropout' ? dropoutField() : field(id, true)).join('')}</div>
+        <div id="j-extras-out" aria-live="polite">${extrasOut(report)}</div>
       </section>
       <section class="j-curve-box" aria-labelledby="j-curve-title"><h3 id="j-curve-title">POWER CURVE / WHAT IF?</h3><div id="j-curve"><p class="j-small">Charging the power curve…</p></div></section>
       <details class="j-receipt"><summary>View the calculation receipt</summary><dl><dt>Method</dt><dd>${m.name}</dd>${m.receipt(raw, p, r).map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(value)}</dd>`).join('')}<dt>Engine / method</dt><dd>${outcome.engine} / ${outcome.methodVersion}</dd></dl><p>${m.allocationRule}</p></details>
       <details class="j-receipt j-protocol"><summary>Protocol text · sample size section</summary><p class="j-small">A draft. Replace everything in [brackets] and check every number against your own assumptions. ${escape(content.disclaimer.short)}</p><pre id="j-protocol-text" tabindex="0">${escape(text.value)}</pre><button class="j-button" data-copy="protocol" ${stale || !text.ok ? 'disabled' : ''}>COPY PROTOCOL TEXT</button></details>
-      ${(() => { const s = rReport(), off = stale || !s.ok; return rBlock('r-verify', 'R code · check this result', s.status, s.verify, off) + rBlock('r-analysis', 'R code · analyse the data', 'Runnable R for the matching analysis. Your data go in a data frame called dat, with the columns described in the comments.', s.analysis, off); })()}
+      ${(() => { const s = report.rcode(), off = stale || !s.ok; return rBlock('r-verify', 'R code · check this result', s.status, s.verify, off) + rBlock('r-analysis', 'R code · analyse the data', 'Runnable R for the matching analysis. Your data go in a data frame called dat, with the columns described in the comments.', s.analysis, off); })()}
       <button class="j-edit-inputs j-text-link" data-edit-inputs type="button">↑ Edit parameters / Rematch</button>
       <div class="j-result-actions"><button class="j-button" data-copy="result" ${stale ? 'disabled' : ''}>COPY RESULT</button><button class="j-button" data-copy="link" ${stale ? 'disabled' : ''}>COPY LINK</button></div>
       <p id="j-copy-status" class="j-small" role="status"></p><textarea id="j-manual-copy" aria-label="Result or link to copy" readonly hidden></textarea>`;
@@ -192,7 +135,7 @@
   const dropoutField = () => `<div class="j-field"><div class="j-field-label"><label for="j-dropout">Dropout allowance</label>${kit.helpButton('dropout', 'Help with dropout allowance')}</div>${numberInput('id="j-dropout" name="dropout" data-extra="dropout" aria-describedby="j-hint-dropout"', { min: 0, max: .9 }, kit.state.draft.dropout ?? '0', 'dropout allowance')}<small id="j-hint-dropout">Proportion expected to drop out, e.g. 0.1. Shown separately; the result above is unchanged.</small><div class="j-presets" aria-label="Dropout presets">${['0', '0.1', '0.2'].map(v => `<button type="button" data-preset="dropout:${v}" aria-label="Set dropout to ${v}">${v}</button>`).join('')}</div></div>`;
 
   // ---- Power curve and what-if table, from the method's own fixed-size evaluator ----
-  function curveSvg(points, p, r) {
+  function curveSvg(points, { inputs, parameters: p, result: r }) {
     const W = 320, H = 168, L = 36, R = 10, T = 10, B = 26;
     const xs = points.map(([x]) => x), x0 = Math.min(...xs), x1 = Math.max(...xs);
     const X = x => L + (x - x0) / Math.max(1, x1 - x0) * (W - L - R), Y = y => T + (1 - y) * (H - T - B);
@@ -200,7 +143,7 @@
     const first = points[0], last = points.at(-1);
     // Describe what was drawn. Power can dip between the sampled sizes (exact tests, Welch), so the
     // text claims neither a steady rise nor a first crossing that was not computed.
-    const label = `Power curve, sampled at ${points.length} sizes from ${fmt.format(first[0])} (power ${pct(first[1])}) to ${fmt.format(last[0])} ${kit.method.labelsFor(kit.state.outcome.inputs).unit} (power ${pct(last[1])}). The planned size is ${fmt.format(r.total)}, with power ${pct(r.power)} for a target of ${pct(p.power)}.${r.first && r.first < r.total ? ` Power first reaches the target at ${fmt.format(r.first)} but dips below it again before ${fmt.format(r.total)}.` : ''}`;
+    const label = `Power curve, sampled at ${points.length} sizes from ${fmt.format(first[0])} (power ${pct(first[1])}) to ${fmt.format(last[0])} ${kit.method.labelsFor(inputs).unit} (power ${pct(last[1])}). The planned size is ${fmt.format(r.total)}, with power ${pct(r.power)} for a target of ${pct(p.power)}.${r.first && r.first < r.total ? ` Power first reaches the target at ${fmt.format(r.first)} but dips below it again before ${fmt.format(r.total)}.` : ''}`;
     return `<svg class="j-curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escape(label)}" shape-rendering="crispEdges">
       ${[0, .5, 1].map(y => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${L - 4}" y="${Y(y) + 3}" text-anchor="end">${y * 100}%</text>`).join('')}
       <line class="target" x1="${L}" x2="${W - R}" y1="${Y(p.power)}" y2="${Y(p.power)}"/>
@@ -210,20 +153,13 @@
     </svg>`;
   }
   function drawCurve() {
-    const outcome = kit.state.outcome, target = kit.root.querySelector('#j-curve');
-    if (!outcome || !target) return;
-    const m = kit.method, { parameters: p, result: r } = outcome, points = [];
-    const lo = Math.max(1, Math.floor(r.n / 4)), hi = Math.max(r.n * 2, r.n + 8), step = Math.max(1, Math.ceil((hi - lo) / 28));
-    for (let n = lo; n <= hi; n += step) { try { const q = m.powerAt(stats, p, n); points.push([q.total, q.power]); } catch { /* below the method's minimum */ } }
-    points.push([r.total, r.power]);
-    points.sort((a, b) => a[0] - b[0]);
-    const unique = points.filter((pt, i) => i === 0 || pt[0] !== points[i - 1][0]);
-    const rows = [.8, .9, .95].map(t => {
-      try { const x = calculate.solve(m, outcome.objective, { ...p, power: t }, stats).result; return `<tr${Math.abs(t - p.power) < 1e-12 ? ' class="current"' : ''}><th scope="row">${pct(t)}</th><td>${fmt.format(x.total)}</td><td>${pct(x.power)}</td></tr>`; }
-      catch (error) { return `<tr><th scope="row">${pct(t)}</th><td colspan="2">${escape(error.message)}</td></tr>`; }
-    }).join('');
-    if (kit.state.outcome !== outcome) return;
-    target.innerHTML = `${unique.length > 1 ? curveSvg(unique, p, r) : ''}<table class="j-table j-whatif"><caption>What if you wanted more power?</caption><thead><tr><th scope="col">Target</th><th scope="col">${escape(m.labelsFor(outcome.inputs).totalLabel.toLowerCase())}</th><th scope="col">Achieved</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const report = session.report(), target = kit.root.querySelector('#j-curve');
+    if (!report || !target) return;
+    const points = report.curve();
+    const rows = report.whatIf().map(x => x.error
+      ? `<tr><th scope="row">${pct(x.target)}</th><td colspan="2">${escape(x.error)}</td></tr>`
+      : `<tr${x.current ? ' class="current"' : ''}><th scope="row">${pct(x.target)}</th><td>${fmt.format(x.total)}</td><td>${pct(x.power)}</td></tr>`).join('');
+    target.innerHTML = `${points.length > 1 ? curveSvg(points, report.record) : ''}<table class="j-table j-whatif"><caption>What if you wanted more power?</caption><thead><tr><th scope="col">Target</th><th scope="col">${escape(kit.method.labelsFor(report.record.inputs).totalLabel.toLowerCase())}</th><th scope="col">Achieved</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   function refreshResult() {
@@ -280,17 +216,9 @@
 
   // ---- Copying ----
   async function copy(kind) {
-    const s = kit.state, m = kit.method;
-    if (!s.outcome || s.stale) return;
-    const { result: r, parameters: p } = s.outcome, raw = tableRaw();
-    const text = kind === 'link' ? location.href.split('#')[0] + kit.urlFor(raw, true) : kind === 'protocol' ? protocolText() : kind === 'r-verify' ? rSnippets().verify : kind === 'r-analysis' ? rSnippets().analysis : [
-      `STAT FIGHTER ’89 — ${m.name}`, `Required: ${r.total} ${m.labelsFor(s.outcome.inputs).unit}`,
-      ...m.allocations(r, p).map(([label, value]) => `${label}: ${value}`), `Achieved power: ${pct(r.power)}; target: ${pct(p.power)}`,
-      ...(!showsDropout() || !Number(s.draft.dropout) ? [] : [dropoutLine()]),
-      ...m.receipt(s.outcome.inputs, p, r).map(([label, value]) => `${label}: ${value}`),
-      ...tables().flatMap(t => [t.title, ...(t.columns ? [t.columns.join(' | ')] : []), ...t.rows.map(row => row.join(t.columns ? ' | ' : ': ')), ...(t.note ? [t.note] : [])]),
-      m.assumptions, m.allocationRule, `Engine ${s.outcome.engine} / method ${s.outcome.methodVersion}; objective: ${calculate.objectives[s.outcome.objective].label}.`, content.disclaimer.copy,
-    ].join('\n');
+    if (!session.current()) return;
+    const report = session.report();
+    const text = kind === 'link' ? location.href.split('#')[0] + session.link() : kind === 'protocol' ? report.protocol().value : kind === 'r-verify' ? report.rcode().verify : kind === 'r-analysis' ? report.rcode().analysis : report.text();
     const status = kit.root.querySelector('#j-copy-status');
     try { await navigator.clipboard.writeText(text); status.textContent = `${{ link: 'Link', protocol: 'Protocol text', 'r-verify': 'R code', 'r-analysis': 'R code' }[kind] ?? 'Result'} copied.`; }
     catch { const area = kit.root.querySelector('#j-manual-copy'); area.hidden = false; area.value = text; area.focus(); area.select(); status.textContent = 'Select and copy the text below.'; }
@@ -365,21 +293,17 @@
   };
 
   function derived() { const target = kit.root.querySelector('#j-derived'); if (target) target.textContent = kit.method.derive(kit.state.draft); }
-  function syncDraft(form) {
-    const m = kit.method, s = kit.state, raw = Object.fromEntries(new FormData(form));
-    for (const key of Object.keys(m.defaults)) if (Object.hasOwn(raw, key)) s.draft[key] = raw[key];
-    if (s.outcome) s.stale = true;
-    delete s.kept; kit.save(); kit.replaceUrl(kit.urlFor(s.draft));
-  }
+  // The form's values into the session, and the address bar along with them.
+  function syncDraft(form, changedId) { session.edit(Object.fromEntries(new FormData(form)), changedId); kit.replaceUrl(session.link()); }
   function updateExtra(input) {
-    const s = kit.state;
-    s.draft[input.dataset.extra] = input.value; delete s.kept; kit.save();
-    kit.replaceUrl(kit.urlFor(s.outcome && !s.stale ? tableRaw() : s.draft, Boolean(s.outcome && !s.stale)));
+    session.setExtra(input.dataset.extra, input.value);
+    kit.replaceUrl(session.link());
+    const report = session.report(), fill = (id, text) => { const el = kit.root.querySelector(id); if (el) el.textContent = text; };
+    if (!report) return;
     const out = kit.root.querySelector('#j-extras-out');
-    if (out) out.innerHTML = extrasOut();
-    const text = kit.root.querySelector('#j-protocol-text');
-    if (text && s.outcome) text.textContent = protocolReport().value;
-    if (s.outcome && kit.root.querySelector('#j-r-verify')) { const r = rReport(); kit.root.querySelector('#j-r-verify').textContent = r.verify; kit.root.querySelector('#j-r-analysis').textContent = r.analysis; }
+    if (out) out.innerHTML = extrasOut(report);
+    const code = report.rcode();
+    fill('#j-protocol-text', report.protocol().value); fill('#j-r-verify', code.verify); fill('#j-r-analysis', code.analysis);
   }
 
   function wireForm() {
@@ -395,14 +319,12 @@
     };
     form.onchange = event => {
       if (event.target.name === 'mode') {
-        const mode = event.target.value; syncDraft(form); kit.state.draft.mode = mode; kit.save();
-        kit.replaceUrl(kit.urlFor(kit.state.draft));
+        const mode = event.target.value; syncDraft(form);
         kit.rerender();
         kit.root.querySelector(`input[name="mode"][value="${mode}"]`)?.focus();
       } else if (m().refreshOn?.includes(event.target.name)) {
         // A choice that shows, hides or relabels other design fields (Bell and Towel's ρ / γ).
-        const name = event.target.name; syncDraft(form); m().fieldChanged?.(name, kit.state.draft); kit.save();
-        kit.replaceUrl(kit.urlFor(kit.state.draft));
+        const name = event.target.name; syncDraft(form, name);
         kit.root.querySelector('.j-design-fields').innerHTML = designFields(); derived();
         kit.root.querySelector(`#j-${name}`)?.focus();
       } else {
@@ -427,8 +349,7 @@
       event.preventDefault(); syncDraft(form); kit.emit('calculationStarted');
       const errorBox = kit.root.querySelector('#j-error'); errorBox.hidden = true; arenaError = '';
       for (const el of form.querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid');
-      const s = kit.state, method = m();
-      const answer = kit.calculate(method, s.draft);
+      const s = kit.state, answer = session.calculate();
       if (!answer.ok) {
         const { error } = answer;
         errorBox.textContent = error.message; errorBox.hidden = false; arenaError = error.message;
@@ -438,10 +359,10 @@
         kit.emit('validationFailed');
         return;
       }
-      const { result, summary } = s.outcome = answer.record;
-      s.stale = false; kit.routeError = ''; s.seed = kit.newSeed();
-      kit.replaceUrl(kit.urlFor(tableRaw(), true));
-      kit.recordScore({ id: method.id, name: kit.fighter.name, total: summary.total, unit: summary.unit, power: result.power, at: new Date().toISOString().slice(0, 10), link: kit.urlFor(tableRaw(), true) });
+      const { result, summary } = answer.record;
+      kit.routeError = ''; kit.reseed();
+      kit.replaceUrl(session.link());
+      kit.recordScore({ id: kit.activeId, name: kit.fighter.name, total: summary.total, unit: summary.unit, power: result.power, at: new Date().toISOString().slice(0, 10), link: session.link() });
       refreshResult(); kit.refreshHud(); kit.emit('calculationSucceeded');
       // At any width: show the ring for the fight if it is off screen, then bring the result
       // into view. In one column the result sits below the form, so it always scrolls there.

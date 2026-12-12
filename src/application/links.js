@@ -3,7 +3,7 @@
 // every form ever written must stay readable.
 {
   const node = typeof module !== 'undefined';
-  const { defaultObjective } = node ? require('./calculate.js') : globalThis.StatFighter.calculate;
+  const { defaultObjective, objectiveFor } = node ? require('./calculate.js') : globalThis.StatFighter.calculate;
   // Version 1 asks for a sample size for power. Copies of the app from before objectives read it and
   // ignore the objective, so any other question is written as version 2, which they refuse instead
   // of answering the wrong question.
@@ -23,10 +23,10 @@
   function read(query, method, own = null) {
     const keys = Object.keys(method.defaults);
     if (!query.has('v') && !keys.some(key => query.has(key))) return null;
-    let error = '', objective = query.get('objective') ?? defaultObjective;
+    let error = '', objective = query.get('objective') ?? objectiveFor(method);
     if (query.has('v') && !versions.includes(query.get('v'))) error = 'This arena link uses an unsupported version. Choose a fighter from Quick Select.';
     else if (!Object.hasOwn(method.objectives, objective)) error = 'This link asks a question that this fighter cannot answer. Check your inputs and calculate again.';
-    if (!Object.hasOwn(method.objectives, objective)) objective = Object.keys(method.objectives)[0];
+    if (!Object.hasOwn(method.objectives, objective)) objective = objectiveFor(method);
     let draft = { ...method.defaults };
     for (const key of keys) if (query.has(key)) draft[key] = query.get(key);
     if (!method.modes.some(mode => mode.id === draft.mode)) { draft.mode = method.defaults.mode; error = 'Unknown input mode in this link. Choose an input mode and check your values.'; }

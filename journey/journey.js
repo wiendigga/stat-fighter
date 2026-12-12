@@ -124,30 +124,15 @@
       else kit.regionId = region.id;
     }
     if (stage === 'continent' && !kit.playable(kit.regionId).length) stage = 'world';
-    const method = kit.method, state = kit.state;
     if (['setup', 'results'].includes(stage)) {
       // Legacy forms only knew effect-size entry; methods without it use their default mode.
-      const legacyMode = method.modes.some(mode => mode.id === 'effect') ? 'effect' : method.defaults.mode;
-      const raw = { ...method.defaults };
+      const method = kit.method, raw = { ...method.defaults };
       for (const key of Object.keys(raw)) if (query.has(key)) raw[key] = query.get(key);
-      raw.mode = legacyMode; kit.replaceUrl(kit.urlFor(raw, stage === 'results')); return render(focus);
+      raw.mode = method.modes.some(mode => mode.id === 'effect') ? 'effect' : method.defaults.mode;
+      kit.replaceUrl(links.write(method, raw, { run: stage === 'results' })); return render(focus);
     }
-    if (stage === 'arena' && search) {
-      const link = links.read(query, method, state.kept ?? state.draft);
-      if (link) {
-        if (link.error) kit.routeError = link.error;
-        state.kept ??= state.draft; state.draft = link.draft;
-        if (state.outcome) state.stale = !method.sameInputs(state.draft, state.outcome.inputs);
-      }
-      // Shared results open directly on the result: no fight sequence is replayed.
-      if (query.get('run') === '1') {
-        state.outcome = null; state.stale = false;
-        if (!kit.routeError) {
-          const answer = kit.calculate(method, state.draft, link?.objective);
-          if (answer.ok) state.outcome = answer.record; else kit.routeError = answer.error.message;
-        }
-      }
-    }
+    // Shared results open directly on the result: no fight sequence is replayed.
+    if (stage === 'arena' && search) kit.routeError = kit.session.open(query) || kit.routeError;
     paint(stage);
     if (focus) { document.querySelector('#main-heading').focus({ preventScroll: true }); window.scrollTo(0, 0); }
     return true;

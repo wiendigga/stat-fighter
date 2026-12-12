@@ -107,7 +107,8 @@
       // Extras shown after a result. A method may choose them per input mode (extrasFor: Bell and
       // Towel show the dropout allowance for participants, the enrolment step for events). Every
       // extra key stays out of activeInputs, so editing one never stales a result.
-      shownExtras(raw) { return this.extrasFor?.(raw) ?? [...(this.dropout === false ? [] : ['dropout']), ...(this.extraFields ?? [])]; },
+      get extraKeys() { return [...(this.dropout === false ? [] : ['dropout']), ...(this.extraFields ?? [])]; },
+      shownExtras(raw) { return this.extrasFor?.(raw) ?? this.extraKeys; },
       // Result labels and unit; a method whose unit depends on the input mode overrides them (labels).
       labelsFor(raw) { return { unit: this.unit, totalLabel: this.totalLabel, scoreLabel: this.scoreLabel ?? 'REQUIRED SAMPLE SIZE', extraTitle: this.extraTitle ?? 'PLANNING EXTRAS', countNote: `Complete, analyzable ${this.unit}.`, ...(this.labels?.(raw) ?? {}) }; },
       receipt(raw, parameters, result) {
