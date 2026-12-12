@@ -60,7 +60,7 @@
   kit.scores = () => {
     try {
       const list = JSON.parse(localStorage.getItem(scoresKey));
-      return Array.isArray(list) ? list.filter(entry => entry && methods[entry.id] && Number.isFinite(entry.total)) : [];
+      return Array.isArray(list) ? list.filter(entry => entry && methods[entry.id] && content.fighters[entry.id] && Number.isFinite(entry.total)) : [];
     } catch { return []; }
   };
   kit.recordScore = entry => {

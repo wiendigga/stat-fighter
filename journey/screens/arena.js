@@ -5,7 +5,7 @@
 {
   const kit = globalThis.StatFighter.kit;
   const { content, session, escape, fmt, pct } = kit;
-  const { convert } = globalThis.StatFighter;
+  const { convert, calculate } = globalThis.StatFighter;
   let arenaError = '';
   let fightTimers = [];
   let finishFight = null;
@@ -68,9 +68,12 @@
   }
 
   // ---- Life bars ----
+  // Life bars stand for power and type II error, so a question that is not about power has none.
+  const objective = () => calculate.objectives[kit.state.objective];
+  const aboutPower = () => objective().measure === 'power';
   function bars() {
     const s = kit.state, you = kit.root.querySelector('#j-you-bar'), cpu = kit.root.querySelector('#j-null-bar');
-    if (!you) return;
+    if (!you) { kit.root.querySelector('.j-ring')?.classList.toggle('stale', Boolean(s.outcome && s.stale)); return; }
     const ring = kit.root.querySelector('.j-ring');
     ring.classList.toggle('stale', Boolean(s.outcome && s.stale));
     if (s.outcome) {
@@ -79,7 +82,7 @@
       kit.root.querySelector('#j-you-label').textContent = `POWER ${pct(power)}`;
       kit.root.querySelector('#j-null-label').textContent = `TYPE II ${pct(1 - power)}`;
     } else {
-      const target = Number(s.draft.power);
+      const target = objective().relation ? Number(s.draft.power) : NaN;
       you.style.width = Number.isFinite(target) ? `${Math.min(1, Math.max(0, target)) * 100}%` : '0%'; cpu.style.width = '100%';
       kit.root.querySelector('#j-you-label').textContent = `TARGET ${Number.isFinite(target) ? pct(target) : '?'}`;
       kit.root.querySelector('#j-null-label').textContent = 'TYPE II ?';
@@ -95,14 +98,14 @@
   function headline() {
     const { outcome, stale } = kit.state, m = kit.method, f = kit.fighter;
     if (!outcome) return waiting();
-    const { parameters: p, result: r } = outcome, v = m.labelsFor(outcome.inputs);
+    const { parameters: p, result: r } = outcome, v = m.labelsFor(outcome.inputs), c = session.report().criterion;
     return `<div class="j-result-head j-victory-head"><p class="j-kicker">${stale ? 'PARAMETERS CHANGED' : 'K.O. / CALCULATION COMPLETE'}</p><h2 class="j-slant">${stale ? 'REMATCH?' : 'YOU WIN'}</h2><p class="j-victory-line">${stale ? 'Ready for a rematch?' : escape(kit.pick(kit.pool(f, 'resultTitle')))}</p></div>
       ${stale ? '<p class="j-stale" role="status">Previous result — recalculate to update. Copy and share are paused.</p>' : ''}
       <div class="j-score"><span>${v.scoreLabel}</span><strong>${fmt.format(r.total)}</strong><span>${v.totalLabel}</span></div>
       <div class="j-group-counts">${m.allocations(r, p).map(([label, value]) => `<div>${escape(label.toUpperCase())}<strong>${fmt.format(value)}</strong></div>`).join('')}</div>
-      <div class="j-power-label"><span>${m.powerLabel ?? 'ACHIEVED POWER'}</span><b>${pct(r.power)}</b></div>
-      <meter min="0" max="1" value="${r.power}" aria-label="Achieved power">${pct(r.power)}</meter>
-      <p class="j-small">Target ${pct(p.power)} · ${escape(v.countNote)}</p>
+      <div class="j-power-label"><span>${c.label}</span><b>${c.text}</b></div>
+      ${c.share ? `<meter min="0" max="1" value="${c.value}" aria-label="Achieved ${c.measure}">${c.text}</meter>` : ''}
+      <p class="j-small">${c.targetText ? `Target ${c.targetText} · ` : ''}${escape(v.countNote)}</p>
       <p class="j-small j-disclaimer">${escape(content.disclaimer.short)}</p>
       ${m.calculationNote ? `<p class="j-small j-calculation-note">${escape(m.calculationNote)}</p>` : ''}`;
   }
@@ -114,20 +117,27 @@
     return `${value.enrolLine ? `<p class="j-dropout-out">${escape(value.enrolLine)}</p>` : ''}${value.tables.map(tableHtml).join('')}`;
   }
   const rBlock = (id, title, status, code, stale) => `<details class="j-receipt j-rcode"><summary>${title}</summary><p class="j-small">${escape(status)}</p><pre id="j-${id}" tabindex="0">${escape(code)}</pre><button class="j-button" data-copy="${id}" ${stale ? 'disabled' : ''}>COPY R CODE</button></details>`;
+  // ---- Panels below the result. Each shows one report; afterResult picks those the result offers. ----
+  const planningPanel = report => `<section class="j-extras" aria-labelledby="j-extras-title">
+        <h3 id="j-extras-title">${escape(kit.method.labelsFor(report.record.inputs).extraTitle)}</h3>
+        <div class="j-fields">${report.extras.map(id => id === 'dropout' ? dropoutField() : field(id, true)).join('')}</div>
+        <div id="j-extras-out" aria-live="polite">${extrasOut(report)}</div>
+      </section>`;
+  const curvePanel = offers => `<section class="j-curve-box" aria-labelledby="j-curve-title"><h3 id="j-curve-title">${[offers.curve && 'POWER CURVE', offers.whatIf && 'WHAT IF?'].filter(Boolean).join(' / ')}</h3><div id="j-curve"><p class="j-small">Charging the power curve…</p></div></section>`;
+  const receiptPanel = report => `<details class="j-receipt"><summary>View the calculation receipt</summary><dl><dt>Method</dt><dd>${kit.method.name}</dd>${report.receipt().map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(value)}</dd>`).join('')}<dt>Engine / method</dt><dd>${report.record.engine} / ${report.record.methodVersion}</dd></dl><p>${report.rule}</p></details>`;
+  const protocolPanel = (report, stale) => {
+    const text = report.protocol();
+    return `<details class="j-receipt j-protocol"><summary>Protocol text · sample size section</summary><p class="j-small">A draft. Replace everything in [brackets] and check every number against your own assumptions. ${escape(content.disclaimer.short)}</p><pre id="j-protocol-text" tabindex="0">${escape(text.value)}</pre><button class="j-button" data-copy="protocol" ${stale || !text.ok ? 'disabled' : ''}>COPY PROTOCOL TEXT</button></details>`;
+  };
+  const codePanels = (report, stale) => {
+    const s = report.rcode(), off = stale || !s.ok;
+    return rBlock('r-verify', 'R code · check this result', s.status, s.verify, off) + rBlock('r-analysis', 'R code · analyse the data', 'Runnable R for the matching analysis. Your data go in a data frame called dat, with the columns described in the comments.', s.analysis, off);
+  };
   function afterResult() {
     const { outcome, stale } = kit.state, m = kit.method;
     if (!outcome) return '';
-    const { parameters: p, result: r, inputs: raw } = outcome;
-    const report = session.report(), text = report.protocol();
-    return `<section class="j-extras" aria-labelledby="j-extras-title">
-        <h3 id="j-extras-title">${escape(m.labelsFor(raw).extraTitle)}</h3>
-        <div class="j-fields">${report.extras.map(id => id === 'dropout' ? dropoutField() : field(id, true)).join('')}</div>
-        <div id="j-extras-out" aria-live="polite">${extrasOut(report)}</div>
-      </section>
-      <section class="j-curve-box" aria-labelledby="j-curve-title"><h3 id="j-curve-title">POWER CURVE / WHAT IF?</h3><div id="j-curve"><p class="j-small">Charging the power curve…</p></div></section>
-      <details class="j-receipt"><summary>View the calculation receipt</summary><dl><dt>Method</dt><dd>${m.name}</dd>${m.receipt(raw, p, r).map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(value)}</dd>`).join('')}<dt>Engine / method</dt><dd>${outcome.engine} / ${outcome.methodVersion}</dd></dl><p>${m.allocationRule}</p></details>
-      <details class="j-receipt j-protocol"><summary>Protocol text · sample size section</summary><p class="j-small">A draft. Replace everything in [brackets] and check every number against your own assumptions. ${escape(content.disclaimer.short)}</p><pre id="j-protocol-text" tabindex="0">${escape(text.value)}</pre><button class="j-button" data-copy="protocol" ${stale || !text.ok ? 'disabled' : ''}>COPY PROTOCOL TEXT</button></details>
-      ${(() => { const s = report.rcode(), off = stale || !s.ok; return rBlock('r-verify', 'R code · check this result', s.status, s.verify, off) + rBlock('r-analysis', 'R code · analyse the data', 'Runnable R for the matching analysis. Your data go in a data frame called dat, with the columns described in the comments.', s.analysis, off); })()}
+    const report = session.report(), { offers } = report;
+    return [offers.planning && planningPanel(report), (offers.curve || offers.whatIf) && curvePanel(offers), receiptPanel(report), offers.protocol && protocolPanel(report, stale), offers.rcode && codePanels(report, stale)].filter(Boolean).join('') + `
       <button class="j-edit-inputs j-text-link" data-edit-inputs type="button">↑ Edit parameters / Rematch</button>
       <div class="j-result-actions"><button class="j-button" data-copy="result" ${stale ? 'disabled' : ''}>COPY RESULT</button><button class="j-button" data-copy="link" ${stale ? 'disabled' : ''}>COPY LINK</button></div>
       <p id="j-copy-status" class="j-small" role="status"></p><textarea id="j-manual-copy" aria-label="Result or link to copy" readonly hidden></textarea>`;
@@ -143,10 +153,10 @@
     const first = points[0], last = points.at(-1);
     // Describe what was drawn. Power can dip between the sampled sizes (exact tests, Welch), so the
     // text claims neither a steady rise nor a first crossing that was not computed.
-    const label = `Power curve, sampled at ${points.length} sizes from ${fmt.format(first[0])} (power ${pct(first[1])}) to ${fmt.format(last[0])} ${kit.method.labelsFor(inputs).unit} (power ${pct(last[1])}). The planned size is ${fmt.format(r.total)}, with power ${pct(r.power)} for a target of ${pct(p.power)}.${r.first && r.first < r.total ? ` Power first reaches the target at ${fmt.format(r.first)} but dips below it again before ${fmt.format(r.total)}.` : ''}`;
+    const label = `Power curve, sampled at ${points.length} sizes from ${fmt.format(first[0])} (power ${pct(first[1])}) to ${fmt.format(last[0])} ${kit.method.labelsFor(inputs).unit} (power ${pct(last[1])}). The planned size is ${fmt.format(r.total)}, with power ${pct(r.power)}${objective().relation ? ` for a target of ${pct(p.power)}` : ''}.${r.first && r.first < r.total ? ` Power first reaches the target at ${fmt.format(r.first)} but dips below it again before ${fmt.format(r.total)}.` : ''}`;
     return `<svg class="j-curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escape(label)}" shape-rendering="crispEdges">
       ${[0, .5, 1].map(y => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${L - 4}" y="${Y(y) + 3}" text-anchor="end">${y * 100}%</text>`).join('')}
-      <line class="target" x1="${L}" x2="${W - R}" y1="${Y(p.power)}" y2="${Y(p.power)}"/>
+      ${objective().relation ? `<line class="target" x1="${L}" x2="${W - R}" y1="${Y(p.power)}" y2="${Y(p.power)}"/>` : ''}
       <path class="line" d="${path}"/>
       <rect class="you" x="${X(r.total) - 4}" y="${Y(r.power) - 4}" width="8" height="8"/>
       ${[x0, r.total, x1].map((x, i) => i !== 1 && Math.abs(X(x) - X(r.total)) < 52 ? '' : `<text x="${X(x)}" y="${H - 8}" text-anchor="${['start', 'middle', 'end'][i]}">${fmt.format(x)}</text>`).join('')}
@@ -155,11 +165,11 @@
   function drawCurve() {
     const report = session.report(), target = kit.root.querySelector('#j-curve');
     if (!report || !target) return;
-    const points = report.curve();
-    const rows = report.whatIf().map(x => x.error
+    const points = report.offers.curve ? report.curve() : [];
+    const rows = !report.offers.whatIf ? '' : report.whatIf().map(x => x.error
       ? `<tr><th scope="row">${pct(x.target)}</th><td colspan="2">${escape(x.error)}</td></tr>`
       : `<tr${x.current ? ' class="current"' : ''}><th scope="row">${pct(x.target)}</th><td>${fmt.format(x.total)}</td><td>${pct(x.power)}</td></tr>`).join('');
-    target.innerHTML = `${points.length > 1 ? curveSvg(points, report.record) : ''}<table class="j-table j-whatif"><caption>What if you wanted more power?</caption><thead><tr><th scope="col">Target</th><th scope="col">${escape(kit.method.labelsFor(report.record.inputs).totalLabel.toLowerCase())}</th><th scope="col">Achieved</th></tr></thead><tbody>${rows}</tbody></table>`;
+    target.innerHTML = `${points.length > 1 ? curveSvg(points, report.record) : ''}${rows && `<table class="j-table j-whatif"><caption>What if you wanted more power?</caption><thead><tr><th scope="col">Target</th><th scope="col">${escape(kit.method.labelsFor(report.record.inputs).totalLabel.toLowerCase())}</th><th scope="col">Achieved</th></tr></thead><tbody>${rows}</tbody></table>`}`;
   }
 
   function refreshResult() {
@@ -175,6 +185,7 @@
   function fight(done) {
     const ring = kit.root.querySelector('.j-ring'), ko = ring.querySelector('.j-ko'), r = kit.state.outcome.result;
     const you = ring.querySelector('#j-you-bar'), cpu = ring.querySelector('#j-null-bar');
+    const life = power => { if (you) { you.style.width = `${power * 100}%`; cpu.style.width = `${(1 - power) * 100}%`; } };
     let raf = 0;
     const show = (text, cls) => { ko.className = `j-ko ${cls}`; ko.innerHTML = text; };
     const finish = (complete = true) => {
@@ -186,7 +197,7 @@
     const skip = event => { if (event.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(event.key)) return; finish(); };
     finishFight = finish;
     document.addEventListener('keydown', skip, true); document.addEventListener('pointerdown', skip, true);
-    ring.classList.add('fighting'); you.style.width = '0%'; cpu.style.width = '100%';
+    ring.classList.add('fighting'); life(0);
     const at = (ms, fn) => fightTimers.push(setTimeout(fn, ms));
     // Group sequential designs fight one round per look, each with its boundary; the bars close in
     // on the final values look by look. Everything else: ROUND 1, FIGHT!, the special move.
@@ -195,15 +206,14 @@
     if (rounds) {
       const step = 360;
       rounds.forEach((label, k) => at(k * step, () => {
-        const share = (k + 1) / rounds.length;
         show(label, k === rounds.length - 1 ? 'move' : 'round');
-        you.style.width = `${r.power * share * 100}%`; cpu.style.width = `${(1 - r.power * share) * 100}%`;
+        life(r.power * (k + 1) / rounds.length);
       }));
       koAt = rounds.length * step + 120;
     } else {
       show('ROUND 1', 'round');
       at(380, () => show('FIGHT!', 'go'));
-      at(720, () => { show(escape(kit.fighter.move.toUpperCase()), 'move'); you.style.width = `${r.power * 100}%`; cpu.style.width = `${(1 - r.power) * 100}%`; });
+      at(720, () => { show(escape(kit.fighter.move.toUpperCase()), 'move'); life(r.power); });
     }
     at(koAt, () => {
       show('K.O.<b>0</b>', 'ko');
@@ -229,14 +239,15 @@
     label: 'Arena',
     title: () => `${kit.fighter.name} / Arena`,
     render() {
-      const f = kit.fighter, m = kit.method, s = kit.state;
+      const f = kit.fighter, m = kit.method, s = kit.state, power = aboutPower(), active = m.activeInputs(s.draft, s.objective);
+      const life = side => power ? `<span class="j-life-bar"><i id="j-${side}-bar"></i></span><small id="j-${side}-label"></small>` : '';
       arenaError = '';
       const b = bubbleText();
       return kit.cabinet(`<section class="j-ring${f.artPending ? ' no-art' : ''}" style="${kit.stageStyle(f)}" role="group" aria-labelledby="main-heading">
           <div class="j-fightbar" aria-hidden="true">
-            <div class="j-life you"><span class="j-life-name">${escape(f.name.toUpperCase())}</span><span class="j-life-bar"><i id="j-you-bar"></i></span><small id="j-you-label"></small></div>
-            <div class="j-clock" id="j-clock"><small>α</small><b>${escape(s.draft.alpha)}</b></div>
-            <div class="j-life cpu"><span class="j-life-name">THE NULL</span><span class="j-life-bar"><i id="j-null-bar"></i></span><small id="j-null-label"></small></div>
+            <div class="j-life you"><span class="j-life-name">${escape(f.name.toUpperCase())}</span>${life('you')}</div>
+            <div class="j-clock"${'alpha' in active ? ` id="j-clock"><small>α</small><b>${escape(s.draft.alpha)}</b>` : '><b>VS</b>'}</div>
+            <div class="j-life cpu"><span class="j-life-name">THE NULL</span>${life('null')}</div>
           </div>
           <div class="j-ring-floor">
             <div class="j-corner you"><div class="j-bubble j-ring-bubble" id="j-bubble" data-tone="${b.tone}" aria-hidden="true">${escape(b.text)}</div>${kit.portrait(f, 'j-ring-portrait', { alt: `${f.name}, ready to fight.` })}</div>
@@ -254,14 +265,14 @@
               <div class="j-console-heading"><h2 id="j-movelist">MOVE LIST / SET YOUR MOVE</h2>${kit.helpButton('assumptions', 'Study assumptions')}</div>
               ${m.notice ? `<p class="j-method-notice">${escape(m.notice)}</p>` : ''}
               ${m.designFields.length ? `<div class="j-fields j-design-fields">${designFields()}</div>` : ''}
-              <fieldset class="j-mode"><legend>Enter your effect</legend><div>${m.modes.map(mode => `<label><input type="radio" name="mode" value="${mode.id}" ${s.draft.mode === mode.id ? 'checked' : ''}><span>${mode.label}</span></label>`).join('')}</div></fieldset>
+              <fieldset class="j-mode"><legend>${power ? 'Enter your effect' : 'Enter your assumptions'}</legend><div>${m.modes.map(mode => `<label><input type="radio" name="mode" value="${mode.id}" ${s.draft.mode === mode.id ? 'checked' : ''}><span>${mode.label}</span></label>`).join('')}</div></fieldset>
               <div id="j-effect-fields">${effectFields()}</div>
               <p id="j-derived" class="j-derived"></p>
-              ${m.signed ? `<fieldset class="j-alternative"><legend>Alternative hypothesis ${kit.helpButton('alternative', 'Help with alternative hypothesis')}</legend><div>${[['two-sided', '≠ TWO-SIDED'], ['greater', '> GREATER'], ['less', '< LESS']].map(([value, label]) => `<label><input type="radio" name="alternative" value="${value}" ${s.draft.alternative === value ? 'checked' : ''}><span>${escape(label)}</span></label>`).join('')}</div></fieldset>` : ''}
-              <h2 class="j-subhead">TUNE YOUR POWER</h2>
-              <div class="j-fields">${m.tuningFields.map(id => field(id)).join('')}</div>
+              ${m.signed && 'alternative' in active ? `<fieldset class="j-alternative"><legend>Alternative hypothesis ${kit.helpButton('alternative', 'Help with alternative hypothesis')}</legend><div>${[['two-sided', '≠ TWO-SIDED'], ['greater', '> GREATER'], ['less', '< LESS']].map(([value, label]) => `<label><input type="radio" name="alternative" value="${value}" ${s.draft.alternative === value ? 'checked' : ''}><span>${escape(label)}</span></label>`).join('')}</div></fieldset>` : ''}
+              <h2 class="j-subhead">${power ? 'TUNE YOUR POWER' : 'SET YOUR TARGET'}</h2>
+              <div class="j-fields">${m.tuningFor(s.objective).map(id => field(id)).join('')}</div>
               <aside class="j-advice" id="j-advice" hidden><h3>CORNER ADVICE <span>· ${escape(f.name.toUpperCase())}</span></h3><ul></ul><p class="j-small">Advice only. It never blocks a calculation.</p></aside>
-              <details><summary>Study assumptions & limits</summary><p>${m.assumptions} This plans sample size, not a p-value. Search limit: one million total units.</p></details>
+              <details><summary>Study assumptions & limits</summary><p>${m.assumptions ?? ''} This plans sample size, not a p-value. Search limit: one million total units.</p></details>
               <p id="j-error" class="j-error" role="alert" ${kit.routeError ? '' : 'hidden'}>${escape(kit.routeError)}</p>
               <button class="j-button hot j-fight" type="submit">${s.outcome ? 'REMATCH / RECALCULATE' : 'FIGHT! / CALCULATE'} <span aria-hidden="true">▶</span></button>
               <p class="j-small">${escape(f.name)}’s draft is kept separately on this device when storage is available.</p>
@@ -302,8 +313,8 @@
     if (!report) return;
     const out = kit.root.querySelector('#j-extras-out');
     if (out) out.innerHTML = extrasOut(report);
-    const code = report.rcode();
-    fill('#j-protocol-text', report.protocol().value); fill('#j-r-verify', code.verify); fill('#j-r-analysis', code.analysis);
+    if (report.offers.protocol) fill('#j-protocol-text', report.protocol().value);
+    if (report.offers.rcode) { const code = report.rcode(); fill('#j-r-verify', code.verify); fill('#j-r-analysis', code.analysis); }
   }
 
   function wireForm() {
@@ -362,7 +373,7 @@
       const { result, summary } = answer.record;
       kit.routeError = ''; kit.reseed();
       kit.replaceUrl(session.link());
-      kit.recordScore({ id: kit.activeId, name: kit.fighter.name, total: summary.total, unit: summary.unit, power: result.power, at: new Date().toISOString().slice(0, 10), link: session.link() });
+      kit.recordScore({ id: kit.activeId, name: kit.fighter.name, total: summary.total, unit: summary.unit, ...(summary.criterion.measure === 'power' ? { power: result.power } : {}), at: new Date().toISOString().slice(0, 10), link: session.link() });
       refreshResult(); kit.refreshHud(); kit.emit('calculationSucceeded');
       // At any width: show the ring for the fight if it is off screen, then bring the result
       // into view. In one column the result sits below the form, so it always scrolls there.

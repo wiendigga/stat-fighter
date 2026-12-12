@@ -563,7 +563,10 @@ check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max
   // The method-level status used by the protocol text (inputs can only make it stricter).
   const check = id => ({ ancova: 'formula', 'mann-whitney': 'formula', 'signed-rank': 'formula', 'gsd-efficacy': 'close', 'gsd-futility': 'close' }[id] ?? (builders[id] ? 'exact' : undefined));
 
-  const rcode = { snippets, check, checkedOn, versions };
+  // Like the protocol templates: R code exists for sample sizes for a target power.
+  const supports = (m, objective) => objective === 'size-for-power' && Boolean(builders[m.id]);
+
+  const rcode = { snippets, supports, check, checkedOn, versions };
   if (typeof module !== 'undefined') module.exports = rcode;
   else globalThis.StatFighter.rcode = rcode;
 }

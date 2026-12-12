@@ -87,3 +87,28 @@ test('every method gives a full set of reports from its session', () => {
     assert.ok(Array.isArray(s.advice()));
   }
 });
+
+test('a result offers only the reports that fit its question', () => {
+  const { createRegistry } = require('../src/methods/registry.js'), own = createRegistry(), base = methods['one-sample'];
+  own.register(require('./fixtures/mean-precision.js')(stats));
+  // The same test, asked the other way round: no target, so nothing to ask "what if" about.
+  own.register({ ...base, version: base.version, solve: null, defaults: { ...base.defaults, n: '20' }, fields: { ...base.fields, n: { label: 'Sample size' } }, objectives: { 'power-at-size': {
+    inputs: raw => [...base.inputFields(raw), 'n', 'alpha', 'alternative'], tuningFields: ['n', 'alpha'],
+    normalize: raw => ({ ...base.normalize(raw), n: Number(raw.n) }), solve: (x, p) => x.tPowerAt('one-sample', p), criterion: (p, r) => ({ achieved: r.power }),
+  } } });
+  const s = start({ methods: own.methods });
+  s.select('mean-precision'); assert.equal(s.state.objective, 'size-for-precision'); assert.ok(s.calculate().ok);
+  let r = s.report();
+  assert.deepEqual(r.offers, { planning: false, curve: false, whatIf: false, protocol: false, rcode: false });
+  assert.deepEqual([r.criterion.label, r.criterion.text, r.criterion.targetText, r.criterion.share], ['INTERVAL WIDTH', '3.98008', 'at most 4', false]);
+  assert.match(r.text(), /Achieved interval width: 3\.98008; target: at most 4/); assert.doesNotMatch(r.text(), /power|alpha|undefined|NaN/i);
+  assert.deepEqual(s.advice(), []); assert.match(s.link(), /^#arena\?v=2&.*objective=size-for-precision.*run=1$/);
+  s.select('one-sample'); assert.ok(s.calculate().ok); r = s.report();
+  assert.deepEqual(r.offers, { planning: true, curve: true, whatIf: false, protocol: false, rcode: false });
+  assert.equal(r.criterion.targetText, ''); assert.ok(r.curve().length > 5); assert.doesNotMatch(r.text(), /target|undefined|NaN/i);
+  assert.ok(r.receipt().some(([label, value]) => label === 'Sample size' && value === '20'));
+  // Two questions about one method: the answer to one is never shown as an outdated answer to the other.
+  const two = createRegistry(); two.register({ ...base, objectives: { ...base.objectives, 'power-at-size': own.methods['one-sample'].objectives['power-at-size'] }, defaults: own.methods['one-sample'].defaults, fields: own.methods['one-sample'].fields });
+  const both = start({ methods: two.methods }); both.calculate(); both.open(queryOf('#arena?v=2&test=one-sample&objective=power-at-size&n=25'));
+  assert.equal(both.state.outcome, null); assert.equal(both.calculate().record.summary.total, 25);
+});

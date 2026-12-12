@@ -37,7 +37,7 @@ async function finish(code, message) {
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => finish(130, 'Stopped.'));
 
 execFileSync(join(root, 'scripts/build-site.sh'), [site]);
-// The app is served from a subfolder, as on GitHub Pages. The test page comes from the repository.
+// The app is served from a subfolder, as on GitHub Pages. The test page and its test methods come from the repository.
 const base = '/stat-fighter/';
 server = createServer((request, response) => {
   const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
@@ -54,7 +54,7 @@ server = createServer((request, response) => {
     return;
   }
   const local = path.startsWith(base) ? normalize(path.slice(base.length) || 'index.html') : '..';
-  const file = local === join('tests', 'browser-qa.html') ? join(root, local) : join(site, local);
+  const file = local === join('tests', 'browser-qa.html') || local.startsWith(join('tests', 'fixtures', sep)) ? join(root, local) : join(site, local);
   if (request.method !== 'GET' || local.startsWith('..') || !existsSync(file) || !statSync(file).isFile()) { response.writeHead(404).end(); return; }
   response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
   createReadStream(file).pipe(response);

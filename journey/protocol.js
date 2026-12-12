@@ -221,7 +221,10 @@
     return `${out.join(' ')}\n\n${extras.disclaimer}`;
   }
 
-  const protocol = { text, enrolment, templates };
+  // Every template here states a sample size for a target power; other questions need their own.
+  const supports = (m, objective) => objective === 'size-for-power' && Boolean(templates[m.id]);
+
+  const protocol = { text, supports, enrolment, templates };
   if (typeof module !== 'undefined') module.exports = protocol;
   else globalThis.StatFighter.protocol = protocol;
 }

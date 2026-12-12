@@ -78,7 +78,9 @@
       const s = state(), link = links.read(query, method(), s.kept ?? s.draft);
       if (link) {
         s.kept ??= s.draft; s.draft = link.draft; s.objective = link.objective;
-        if (s.outcome) s.stale = s.outcome.objective !== s.objective || !method().sameInputs(s.draft, s.outcome.inputs, s.objective);
+        // The answer to another question is not an outdated answer to this one.
+        if (s.outcome?.objective !== s.objective) s.outcome = null;
+        s.stale = Boolean(s.outcome) && !method().sameInputs(s.draft, s.outcome.inputs, s.objective);
       }
       if (query.get('run') !== '1') return link?.error ?? '';
       s.outcome = null; s.stale = false;

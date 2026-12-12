@@ -945,7 +945,7 @@
   const tCritical = (alphaTail, df) => criticalT(alphaTail, chiSquareQuadrature(df));
   const stats = { version: '7', planningError, caseLimit: limits.cases, tCritical, binomialCdf, vaccinePowerAt, vaccineSampleSize, rateRatioPowerAt, rateRatioSampleSize, spending, sequentialDesign, sequentialPowerAt, sequentialSampleSize, anovaPowerAt, welchPowerAt, welchSampleSize, ancovaPowerAt, ancovaSampleSize, crossoverPowerAt, crossoverSampleSize, proportionsMarginPowerAt, proportionsMarginSampleSize, restrictedProportions, scanSampleSize, eventProbability, normalCritical, marginSampleSize, marginPowerAt, normalCdf: x => normalTail(-x), expansionSampleSize, expansionPowerAt, limits, sampleSize, anovaSampleSize, tPowerAt, correlationSampleSize, correlationPowerAt, regressionSampleSize, regressionPowerAt };
   if (typeof module === 'undefined') {
-    globalThis.StatFighter = { stats };
+    globalThis.StatFighter.stats = stats;
   } else {
     module.exports = stats;
   }

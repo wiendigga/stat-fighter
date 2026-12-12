@@ -4,7 +4,6 @@
 // no arcade wording, so every interface reports the same numbers in the same words.
 {
   const fmt = new Intl.NumberFormat('en-US');
-  const pct = value => `${(value * 100).toFixed(2)}%`;
 
   // subject: { method, record, draft }. The draft only supplies the planning extras, which may change
   //   without a new calculation; everything else comes from the checked record.
@@ -14,6 +13,17 @@
     const raw = { ...inputs, ...Object.fromEntries(m.extraKeys.map(id => [id, draft[id]])) };
     // Extras follow the mode of the result (Bell and Towel: dropout for participants, enrolment for events).
     const extras = m.shownExtras(inputs), showsDropout = extras.includes('dropout');
+    const { measure, relation, target, achieved } = record.summary.criterion, { label, format, share, noun } = env.calculate.measures[measure];
+    // What the result was judged on, ready to show: { measure, label, value, text, share, target, targetText }.
+    const criterion = {
+      measure, label: (measure === 'power' && m.powerLabel) || label, value: achieved, text: format(achieved), share,
+      target, targetText: relation === undefined ? '' : relation === 'at-most' ? `at most ${format(target)}` : format(target),
+    };
+    // Which reports this result has. An interface shows these and nothing else.
+    const isPower = measure === 'power', offers = {
+      planning: extras.length > 0 || Boolean(m.resultTables), curve: isPower && typeof m.powerAt === 'function', whatIf: objective === 'size-for-power',
+      protocol: env.protocol.supports(m, objective), rcode: env.rcode.supports(m, objective),
+    };
 
     // A report that cannot be built says so and leaves the result and the other reports alone.
     function attempt(name, build) {
@@ -59,19 +69,23 @@
       catch (error) { return { target, error: error.message }; }
     });
 
+    // How the size was found; nothing to say when it was given.
+    const findsSize = env.calculate.objectives[objective].solvesFor === 'size', rule = findsSize ? m.allocationRule ?? '' : '';
+    const receipt = () => m.receipt(inputs, p, r, objective);
+
     // The whole result as plain text.
     function text() {
       return [
-        `STAT FIGHTER ’89 — ${m.name}`, `Required: ${r.total} ${m.labelsFor(inputs).unit}`,
-        ...m.allocations(r, p).map(([label, value]) => `${label}: ${value}`), `Achieved power: ${pct(r.power)}; target: ${pct(p.power)}`,
+        `STAT FIGHTER ’89 — ${m.name}`, `${findsSize ? 'Required' : 'Size'}: ${r.total} ${m.labelsFor(inputs).unit}`,
+        ...m.allocations(r, p).map(([label, value]) => `${label}: ${value}`), `Achieved ${isPower ? noun : label.toLowerCase()}: ${criterion.text}${relation ? `; target: ${criterion.targetText}` : ''}`,
         ...(!showsDropout || !Number(draft.dropout) ? [] : [enrolLine()]),
-        ...m.receipt(inputs, p, r).map(([label, value]) => `${label}: ${value}`),
+        ...receipt().map(([label, value]) => `${label}: ${value}`),
         ...tables().flatMap(t => [t.title, ...(t.columns ? [t.columns.join(' | ')] : []), ...t.rows.map(row => row.join(t.columns ? ' | ' : ': ')), ...(t.note ? [t.note] : [])]),
-        m.assumptions, m.allocationRule, `Engine ${record.engine} / method ${record.methodVersion}; objective: ${env.calculate.objectives[objective].label}.`, env.disclaimer,
+        ...[m.assumptions, rule].filter(Boolean), `Engine ${record.engine} / method ${record.methodVersion}; objective: ${env.calculate.objectives[objective].label}.`, env.disclaimer,
       ].join('\n');
     }
 
-    return { record, raw, extras, planning, protocol, rcode, curve, whatIf, text };
+    return { record, raw, extras, criterion, offers, rule, receipt, planning, protocol, rcode, curve, whatIf, text };
   }
 
   if (typeof module !== 'undefined') module.exports = reports;

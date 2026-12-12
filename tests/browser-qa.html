@@ -147,6 +147,21 @@ document.querySelector('#run').onclick=async()=>{
  await go('#scores');$('[data-clear-scores]').click();check(all('.j-score-table tbody tr').length===10,'clearing asks for a second press');$('[data-clear-scores]').click();await delay(30);check(!$('.j-score-table')&&$('.j-empty-scores'),'hi-scores cleared');
  // ---- Layout at four widths ----
  const routes=['title','world','continent?region=means','continent?region=frequency','continent?region=survival','continent?region=boundary','select','scores',...heroes.flatMap(([id,,otherMode])=>['profile?test='+id,'arena?v=1&test='+id+'&mode='+otherMode+'&run=1'])];
+ // ---- A result without power: a test method (tests/fixtures/) in a borrowed corner ----
+ {await load('#title');const w=win(),tag=doc().createElement('script');
+  await new Promise((ok,no)=>{tag.onload=ok;tag.onerror=()=>no(Error('test method not served'));tag.src='tests/fixtures/mean-precision.js';doc().head.append(tag)});
+  await go('#arena?test=mean-precision');check($('#screen').textContent.includes('unavailable fighter'),'an unknown method is refused');
+  w.StatFighter.methods.register(w.meanPrecision(w.StatFighter.stats));
+  await go('#select');check(!tiles().includes('mean-precision')&&tiles().length===22,'a method without a fighter stays out of the menus');
+  await go('#arena?test=mean-precision&again');check($('#screen').textContent.includes('unavailable fighter'),'a method without a fighter has no arena');
+  w.StatFighter.content.fighters['mean-precision']={...w.StatFighter.content.fighters['two-sample']};
+  await go('#arena?test=mean-precision');check(!$('.j-life-bar')&&!$('#j-power')&&!$('#j-alpha')&&!!$('#j-confidence')&&!!$('#j-width'),'a precision method shows its own fields and no life bars');
+  check(!/power|type ii|α/i.test($('.j-ring').textContent+$('#j-arena-form').textContent),'its form does not mention power or alpha');
+  submit();await delay(80);check(score()==='97'&&$('.j-power-label').textContent==='INTERVAL WIDTH3.98008'&&$('#j-result').textContent.includes('Target at most 4'),'its result states the interval width and target');
+  check(!$('.j-scoreboard meter')&&!$('.j-curve-box')&&!$('.j-extras')&&!$('.j-protocol')&&!$('.j-rcode')&&!/power/i.test($('#j-result').textContent+$('#j-after').textContent),'no power meter, curve, protocol or R panel for it');
+  edit('width','5');check(!!$('.j-stale')&&$('[data-copy="result"]').disabled,'its result goes stale like any other');submit();check(score()==='62','and recalculates');
+  await go('#scores');check($('.j-score-table').textContent.includes('62')&&$('.j-score-table').textContent.includes('—'),'the hi-score table leaves its power empty');
+  await load('#title');}
  for(const width of [320,390,768,1280]){
   frame.width=width;
   for(const route of routes){

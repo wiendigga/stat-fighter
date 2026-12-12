@@ -65,24 +65,8 @@ test('every mode has a structured result whose groups add up', () => {
   assert.equal(ask('anova', { groups: '5' }).record.summary.groups.length, 5);
 });
 
-// A method of another kind: it estimates a mean with a confidence interval of a given full width
-// (known SD), and has no effect size, no alpha and no power.
-const z = confidence => stats.normalCritical((1 - confidence) / 2);
-const positive = (raw, id) => { const v = Number(raw[id]); if (!(v > 0)) throw Object.assign(new RangeError(`${id} must be positive.`), { field: id }); return v; };
-const width = (p, n) => 2 * z(p.confidence) * p.sd / Math.sqrt(n);
-const estimate = {
-  id: 'mean-precision', name: 'Confidence interval for a mean', unit: 'observations', totalLabel: 'OBSERVATIONS', dropout: false,
-  defaults: { mode: 'sd', sd: '10', confidence: '0.95', width: '4' }, modes: [{ id: 'sd', label: 'Known SD', fields: ['sd'] }],
-  allocations: r => [['Observations', r.n]],
-  objectives: {
-    'size-for-precision': {
-      inputs: () => ['sd', 'confidence', 'width'],
-      normalize: raw => ({ sd: positive(raw, 'sd'), confidence: positive(raw, 'confidence'), width: positive(raw, 'width') }),
-      solve: (_, p) => { const n = Math.ceil((2 * z(p.confidence) * p.sd / p.width) ** 2); return { n, total: n, width: width(p, n) }; },
-      criterion: (p, r) => ({ achieved: r.width, target: p.width }),
-    },
-  },
-};
+// A method of another kind: no effect size, no alpha and no power.
+const estimate = require('./fixtures/mean-precision.js')(stats);
 
 test('a method with a precision objective and no power runs through the same service', () => {
   const m = methods.define(estimate), own = { methods: { [m.id]: m }, stats }, request = { method: m.id, objective: 'size-for-precision', inputs: m.defaults };
@@ -116,9 +100,23 @@ test('an objective may have no target: power at a given size', () => {
 });
 
 test('an incomplete method is refused when it is defined', () => {
-  assert.throws(() => methods.define({ id: 'x', modes: [], defaults: {} }), /at least one objective/);
+  assert.throws(() => methods.define({ id: 'x', modes: [], defaults: {} }), /no name; .*no allocations\(\); no input modes; .*at least one objective/);
   assert.throws(() => methods.define({ ...estimate, objectives: { guess: {} } }), /unknown objective guess/);
   assert.throws(() => methods.define({ ...estimate, objectives: { 'size-for-precision': { solve() {} } } }), /lacks inputs\(\)/);
+});
+
+test('the registry refuses gaps and duplicates, and a method needs no fighter', () => {
+  const { createRegistry } = require('../src/methods/registry.js'), own = createRegistry(), m = own.register(estimate);
+  assert.deepEqual(Object.keys(own.methods), ['mean-precision']); assert.equal(own.methods['mean-precision'], m);
+  assert.throws(() => own.register(estimate), /already a method mean-precision/);
+  assert.equal(createRegistry().register(m), m);   // already built: taken as it is
+  const { sd, ...fields } = estimate.fields, { width, ...defaults } = estimate.defaults;
+  assert.throws(() => methods.define({ ...estimate, fields }), /no field sd/);
+  assert.throws(() => methods.define({ ...estimate, defaults }), /no default for width/);
+  assert.throws(() => methods.define({ ...estimate, defaults: { ...estimate.defaults, mode: 'odd' } }), /default mode/);
+  assert.throws(() => methods.define({ ...estimate, kind: 'apples' }), /unknown kind apples/);
+  assert.throws(() => methods.define({ ...estimate, modes: [estimate.modes[0], estimate.modes[0]] }), /same id/);
+  assert.equal(methods['mean-precision'], undefined);
 });
 
 test('renaming every table and receipt label leaves the protocol text and the R code unchanged', () => {
@@ -177,6 +175,7 @@ test('the application layer runs without a page or storage, in the order index.h
   const scripts = [...page.matchAll(/<script defer src="\.\/([^"]+)"/g)].map(x => x[1]);
   for (const file of scripts.slice(0, scripts.indexOf('journey/content.js'))) vm.runInContext(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), context, { filename: file });
   const app = context.StatFighter;
+  assert.deepEqual([...Object.keys(app.methods)], Object.keys(methods));
   for (const id of Object.keys(methods)) {
     const answer = app.calculate.calculate({ method: id, inputs: app.methods[id].defaults }, app);
     assert.equal(JSON.stringify(answer), JSON.stringify(ask(id)), id);

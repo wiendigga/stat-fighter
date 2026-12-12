@@ -2,137 +2,10 @@
 {
   const node = typeof module !== 'undefined';
   const engine = node ? require('../stats.js') : globalThis.StatFighter.stats;
-  const service = node ? require('../src/application/calculate.js') : globalThis.StatFighter.calculate;
   const enrolment = node ? require('../src/application/enrolment.js') : globalThis.StatFighter.enrolment;
-  const fail = (field, message) => { const error = new RangeError(message); error.field = field; throw error; };
-  const number = (raw, key, label) => {
-    if (raw[key] == null || !String(raw[key]).trim() || !Number.isFinite(Number(raw[key]))) fail(key, `Enter a finite number for ${label}.`);
-    return Number(raw[key]);
-  };
-  const positive = (raw, key, label) => {
-    const value = number(raw, key, label);
-    if (value <= 0) fail(key, `${label} must be greater than zero.`);
-    return value;
-  };
-  const numeric = (label, hint, extra = {}) => ({ label, hint, step: 'any', ...extra });
-  const commonFields = {
-    alpha: numeric('Alpha · α', '0.05 means a 5% Type I error rate.', { min: 0.0001, max: 0.2, presets: ['0.01', '0.05', '0.1'] }),
-    power: numeric('Target power', '0.80 means 80% power.', { min: 0.5, max: 0.999, presets: ['0.8', '0.9', '0.95'] }),
-  };
-  const sdField = (label = 'Population SD', hint = 'Positive population standard deviation.') => numeric(label, hint, { min: 0 });
-  const methods = {};
-  // Builds a method from its description, without listing it. Every method answers at least one
-  // question. One with a `solve` answers "which size for this power?", derived here from its fields;
-  // further objectives are given in full under `objectives` (see src/application/calculate.js).
-  function define(spec) {
-    const objectives = {
-      ...(spec.solve ? { [service.defaultObjective]: {
-        inputs: raw => [...method.shownDesignFields(raw), ...method.inputFields(raw), ...method.tuningFields, ...(method.signed ? ['alternative'] : [])],
-        normalize: raw => method.normalize(raw),
-        solve: (stats, p) => spec.solve(stats, p, spec.id),
-        criterion: (p, r) => ({ achieved: r.power, target: p.power }),
-      } } : {}),
-      ...spec.objectives,
-    };
-    if (!Object.keys(objectives).length) throw new Error(`${spec.id}: a method needs at least one objective.`);
-    for (const [id, objective] of Object.entries(objectives)) {
-      if (!service.objectives[id]) throw new Error(`${spec.id}: unknown objective ${id}.`);
-      for (const part of ['inputs', 'normalize', 'solve', 'criterion']) if (typeof objective[part] !== 'function') throw new Error(`${spec.id}: objective ${id} lacks ${part}().`);
-    }
-    const method = {
-      version: '1', designFields: [], tuningFields: ['alpha', 'power'], kind: 'participants',
-      ...spec,
-      objectives,
-      fields: { ...commonFields, ...spec.fields },
-      // The ids of the inputs that count in the chosen mode, with their values as typed. Values kept
-      // for other modes are left out. Links, the record and the stale check all use this list.
-      activeInputs(raw, objective = service.defaultObjective) {
-        return Object.fromEntries(['mode', ...this.objectives[objective].inputs(raw)].filter(id => raw[id] !== undefined).map(id => [id, raw[id]]));
-      },
-      sameInputs(a, b, objective) { return JSON.stringify(this.activeInputs(a, objective)) === JSON.stringify(this.activeInputs(b, objective)); },
-      // What a result counts, for anything that must not guess it from labels: kind (see
-      // service.kinds), unit, total and the groups that add up to it. Groups are empty when the size
-      // is not a sum of planned groups: events and cases fall as they may.
-      describe(p, r) {
-        const kind = typeof this.kind === 'function' ? this.kind(p) : this.kind;
-        const groups = this.groupSizes ? this.groupSizes(p, r) : ['participants', 'pairs'].includes(kind) ? this.allocations(r, p).slice(0, r.n2 ? 2 : 1) : [];
-        return { kind, unit: this.labelsFor(p).unit, total: r.total, groups: groups.map(([label, size]) => ({ label, size })), ...(r.looks ? { looks: r.looks } : {}) };
-      },
-      // Further numbers that tables, protocol text and R code share, by stable name. Labels are
-      // for readers only: nothing looks a number up by its label.
-      details: () => ({}),
-      ...(spec.details ? { details: spec.details } : {}),
-      normalize(raw) {
-        if (!this.modes.some(mode => mode.id === raw.mode)) fail('mode', 'Choose an input mode.');
-        const design = this.design(raw);
-        const effect = this.effect(raw, design);
-        const range = this.effectRange ?? { min: 0.001, max: 5, label: this.signed ? 'The absolute effect size' : 'Cohen’s f' };
-        const magnitude = this.signed ? Math.abs(effect) : effect;
-        if (!Number.isFinite(effect) || magnitude < range.min || magnitude > range.max) {
-          fail(raw.mode === 'effect' ? 'effect' : this.effectErrorField, `${range.label} must be between ${range.min} and ${range.max}.`);
-        }
-        const parameters = { ...design, effect };
-        for (const id of this.tuningFields) {
-          const f = this.fields[id], value = number(raw, id, f.label);
-          if (value < f.min || value > f.max) fail(id, `${f.label} must be between ${f.min} and ${f.max}.`);
-          parameters[id] = value;
-        }
-        if (this.signed) {
-          if (!['two-sided', 'greater', 'less'].includes(raw.alternative)) fail('alternative', 'Choose an alternative hypothesis.');
-          if ((raw.alternative === 'greater' && effect < 0) || (raw.alternative === 'less' && effect > 0)) fail('alternative', `The effect sign must match the chosen direction: ${this.signConvention}.`);
-          parameters.alternative = raw.alternative;
-        }
-        if (this.validateParameters) this.validateParameters(parameters, raw);
-        return parameters;
-      },
-      derive(raw) {
-        if (raw.mode === 'effect') return this.effectHint;
-        try {
-          const effect = this.effect(raw, this.design(raw));
-          if (!Number.isFinite(effect)) return 'Check the effect inputs.';
-          return `DERIVED ${this.effectSymbol} = ${Number(effect.toPrecision(7))} · ${this.formulaFor?.(raw) ?? this.formula}`;
-        } catch (error) { return error.message; }
-      },
-      inputFields(raw) {
-        const mode = this.modes.find(mode => mode.id === raw.mode);
-        if (!mode) return [];
-        if (!mode.repeat) return mode.fields;
-        const { count, prefix, min, max } = mode.repeat, n = Number(raw[count]);
-        return [...mode.fields, ...Array.from({ length: Number.isInteger(n) && n >= min && n <= max ? n : 0 }, (_, i) => `${prefix}${i + 1}`)];
-      },
-      // A method may relabel or hide a field depending on other inputs (fieldFor); the arena and
-      // the receipt both read fields through fieldView, and hidden design fields are skipped.
-      fieldView(id, raw) { return { ...this.fields[id], ...(this.fieldFor?.(id, raw) ?? {}) }; },
-      shownDesignFields(raw) { return this.designFields.filter(id => !this.fieldView(id, raw).hidden); },
-      // Extras shown after a result. A method may choose them per input mode (extrasFor: Bell and
-      // Towel show the dropout allowance for participants, the enrolment step for events). Every
-      // extra key stays out of activeInputs, so editing one never stales a result.
-      get extraKeys() { return [...(this.dropout === false ? [] : ['dropout']), ...(this.extraFields ?? [])]; },
-      shownExtras(raw) { return this.extrasFor?.(raw) ?? this.extraKeys; },
-      // Result labels and unit; a method whose unit depends on the input mode overrides them (labels).
-      labelsFor(raw) { return { unit: this.unit, totalLabel: this.totalLabel, scoreLabel: this.scoreLabel ?? 'REQUIRED SAMPLE SIZE', extraTitle: this.extraTitle ?? 'PLANNING EXTRAS', countNote: `Complete, analyzable ${this.unit}.`, ...(this.labels?.(raw) ?? {}) }; },
-      receipt(raw, parameters, result) {
-        const rows = [['Input mode', this.modes.find(mode => mode.id === raw.mode).label]];
-        for (const id of [...this.shownDesignFields(raw), ...this.inputFields(raw)]) rows.push([this.fieldView(id, raw).label, raw[id]]);
-        rows.push([`Effect ${this.effectSymbol} / alpha`, `${parameters.effect} / ${parameters.alpha}`]);
-        if (this.signed) rows.push(['Alternative', parameters.alternative]);
-        if (this.calculationNote) rows.push(['Calculation model', this.calculationNote]);
-        // A method that plans cases has an allocation but no group sizes, so no actual ratio to report.
-        if (parameters.ratio !== undefined) rows.push([this.ratioLabel ?? 'Requested n₂ / n₁', parameters.ratio]);
-        if (parameters.ratio !== undefined && result.n2) rows.push(['Actual n₂ / n₁', (result.n2 / result.n).toFixed(4)]);
-        if (this.additionalReceipt) rows.push(...this.additionalReceipt(raw, parameters, result));
-        return rows;
-      },
-    };
-    // For callers that hold a method and only want its sample size. Throws when there is none.
-    if (spec.solve) method.solve = (stats, parameters) => service.solve(method, service.defaultObjective, parameters, stats).result;
-    if (spec.derive) method.derive = spec.derive;
-    if (spec.receipt) method.receipt = spec.receipt;
-    // Dropout allowance is an optional display-only line on the result; the verified number never changes.
-    if (method.dropout !== false) method.defaults = { ...method.defaults, dropout: '0' };
-    return method;
-  }
-  const register = spec => { methods[spec.id] = define(spec); };
+  const { createRegistry, inputs } = node ? require('../src/methods/registry.js') : globalThis.StatFighter.registry;
+  const { fail, number, positive, numeric, sdField } = inputs;
+  const { methods, register } = createRegistry();
   const tDefaults = { mode: 'effect', effect: '0.5', alpha: '0.05', power: '0.8', alternative: 'two-sided' };
   const tBase = {
     signed: true, effectSymbol: 'd', design: () => ({}),
@@ -1076,7 +949,6 @@
     return next === v ? null : next;
   }
   Object.defineProperty(methods, 'stepValue', { value: stepValue, enumerable: false });
-  Object.defineProperty(methods, 'define', { value: define, enumerable: false });
 
   if (node) module.exports = methods;
   else globalThis.StatFighter.methods = methods;

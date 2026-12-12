@@ -23,9 +23,12 @@
   const tolerance = 1e-9;
   const validCount = value => Number.isInteger(value) && value >= 1;
   const percent = value => `${(100 * value).toFixed(2)}%`;
+  const decimal = value => String(Number(value.toPrecision(6)));
+  //   label   heading for the achieved value;  format  the value as text
+  //   share   true when the value is a proportion that a meter can show
   const measures = {
-    power: { noun: 'power', valid: v => Number.isFinite(v) && v >= 0 && v <= 1, missed: (a, t) => `reaches ${percent(a)} power, below the target of ${percent(t)}` },
-    width: { noun: 'precision', valid: v => Number.isFinite(v) && v > 0, missed: (a, t) => `gives an interval width of ${Number(a.toPrecision(6))}, above the target of ${Number(t.toPrecision(6))}` },
+    power: { noun: 'power', label: 'ACHIEVED POWER', format: percent, share: true, valid: v => Number.isFinite(v) && v >= 0 && v <= 1, missed: (a, t) => `reaches ${percent(a)} power, below the target of ${percent(t)}` },
+    width: { noun: 'precision', label: 'INTERVAL WIDTH', format: decimal, share: false, valid: v => Number.isFinite(v) && v > 0, missed: (a, t) => `gives an interval width of ${decimal(a)}, above the target of ${decimal(t)}` },
   };
   const refuse = (code, message) => { throw Object.assign(new RangeError(message), { code }); };
 
@@ -67,7 +70,7 @@
     }
   }
 
-  const api = { calculate, solve, objectives, defaultObjective, objectiveFor, kinds };
+  const api = { calculate, solve, objectives, measures, defaultObjective, objectiveFor, kinds };
   if (typeof module !== 'undefined') module.exports = api;
   else globalThis.StatFighter.calculate = api;
 }
