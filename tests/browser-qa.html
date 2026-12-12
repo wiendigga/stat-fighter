@@ -157,6 +157,7 @@ document.querySelector('#run').onclick=async()=>{
   w.StatFighter.content.fighters['mean-precision']={...w.StatFighter.content.fighters['two-sample']};
   await go('#arena?test=mean-precision');check(!$('.j-life-bar')&&!$('#j-power')&&!$('#j-alpha')&&!!$('#j-confidence')&&!!$('#j-width'),'a precision method shows its own fields and no life bars');
   check(!/power|type ii|α/i.test($('.j-ring').textContent+$('#j-arena-form').textContent),'its form does not mention power or alpha');
+  {const lines=new Set();for(let i=0;i<60;i++){w.StatFighter.kit.reseed();w.StatFighter.kit.rerender();lines.add($('#j-null-bubble').textContent)}check(lines.size>2&&![...lines].some(line=>/power/i.test(line)),'and neither does The Null, whichever taunt comes up');}
   submit();await delay(80);check(score()==='97'&&$('.j-power-label').textContent==='INTERVAL WIDTH3.98008'&&$('#j-result').textContent.includes('Target at most 4'),'its result states the interval width and target');
   check(!$('.j-scoreboard meter')&&!$('.j-curve-box')&&!$('.j-extras')&&!$('.j-protocol')&&!$('.j-rcode')&&!/power/i.test($('#j-result').textContent+$('#j-after').textContent),'no power meter, curve, protocol or R panel for it');
   edit('width','5');check(!!$('.j-stale')&&$('[data-copy="result"]').disabled,'its result goes stale like any other');submit();check(score()==='62','and recalculates');

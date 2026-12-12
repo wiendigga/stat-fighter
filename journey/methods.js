@@ -15,32 +15,8 @@
     allocationRule: 'Smallest whole sample size that reaches target power. Complete, analyzable data; no dropout allowance.',
   };
   const secondGroup = (n, ratio) => Math.max(2, Math.round(n * ratio));
-  register({
-    ...tBase, id: 'two-sample', version: '2', name: 'Two-sample t-test · pooled or Welch', unit: 'participants', totalLabel: 'TOTAL PARTICIPANTS',
-    defaults: { ...tDefaults, mean1: '105', mean2: '100', sd: '10', sd1: '10', sd2: '10', ratio: '1' },
-    modes: [{ id: 'effect', label: 'Effect size d', fields: ['effect'] }, { id: 'means', label: 'Means + SD', fields: ['mean1', 'mean2', 'sd'] }, { id: 'welch', label: 'Means + two SDs · Welch', fields: ['mean1', 'mean2', 'sd1', 'sd2'] }],
-    fields: { ...tBase.fields,
-      mean1: numeric('Group 1 mean', 'Expected population mean.'), mean2: numeric('Group 2 mean', 'Use the same units as Group 1.'), sd: sdField('Common SD'),
-      sd1: sdField('Group 1 SD', 'Population SD in Group 1.'), sd2: sdField('Group 2 SD', 'Population SD in Group 2; may differ from Group 1.'),
-      ratio: numeric('Allocation · n₂ / n₁', 'Group 2 relative to Group 1.', { min: 0.1, max: 10, presets: ['0.5', '1', '2'] }),
-    },
-    tuningFields: ['alpha', 'power', 'ratio'], effectErrorField: 'mean1', signConvention: 'Group 1 minus Group 2',
-    formula: '(mean₁ − mean₂) / SD', formulaFor: raw => raw.mode === 'welch' ? '(mean₁ − mean₂) / SD₁ · Welch–Satterthwaite df' : '(mean₁ − mean₂) / SD', effectHint: 'Two independent groups. One common SD, or two SDs in Welch mode.',
-    design(raw) {
-      if (raw.mode !== 'welch') return {};
-      const sd1 = positive(raw, 'sd1', 'Group 1 SD'), sd2 = positive(raw, 'sd2', 'Group 2 SD'), sdRatio = sd2 / sd1;
-      if (!Number.isFinite(sdRatio) || sdRatio < 0.01 || sdRatio > 100) fail('sd2', 'The two SDs may differ by at most a factor of 100.');
-      return { welch: true, sdRatio };
-    },
-    effect: raw => raw.mode === 'effect' ? number(raw, 'effect', 'effect size') : (number(raw, 'mean1', 'Group 1 mean') - number(raw, 'mean2', 'Group 2 mean')) / positive(raw, raw.mode === 'welch' ? 'sd1' : 'sd', raw.mode === 'welch' ? 'Group 1 SD' : 'Common SD'),
-    solve: (stats, p) => p.welch ? stats.welchSampleSize(p) : stats.sampleSize('two-sample', p),
-    powerAt: (stats, p, n) => (p.welch ? stats.welchPowerAt : q => stats.tPowerAt('two-sample', q))({ ...p, n, n2: secondGroup(n, p.ratio) }),
-    allocations: r => [['Group 1', r.n], ['Group 2', r.n2]],
-    additionalReceipt: (raw, p, r) => p.welch ? [['Variance model', 'Welch–Satterthwaite, unequal SDs · approximate'], ['SD₂ / SD₁', p.sdRatio], ['Welch df at this size', r.df.toFixed(4)]] : [['Variance model', 'Pooled, common SD']],
-    allocationRule: 'Smallest integer Group 1 size that reaches target power. Group 2 = max(2, round(Group 1 × ratio)), with half ties rounded up.',
-    assumptions: 'Independent observations and groups and normally distributed outcomes within each group. Effect and means modes assume a common population SD and plan the pooled-variance Student t-test. Welch mode plans Welch’s unequal-variance test approximately: a noncentral t with Satterthwaite degrees of freedom computed from your planning SDs. Results count complete, analyzable participants; dropout is not included.',
-    help: { sd1: ['Group SDs for Welch', 'Enter each group’s anticipated population SD in the outcome’s units. Welch mode standardizes by the Group 1 SD and uses Satterthwaite degrees of freedom; with equal SDs and equal groups it reproduces the pooled test.'], sd2: ['Group 2 SD', 'The anticipated population SD in Group 2, in the same units as Group 1. Unequal SDs combined with unequal allocation are exactly where Welch matters.'] },
-  });
+  // Methods in their own folder under src/methods/ come first in the browser as scripts of their own.
+  register(node ? require('../src/methods/two-sample/method.js') : globalThis.StatFighter.modules['two-sample'].method);
   // Nova proves that repeatable editors can be declared by a method without router branches.
   const groupDefaults = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`groupMean${i + 1}`, String([95, 100, 105][i] ?? 100)]));
   const groupFields = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`groupMean${i + 1}`, numeric(`Group ${i + 1} mean`, 'Expected mean, in the same units as the common SD.') ]));

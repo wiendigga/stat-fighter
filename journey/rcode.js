@@ -44,63 +44,10 @@ p_event <- sapply(lambda, function(l) { h <- l + eta; l / h * (if (A == 0) 1 - e
 sf_enrol <- ceiling(${events} / sum(c(q, 1 - q) * p_event) - 1e-9)
 cat("Participants to enrol:", sf_enrol, "\\n")`;
 
+  // Helpers for code that lives with its method (src/methods/); the other builders are still here.
+  const tools = { R, alt, searchR, report, twoGroupSearch };
+
   const builders = {
-    'two-sample'(m, raw, p, r) {
-      if (p.welch) {
-        const delta = Number(raw.mean1) - Number(raw.mean2), sign = p.alternative === 'less' ? -1 : 1;
-        return {
-          packages: ['MESS'], check: 'exact', note: '',
-          verify: `library(MESS)
-delta <- ${R(sign * delta)}; sd1 <- ${R(raw.sd1)}; sd.ratio <- ${R(p.sdRatio)}
-alpha <- ${R(p.alpha)}; target <- ${R(p.power)}; alt <- "${p.alternative === 'two-sided' ? 'two.sided' : 'one.sided'}"
-half_up <- function(x) floor(x + 0.5)
-# The package wants the smaller group first, so the groups (and their SDs) swap when Group 1 is larger:
-welch_test <- function(ratio, ...) {
-  if (ratio >= 1) power_t_test(delta = delta, sd = sd1, sd.ratio = sd.ratio, ratio = ratio, sig.level = alpha, alternative = alt, df.method = "welch", strict = TRUE, ...)
-  else power_t_test(delta = delta, sd = sd1 * sd.ratio, sd.ratio = 1 / sd.ratio, ratio = 1 / ratio, sig.level = alpha, alternative = alt, df.method = "welch", strict = TRUE, ...)
-}
-power_at <- function(n1, n2) welch_test(n2 / n1, n = min(n1, n2))$power
-# (a) Package sample size for the requested allocation, not rounded (very small designs can fail here):
-print(try(welch_test(${R(p.ratio)}, power = target), silent = TRUE))
-# (b) The app's rounding rule with the package's power, and power at the app's sizes. Welch power can
-# dip as Group 1 grows, so every size is tried in turn. A z-test that knows both SDs is at least as
-# powerful, so the search can start at the smallest size that is enough for the z-test:
-ratio <- ${R(p.ratio)}
-n2_of <- function(n1) max(2, half_up(n1 * ratio))
-z_power <- function(n1) {
-  crit <- qnorm(alpha / (if (alt == "two.sided") 2 else 1), lower.tail = FALSE)
-  shift <- delta / sqrt(sd1^2 / n1 + (sd1 * sd.ratio)^2 / n2_of(n1))
-  pnorm(crit, shift, lower.tail = FALSE) + (if (alt == "two.sided") pnorm(-crit, shift) else 0)
-}
-n1 <- 2
-while (z_power(n1) < target - 1e-9) n1 <- n1 + 1
-while (power_at(n1, n2_of(n1)) < target) n1 <- n1 + 1
-sf_n <- n1 + n2_of(n1)
-sf_power <- power_at(${r.n}, ${r.n2})
-${report}`,
-          analysis: `# dat: one row per participant; y = outcome, group = factor with two levels.
-t.test(y ~ group, data = dat)   # Welch's t-test (var.equal = FALSE is the default)`,
-          simulate: 'dat <- data.frame(group = factor(rep(c("A", "B"), each = 30)), y = rnorm(60, rep(c(105, 100), each = 30), rep(c(10, 15), each = 30)))',
-        };
-      }
-      return {
-        packages: ['pwr'], check: 'exact', note: '',
-        verify: `library(pwr)
-d <- ${R(p.effect)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}; alt <- "${alt(p.alternative)}"
-${searchR}
-power_at <- function(n1, n2) pwr.t2n.test(n1 = n1, n2 = n2, d = d, sig.level = alpha, alternative = alt)$power
-# (a) Package sample size per group for equal allocation:
-print(pwr.t.test(d = d, sig.level = alpha, power = target, type = "two.sample", alternative = alt))
-n_equal <- ceiling(pwr.t.test(d = d, sig.level = alpha, power = target, type = "two.sample", alternative = alt)$n)
-# (b) The app's allocation rule with the package's power, and power at the app's sizes:
-${twoGroupSearch(p.ratio)}
-sf_power <- power_at(${r.n}, ${r.n2})
-${report}`,
-        analysis: `# dat: one row per participant; y = outcome, group = factor with two levels.
-t.test(y ~ group, data = dat, var.equal = TRUE)   # pooled two-sample t-test`,
-        simulate: 'dat <- data.frame(group = factor(rep(c("A", "B"), each = 30)), y = rnorm(60, rep(c(105, 100), each = 30), 10))',
-      };
-    },
     paired: (m, raw, p, r) => oneT(p, r, 'paired', `# dat: one row per pair; before and after measured on the same unit.
 t.test(dat$after, dat$before, paired = TRUE)`, 'dat <- data.frame(before = rnorm(30, 100, 10)); dat$after <- dat$before + rnorm(30, 5, 8)'),
     'one-sample': (m, raw, p, r) => oneT(p, r, 'one.sample', `# dat: one row per observation; y = outcome.
@@ -547,7 +494,7 @@ check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max
 
   // raw: the inputs, planning extras included. extras: { disclaimer }
   function snippets(m, raw, p, r, extras = {}) {
-    const build = builders[m.id];
+    const build = m.rcode ? (_, ...args) => m.rcode(...args, tools) : builders[m.id];
     if (!build) throw new Error(`No R code for ${m.id}.`);
     const s = build(m, raw, p, r);
     const installs = s.packages.filter(pkg => !['MASS', 'survival'].includes(pkg));
@@ -560,13 +507,10 @@ check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max
       simulate: s.simulate, exercise: s.exercise ?? '', simTolerance: s.simTolerance ?? 0.02, packages: s.packages, check: s.check, note: s.note, status: statusText(s, names),
     };
   }
-  // The method-level status used by the protocol text (inputs can only make it stricter).
-  const check = id => ({ ancova: 'formula', 'mann-whitney': 'formula', 'signed-rank': 'formula', 'gsd-efficacy': 'close', 'gsd-futility': 'close' }[id] ?? (builders[id] ? 'exact' : undefined));
-
   // Like the protocol templates: R code exists for sample sizes for a target power.
-  const supports = (m, objective) => objective === 'size-for-power' && Boolean(builders[m.id]);
+  const supports = (m, objective) => objective === 'size-for-power' && Boolean(m.rcode ?? builders[m.id]);
 
-  const rcode = { snippets, supports, check, checkedOn, versions };
+  const rcode = { snippets, supports, checkedOn, versions };
   if (typeof module !== 'undefined') module.exports = rcode;
   else globalThis.StatFighter.rcode = rcode;
 }

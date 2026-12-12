@@ -38,7 +38,7 @@ Correlation follows the explicitly approximate bias-corrected Fisher-z / central
 
 ## Arcade staples: Switch, Anchor, Welch and Parry
 
-`Rscript tests/reference/generate-arcade.R` regenerates `crossover.csv` (131 cases), `ancova.csv` (147), `welch.csv` (181), `ni-proportions.csv` (322) and `arcade-provenance.txt`, with base R only. Node compares the selected integer size, achieved power and predecessor power within 2e-9 (`tests/arcade.test.mjs`).
+`Rscript tests/reference/generate-arcade.R` regenerates `crossover.csv` (131 cases), `ancova.csv` (147), `welch.csv` (181), `ni-proportions.csv` (322) and `arcade-provenance.txt`, with base R only. Node compares the selected integer size, achieved power and predecessor power within 2e-9 (`tests/arcade.test.mjs`; Welch in `tests/methods/two-sample.test.mjs`).
 
 - **Switch** (2×2 crossover TOST): the same conditional-normal / chi-square integration as the parallel TOST generator, with total N = 2m, df = N − 2 and se = σw√(2/N). It reproduces PowerTOST's documented example (CV 0.30, GMR 0.95: N 40, power 0.815845). PowerTOST itself was not installed.
 - **Anchor** (ANCOVA): noncentral t with df = N − 2 − q and the residual SD reduced by √(1 − ρ²). This is the usual approximation; it ignores the variance of the estimated covariate slope. Three R simulations recorded in the provenance file put it about half a percentage point of power above the simulated `lm` power at 20–50 per group.

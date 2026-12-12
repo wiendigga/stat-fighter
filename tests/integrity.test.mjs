@@ -42,31 +42,6 @@ test('window search: exact completion at the limit, one size short, and a last-m
   assert.throws(() => stats.scanSampleSize(.8, 40, from(99), 1, 10), failsWith('unattainable'));
 });
 
-test('Welch: 13 + 3 is found although power dips below the target again at 15 + 3 (18 + 4 was reported)', () => {
-  const { r, p, m } = plan('two-sample', { mode: 'welch', mean1: '11', mean2: '0', sd1: '4', sd2: '4', ratio: '0.2' });
-  assert.deepEqual([r.n, r.n2, r.total], [13, 3, 16]);
-  assert.ok(Math.abs(r.power - .806475816) < 1e-8);
-  assert.ok(m.powerAt(stats, p, 15).power < .8);
-});
-
-test('Welch: no earlier allocation reaches the target (full enumeration)', () => {
-  let checked = 0;
-  for (const ratio of [.1, .2, .33, .5, .75, 1, 2, 5]) for (const effect of [.8, 1.7, 2.6, 3.7, 4.7]) for (const sdRatio of [.4, 1, 1.8]) for (const [alternative, alpha, power] of [['two-sided', .05, .9], ['greater', .0001, .8], ['greater', .2, .5]]) {
-    const p = { effect, sdRatio, ratio, alpha, power, alternative }, out = stats.welchSampleSize(p);
-    assert.ok(out.power >= power);
-    for (let n = 2; n < out.n; n++) assert.ok(stats.welchPowerAt({ ...p, n, n2: Math.max(2, Math.round(n * ratio)) }).power < power, `${JSON.stringify(p)}: ${n} before ${out.n}`);
-    checked++;
-  }
-  assert.equal(checked, 360);
-});
-
-test('Welch near the size limit stays fast, and an unattainable target is refused', () => {
-  const p = { effect: .006, sdRatio: 1, ratio: 1, alpha: .05, power: .8, alternative: 'two-sided' };
-  const start = performance.now(), out = stats.welchSampleSize(p);
-  assert.ok(out.total > 800000 && out.power >= .8); assert.ok(performance.now() - start < 5000);
-  assert.throws(() => stats.welchSampleSize({ ...p, effect: .001 }), failsWith('unattainable'));
-});
-
 const towel = { effect: '0.5', looks: '3', t1: '0.05', t2: '0.1', alpha: '0.2', power: '0.5', spending: 'obf', futilitySpending: 'hsd', futilityParameter: '40' };
 test('Towel: extreme futility spending reaches its target power (102 with power 0.4958 was reported)', () => {
   const { r } = plan('gsd-futility', towel);
@@ -96,12 +71,12 @@ test('sequential designs across a broad grid are valid or refused with a reason'
 });
 
 test('the gate refuses every kind of bad result, whichever method produced it', () => {
-  const fake = result => ({ ...stats, sampleSize: () => result });
+  const fake = result => ({ ...stats, ancovaSampleSize: () => result });
   const good = { n: 64, n2: 64, total: 128, power: .8 };
-  assert.equal(plan('two-sample', {}, fake(good)).r, good);
+  assert.equal(plan('ancova', {}, fake(good)).r, good);
   for (const [change, code] of [[{ power: NaN }, 'numerical'], [{ power: 1.2 }, 'numerical'], [{ power: .7999 }, 'below-target'], [{ n: 64.5 }, 'numerical'], [{ total: Infinity }, 'numerical'], [{ total: 127 }, 'numerical']])
-    assert.throws(() => plan('two-sample', {}, fake({ ...good, ...change })), failsWith(code), JSON.stringify(change));
-  assert.throws(() => plan('two-sample', {}, fake(undefined)), failsWith('numerical'));
+    assert.throws(() => plan('ancova', {}, fake({ ...good, ...change })), failsWith(code), JSON.stringify(change));
+  assert.throws(() => plan('ancova', {}, fake(undefined)), failsWith('numerical'));
   const looks = { ...stats, sequentialSampleSize: () => ({ n: 10, total: 10, power: .95, looks: [5, 5, 10] }) };
   assert.throws(() => plan('gsd-efficacy', {}, looks), failsWith('infeasible'));
 });

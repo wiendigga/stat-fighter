@@ -39,22 +39,6 @@ for (const [i, r] of fixture('ancova').entries()) {
   });
 }
 
-for (const [i, r] of fixture('welch').entries()) {
-  test(`R Welch reference ${i + 1}: δ/SD₁ ${r.effect}, SD₂/SD₁ ${r.sdRatio}, ratio ${r.ratio}`, () => {
-    const p = { effect: r.effect, sdRatio: r.sdRatio, ratio: r.ratio, alpha: r.alpha, power: r.target, alternative: r.alternative };
-    const out = stats.welchSampleSize(p);
-    assert.deepEqual([out.n, out.n2, out.total], [r.n, r.n2, r.total]);
-    close(out.power, r.achieved, 'achieved');
-    if (r.previous !== null) { const n = r.n - 1, prev = stats.welchPowerAt({ ...p, n, n2: second(n, r.ratio) }); close(prev.power, r.previous, 'previous'); assert.ok(prev.power < r.target); }
-    else assert.equal(r.n, 2);
-  });
-}
-test('Welch with equal SDs and equal groups reproduces the pooled t-test', () => {
-  const pooled = stats.sampleSize('two-sample', { effect: .5, alpha: .05, power: .8, ratio: 1, alternative: 'two-sided' });
-  const welch = stats.welchSampleSize({ effect: .5, sdRatio: 1, alpha: .05, power: .8, ratio: 1, alternative: 'two-sided' });
-  assert.equal(welch.total, pooled.total); close(welch.power, pooled.power, 'power');
-});
-
 for (const [i, r] of fixture('ni-proportions').entries()) {
   test(`R Farrington–Manning reference ${i + 1}: ${r.hypothesis}, p ${r.p1}/${r.p2}, margin ${r.margin}`, () => {
     const delta0 = r.hypothesis === 'non-inferiority' ? -r.direction * r.margin : r.direction * r.margin;

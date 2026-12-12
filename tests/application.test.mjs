@@ -43,7 +43,7 @@ test('errors are coded and name the field; a programming error is not shown as a
   assert.deepEqual(code(ask('two-sample', { mode: 'other' })), ['invalid-input', 'mode']);
   assert.deepEqual(code(ask('two-sample', { effect: '0.001' })), ['unattainable', null]);
   assert.deepEqual(code(ask('gsd-efficacy', { effect: '5' })), ['infeasible', null]);
-  const broken = service.calculate({ method: 'two-sample', inputs: methods['two-sample'].defaults }, { methods, stats: {} });
+  const broken = service.calculate({ method: 'paired', inputs: methods.paired.defaults }, { methods, stats: {} });
   assert.deepEqual(code(broken), ['internal', null]); assert.ok(broken.error.cause instanceof TypeError);
 });
 

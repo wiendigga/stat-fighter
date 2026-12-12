@@ -47,15 +47,20 @@ The calculation layer is independent of the interface and runs in Node without a
 
 | File | What it does |
 | --- | --- |
-| `stats.js` | Numerical engine |
+| `src/engine/` | Numerical functions that several methods share |
+| `src/methods/` | `registry.js` (how a method is described, and the list of methods), and one folder per method. So far only `two-sample/`. |
+| `stats.js`, `journey/methods.js` | Calculations and descriptions of the methods that have no folder yet |
 | `src/application/calculate.js` | The one way from inputs to a result: a request (method, objective, inputs) in, a checked record or a coded error out |
+| `src/application/session.js` | What is being typed, the last result and whether the two still match. An interface creates one; several can run side by side. |
+| `src/application/reports.js` | Everything there is to say about a result, as data and plain text, and which reports it has |
 | `src/application/enrolment.js` | Dropout allowance, and enrolment from events or cases |
 | `src/application/links.js` | Writes and reads arena links |
-| `journey/methods.js` | The methods: fields, input modes, validation and which objectives they answer |
 
-An *objective* is the question asked. All methods answer "which size for this power?" today. The contract also has "which power at this size?" and "which size for this precision?", and the shared code makes no assumption that a design has power. `tests/application.test.mjs` defines a small method for a confidence interval that shows what is needed.
+An *objective* is the question asked. All methods answer "which size for this power?" today. The contract also has "which power at this size?" and "which size for this precision?", and the shared code makes no assumption that a design has power: a result judged on an interval width appears without life bars, power curve or any mention of power. `tests/fixtures/mean-precision.js` is a small method of that kind.
 
-The screens are classic scripts in `journey/screens/`, sharing state through `journey/core.js`; `journey/journey.js` is the router.
+[docs/adding-a-method.md](docs/adding-a-method.md) explains how to add and test a method.
+
+The screens are classic scripts in `journey/screens/`. They show what the session in `journey/core.js` holds; `journey/journey.js` is the router.
 
 Not sure which fighter you need? **Find my fighter** on the title screen opens the Matchmaker: up to three questions (what you want to show, the kind of outcome, the design) lead to a fighter, or to Quick Select when no fighter covers the combination. The rules live in `content.matchmaker` and are tested so that every fighter is reachable.
 

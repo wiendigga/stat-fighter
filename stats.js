@@ -1,216 +1,12 @@
 'use strict';
-
+// The calculations of all methods that do not have their own folder yet (see src/methods/), and the
+// version of the engine as a whole. Raise the version whenever any planned size or power changes.
 {
-  const limits = {
-    alpha: { min: 0.0001, max: 0.2 },
-    power: { min: 0.5, max: 0.999 },
-    effect: { min: 0.001, max: 5 },
-    ratio: { min: 0.1, max: 10 },
-    groups: { min: 2, max: 20 },
-    total: 1_000_000,
-    cases: 50_000,
-  };
-  // Every planning failure carries a stable code, so callers never have to read the message.
-  // unattainable: no size within the limit reaches the target; incomplete-check: a candidate exists but
-  // cannot be confirmed within the limit; infeasible: the design cannot be carried out as rounded;
-  // numerical: the calculation did not converge.
-  function planningError(code, message, detail = {}) {
-    return Object.assign(new RangeError(message), { code, ...detail });
-  }
-  const count = value => value.toLocaleString('en-US');
-
-  const alternatives = new Set(['two-sided', 'greater', 'less']);
-  const designs = new Set(['two-sample', 'paired', 'one-sample']);
-  const rootTwoPi = Math.sqrt(2 * Math.PI);
-
-  // Standard-normal upper tail. Use the erf series near zero and a
-  // continued fraction for the complementary incomplete gamma function in the tail.
-  function normalTail(x) {
-    const abs = Math.abs(x);
-    let tail = 0;
-    if (abs < 2) {
-      const square = abs * abs / 2;
-      let term = abs;
-      let sum = term;
-      for (let k = 1; Math.abs(term) > 1e-16; k++) {
-        term *= -square / k;
-        sum += term / (2 * k + 1);
-      }
-      tail = 0.5 - sum / rootTwoPi;
-    } else if (abs < 38) {
-      const square = abs * abs / 2;
-      let b = square + 0.5;
-      let c = 1e100;
-      let d = 1 / b;
-      let fraction = d;
-      for (let k = 1; k <= 200; k++) {
-        const a = -k * (k - 0.5);
-        b += 2;
-        c = b + a / c;
-        d = 1 / (b + a * d);
-        const change = c * d;
-        fraction *= change;
-        if (Math.abs(change - 1) < 2e-15) break;
-        if (k === 200) throw new Error('Normal tail integration did not converge.');
-      }
-      tail = Math.exp(-square) * abs / (2 * rootTwoPi) * fraction;
-    }
-    return x < 0 ? 1 - tail : tail;
-  }
-
-  // If V ~ chi-square(df), the conditional rejection probabilities are
-  // normal tails given V. Integrate in z = sqrt(df / 2) * log(V / df),
-  // where the density stays well scaled even for large df.
-  function chiSquareQuadrature(df) {
-    const shape = df / 2;
-    const scale = Math.sqrt(shape);
-    function logDensity(z) {
-      const logRatio = z / scale;
-      return shape * (logRatio - Math.expm1(logRatio));
-    }
-
-    function bound(direction) {
-      let outer = 1;
-      while (logDensity(direction * outer) > -44) outer *= 2;
-      let inner = 0;
-      for (let i = 0; i < 32; i++) {
-        const mid = (inner + outer) / 2;
-        if (logDensity(direction * mid) > -44) inner = mid;
-        else outer = mid;
-      }
-      return direction * outer;
-    }
-
-    // Composite Simpson rule with finer spacing at low degrees of freedom.
-    const lo = bound(-1);
-    const hi = bound(1);
-    const intervals = 2 * Math.ceil((hi - lo) / (df < 8 ? 0.08 : 0.16));
-    const scales = new Float64Array(intervals + 1);
-    const weights = new Float64Array(intervals + 1);
-    let sum = 0;
-    for (let i = 0; i <= intervals; i++) {
-      const z = lo + i * (hi - lo) / intervals;
-      const factor = i === 0 || i === intervals ? 1 : i % 2 ? 4 : 2;
-      scales[i] = Math.exp(z / (2 * scale));
-      weights[i] = factor * Math.exp(logDensity(z));
-      sum += weights[i];
-    }
-    return { scales, weights, sum, lo, hi, normalizer: sum * (hi - lo) / intervals / 3 };
-  }
-
-  function rejectionPower(critical, ncp, twoSided, quadrature) {
-    const { scales, weights, sum } = quadrature;
-    let power = 0;
-    for (let i = 0; i < scales.length; i++) {
-      const threshold = critical * scales[i];
-      const upper = normalTail(threshold - ncp);
-      const lower = twoSided ? normalTail(threshold + ncp) : 0;
-      power += weights[i] * (upper + lower);
-    }
-    return power / sum;
-  }
-
-  function criticalT(alphaTail, quadrature) {
-    let lo = 0;
-    let hi = 1;
-    while (rejectionPower(hi, 0, false, quadrature) > alphaTail) hi *= 2;
-    while (hi - lo > 2e-12 * (1 + lo)) {
-      const mid = (lo + hi) / 2;
-      if (rejectionPower(mid, 0, false, quadrature) > alphaTail) lo = mid;
-      else hi = mid;
-    }
-    return (lo + hi) / 2;
-  }
-
-  function checkedNumber(name, value, label) {
-    const { min, max } = limits[name];
-    if (!Number.isFinite(value) || value < min || value > max) {
-      throw new RangeError(`${label} must be between ${min} and ${max}.`);
-    }
-    return value;
-  }
-
-  // Smallest size reaching the target, by doubling and bisection. This is only valid when power does
-  // not decrease in n under the caller's allocation rule. Welch and the exact vaccine test break that
-  // condition and have their own searches (welchSampleSize, scanSampleSize).
-  function firstSampleSize(power, max, evaluate, minimum = 2) {
-    let lower = minimum - 1;
-    let upper = evaluate(minimum);
-    while (upper.power < power && upper.n < max) {
-      lower = upper.n;
-      upper = evaluate(Math.min(max, upper.n * 2));
-    }
-    if (upper.power < power) {
-      throw planningError('unattainable', 'No sample size within the 1,000,000-unit limit reaches the requested power.', { limit: limits.total });
-    }
-    while (upper.n - lower > 1) {
-      const candidate = evaluate(Math.floor((lower + upper.n) / 2));
-      if (candidate.power < power) lower = candidate.n;
-      else upper = candidate;
-    }
-    return upper;
-  }
-
-  // Fixed integer allocations expose the same evaluator used by the solver.
-  function tPowerAt(design, { alpha, effect, alternative, n, n2 = 0 }) {
-    if (!designs.has(design)) throw new RangeError('Choose a supported t-test.');
-    checkedNumber('alpha', alpha, 'Alpha');
-    checkedNumber('effect', Number.isFinite(effect) ? Math.abs(effect) : NaN, 'Absolute effect size');
-    if (!alternatives.has(alternative)) throw new RangeError('Choose an alternative hypothesis.');
-    if ((alternative === 'greater' && effect < 0) || (alternative === 'less' && effect > 0)) {
-      throw new RangeError('The effect size sign must match the direction of the alternative.');
-    }
-    const independent = design === 'two-sample';
-    if (!Number.isInteger(n) || n < 2 || (independent && (!Number.isInteger(n2) || n2 < 2))) {
-      throw new RangeError('Sample sizes must be whole numbers of at least two.');
-    }
-    n2 = independent ? n2 : 0;
-    const total = n + n2;
-    if (total > limits.total) throw new RangeError('Sample size exceeds the 1,000,000-unit limit.');
-    return tPowerCore(design, { alpha, effect, alternative, n, n2 });
-  }
-  // Private evaluator: callers validate their own alpha, including Bonferroni's smaller threshold.
-  function tPowerCore(design, { alpha, effect, alternative, n, n2 = 0 }) {
-    const independent = design === 'two-sample', total = n + n2;
-    const df = independent ? total - 2 : n - 1;
-    const ncp = Math.abs(effect) * (independent ? 1 / Math.sqrt(1 / n + 1 / n2) : Math.sqrt(n));
-    const quadrature = chiSquareQuadrature(df);
-    const twoSided = alternative === 'two-sided';
-    const critical = criticalT(twoSided ? alpha / 2 : alpha, quadrature);
-    const achieved = rejectionPower(critical, ncp, twoSided, quadrature);
-    if (!Number.isFinite(achieved)) throw new Error('Power calculation failed.');
-    return { n, n2, total, df, power: Math.min(1, achieved) };
-  }
-
-  function sampleSize(design, { alpha, power, effect, alternative, ratio = 1 }) {
-    if (!designs.has(design)) throw new RangeError('Choose a supported t-test.');
-    checkedNumber('alpha', alpha, 'Alpha');
-    checkedNumber('power', power, 'Target power');
-    checkedNumber('effect', Number.isFinite(effect) ? Math.abs(effect) : NaN, 'Absolute effect size');
-    if (!alternatives.has(alternative)) throw new RangeError('Choose an alternative hypothesis.');
-    if ((alternative === 'greater' && effect < 0) || (alternative === 'less' && effect > 0)) {
-      throw new RangeError('The effect size sign must match the direction of the alternative.');
-    }
-
-    const independent = design === 'two-sample';
-    if (independent) checkedNumber('ratio', ratio, 'Allocation ratio');
-    const secondGroup = (n) => independent ? Math.max(2, Math.round(n * ratio)) : 0;
-    function evaluate(n) {
-      return tPowerAt(design, { alpha, effect, alternative, n, n2: secondGroup(n) });
-    }
-
-    let max = limits.total;
-    if (independent) {
-      let lo = 2;
-      while (lo < max) {
-        const mid = Math.ceil((lo + max) / 2);
-        if (mid + secondGroup(mid) > limits.total) max = mid - 1;
-        else lo = mid;
-      }
-    }
-
-    return firstSampleSize(power, max, evaluate);
-  }
+  const node = typeof module !== 'undefined', { planning, distributions, tTest } = node
+    ? { planning: require('./src/engine/planning.js'), distributions: require('./src/engine/distributions.js'), tTest: require('./src/engine/t-test.js') } : globalThis.StatFighter.engine;
+  const { limits, planningError, count, alternatives, checkedNumber, checkDirection, firstSampleSize, allocationMax, allocationRule } = planning;
+  const { rootTwoPi, normalTail, normalCritical, normalPower, chiSquareQuadrature, criticalT, tRejection } = distributions;
+  const { tPowerAt, tPowerCore, sampleSize } = tTest;
 
   // Lanczos approximation with g = 7. Compute the ratio Γ(b) / Γ(a + b)
   // without subtracting two large log-gamma values at high residual df.
@@ -361,18 +157,6 @@
     return firstSampleSize(parameters.power, limits.total, n => regressionPowerAt({ ...parameters, n }), parameters.predictors + 2);
   }
 
-  function normalCritical(alpha) {
-    let lo = 0, hi = 10;
-    for (let i = 0; i < 64; i++) {
-      const mid = (lo + hi) / 2;
-      if (normalTail(mid) > alpha) lo = mid; else hi = mid;
-    }
-    return (lo + hi) / 2;
-  }
-  function normalPower(signal, alpha, twoSided) {
-    const critical = normalCritical(alpha / (twoSided ? 2 : 1));
-    return Math.min(1, normalTail(critical - signal) + (twoSided ? normalTail(critical + signal) : 0));
-  }
   const expansionIds = new Set(['mann-whitney', 'signed-rank', 'proportions', 'chi-square', 'log-rank', 'bonferroni']);
   function checkExpansion(id, p) {
     if (!expansionIds.has(id)) throw new RangeError('Choose a supported planning method.');
@@ -521,66 +305,12 @@
 
   // ---- Arcade-interface additions. None of the functions above changes its numbers. ----
 
-  // Largest first-group size whose allocation stays within the total cap.
-  function allocationMax(secondGroup) {
-    let lo = 2, max = limits.total;
-    while (lo < max) {
-      const mid = Math.ceil((lo + max) / 2);
-      if (mid + secondGroup(mid) > limits.total) max = mid - 1;
-      else lo = mid;
-    }
-    return max;
-  }
-  const allocationRule = ratio => n => Math.max(2, Math.round(n * ratio));
-  function checkDirection(effect, alternative) {
-    if (!alternatives.has(alternative)) throw new RangeError('Choose an alternative hypothesis.');
-    if ((alternative === 'greater' && effect < 0) || (alternative === 'less' && effect > 0)) throw new RangeError('The effect size sign must match the direction of the alternative.');
-  }
-  // Shared noncentral-t rejection probability with any positive (also fractional) df.
-  function tRejection(df, ncp, alpha, alternative) {
-    const quadrature = chiSquareQuadrature(df), twoSided = alternative === 'two-sided';
-    const achieved = rejectionPower(criticalT(twoSided ? alpha / 2 : alpha, quadrature), ncp, twoSided, quadrature);
-    if (!Number.isFinite(achieved)) throw new Error('Power calculation failed.');
-    return Math.max(0, Math.min(1, achieved));
-  }
-
   // Fixed-size evaluator for Nova, used by the power curve.
   function anovaPowerAt({ groups, effect, alpha, n }) {
     checkedNumber('groups', groups, 'Number of groups');
     if (!Number.isInteger(n) || n < 2 || n * groups > limits.total) throw new RangeError('Group size must be a whole number of at least two.');
     const total = n * groups;
     return { n, total, power: fRejectionPower(groups - 1, total - groups, total * effect ** 2, alpha) };
-  }
-
-  // Maverick's Welch mode: noncentral t with Satterthwaite df from the planning SDs.
-  // effect = (mean1 − mean2) / SD1; sdRatio = SD2 / SD1.
-  function checkWelch({ alpha, effect, sdRatio, alternative }) {
-    checkedNumber('alpha', alpha, 'Alpha');
-    checkedNumber('effect', Number.isFinite(effect) ? Math.abs(effect) : NaN, 'Absolute standardized difference');
-    if (!Number.isFinite(sdRatio) || sdRatio < 0.01 || sdRatio > 100) throw new RangeError('The SD ratio must be between 0.01 and 100.');
-    checkDirection(effect, alternative);
-  }
-  function welchPowerAt(p) {
-    checkWelch(p);
-    const { n, n2 } = p;
-    if (!Number.isInteger(n) || !Number.isInteger(n2) || n < 2 || n2 < 2 || n + n2 > limits.total) throw new RangeError('Sample sizes must be whole numbers of at least two.');
-    const a = 1 / n, b = p.sdRatio ** 2 / n2, df = (a + b) ** 2 / (a * a / (n - 1) + b * b / (n2 - 1));
-    return { n, n2, total: n + n2, df, power: tRejection(df, Math.abs(p.effect) / Math.sqrt(a + b), p.alpha, p.alternative) };
-  }
-  function welchSampleSize(p) {
-    checkWelch(p); checkedNumber('power', p.power, 'Target power'); checkedNumber('ratio', p.ratio, 'Allocation ratio');
-    const second = allocationRule(p.ratio);
-    // With Group 2 = round(Group 1 × ratio), Welch power can fall as Group 1 grows and then jump when
-    // Group 2 gains a participant, so bisection can step over the smallest design. A z-test that knows
-    // both SDs is at least as powerful at the same sizes, and its power never falls as n grows. Its
-    // smallest size is therefore a lower bound: scanning up from there finds the first Welch design.
-    const twoSided = p.alternative === 'two-sided', max = allocationMax(second);
-    const bound = firstSampleSize(p.power - 1e-9, max, n => ({ n, power: normalPower(Math.abs(p.effect) / Math.sqrt(1 / n + p.sdRatio ** 2 / second(n)), p.alpha, twoSided) }));
-    for (let n = bound.n; n <= max; n++) {
-      const result = welchPowerAt({ ...p, n, n2: second(n) });
-      if (result.power >= p.power) return result;
-    }
-    throw planningError('unattainable', 'No sample size within the 1,000,000-unit limit reaches the requested power.', { limit: limits.total });
   }
 
   // Anchor: two-group ANCOVA. Covariates explain R² of the within-group outcome variance; the
@@ -943,10 +673,7 @@
 
   // Two-sided t quantile helper for the Training Room: the upper alphaTail critical value with df degrees of freedom.
   const tCritical = (alphaTail, df) => criticalT(alphaTail, chiSquareQuadrature(df));
-  const stats = { version: '7', planningError, caseLimit: limits.cases, tCritical, binomialCdf, vaccinePowerAt, vaccineSampleSize, rateRatioPowerAt, rateRatioSampleSize, spending, sequentialDesign, sequentialPowerAt, sequentialSampleSize, anovaPowerAt, welchPowerAt, welchSampleSize, ancovaPowerAt, ancovaSampleSize, crossoverPowerAt, crossoverSampleSize, proportionsMarginPowerAt, proportionsMarginSampleSize, restrictedProportions, scanSampleSize, eventProbability, normalCritical, marginSampleSize, marginPowerAt, normalCdf: x => normalTail(-x), expansionSampleSize, expansionPowerAt, limits, sampleSize, anovaSampleSize, tPowerAt, correlationSampleSize, correlationPowerAt, regressionSampleSize, regressionPowerAt };
-  if (typeof module === 'undefined') {
-    globalThis.StatFighter.stats = stats;
-  } else {
-    module.exports = stats;
-  }
+  const stats = { version: '7', planningError, caseLimit: limits.cases, tCritical, binomialCdf, vaccinePowerAt, vaccineSampleSize, rateRatioPowerAt, rateRatioSampleSize, spending, sequentialDesign, sequentialPowerAt, sequentialSampleSize, anovaPowerAt, ancovaPowerAt, ancovaSampleSize, crossoverPowerAt, crossoverSampleSize, proportionsMarginPowerAt, proportionsMarginSampleSize, restrictedProportions, scanSampleSize, eventProbability, normalCritical, marginSampleSize, marginPowerAt, normalCdf: x => normalTail(-x), expansionSampleSize, expansionPowerAt, limits, sampleSize, anovaSampleSize, tPowerAt, correlationSampleSize, correlationPowerAt, regressionSampleSize, regressionPowerAt };
+  if (node) module.exports = stats;
+  else globalThis.StatFighter.stats = stats;
 }

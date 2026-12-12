@@ -31,10 +31,6 @@ test('every method and mode has verify and analysis code with an honest status',
   }
 });
 
-test('method-level check agrees with the default snippet', () => {
-  for (const [id, m] of Object.entries(methods)) assert.equal(rcode.check(id), make(id, m.defaults.mode).s.check, id);
-});
-
 test('numbers keep full precision and no free text is interpolated', () => {
   const { s } = make('tost-lognormal', 'effect');
   assert.ok(s.verify.includes(String(Math.sqrt(Math.expm1(Math.log1p(0.09))))) || s.verify.includes('CV <- 0.3'));

@@ -30,18 +30,12 @@
   const normalT = 'The calculation uses the noncentral t distribution and assumes normally distributed outcomes.';
   const marginCaveat = 'The margin must be justified clinically and statistically [justification of the margin].';
 
+  // Phrases for templates that live with their method (src/methods/).
+  const words = { num, pc, power, N, list, SOURCE, level, provide, twoGroups, perGroup, meansSd, normalT, marginCaveat };
+
   // Each template returns the method sentences: hypothesis and test, assumptions + result, caveat.
+  // A method in its own folder brings its template along; the others are still here.
   const templates = {
-    'two-sample'(m, raw, p, r) {
-      const welch = raw.mode === 'welch';
-      const test = welch ? 'Welch’s unequal-variance t-test' : 'a two-sample t-test with pooled variance';
-      const assume = raw.mode === 'means' ? meansSd(raw, p.effect)
-        : welch ? `Assuming means of ${num(raw.mean1)} and ${num(raw.mean2)} [units] (difference ${num(raw.mean1 - raw.mean2)}) and standard deviations of ${num(raw.sd1)} in [test group] and ${num(raw.sd2)} in [reference group] ${SOURCE}, corresponding to a standardised effect of d = ${num(p.effect)} relative to the first standard deviation,`
-        : `Assuming a standardised mean difference (Cohen’s d) of ${num(p.effect)} ${SOURCE},`;
-      return [`The primary endpoint, [primary endpoint], will be compared between [test group] and [reference group] using ${test} at ${level(p)}.`,
-        `${assume} ${twoGroups(p, r)} ${provide(p, r)}`,
-        welch ? 'Power uses a noncentral t approximation with Satterthwaite degrees of freedom.' : normalT];
-    },
     paired(m, raw, p, r) {
       const assume = raw.mode === 'differences'
         ? `Assuming a mean paired difference of ${num(raw.difference)} [units] and a standard deviation of the paired differences of ${num(raw.sdDifference)} ${SOURCE} (dz = ${num(p.effect)}),`
@@ -208,7 +202,7 @@
 
   // raw: the inputs, planning extras included. extras: { dropout, version, engine, disclaimer, reproducible }
   function text(m, raw, p, r, extras = {}) {
-    const template = templates[m.id];
+    const template = m.protocol ? (_, ...args) => m.protocol(...args, words) : templates[m.id];
     if (!template) throw new Error(`No protocol template for ${m.id}.`);
     const out = [...template(m, raw, p, r)];
     const d = Number(extras.dropout);
@@ -222,7 +216,7 @@
   }
 
   // Every template here states a sample size for a target power; other questions need their own.
-  const supports = (m, objective) => objective === 'size-for-power' && Boolean(templates[m.id]);
+  const supports = (m, objective) => objective === 'size-for-power' && Boolean(m.protocol ?? templates[m.id]);
 
   const protocol = { text, supports, enrolment, templates };
   if (typeof module !== 'undefined') module.exports = protocol;

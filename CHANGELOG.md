@@ -30,6 +30,8 @@ Corrections to the calculations. Opening an older link or hi-score entry recalcu
 ### Development
 
 - `src/application/` holds the single path from inputs to a checked result, the enrolment arithmetic and the link format, independent of the interface. A method states which questions it can answer; a design need not have power.
+- `session.js` and `reports.js` hold the drafts, results and reports that used to be part of the page code. The arena shows only the reports that fit a result.
+- The two-sample t-test has its own folder, `src/methods/two-sample/`, as the model for new methods: see `docs/adding-a-method.md`. Incomplete and duplicate methods are refused.
 - Protocol text and R code read numbers by name, so labels can change freely.
 - `npm run check:r` fails on missing or non-finite R output, also compares futility bounds, and has a `--compare` mode.
 - The R reference for Welch tries every size instead of repeating the app's search.

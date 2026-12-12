@@ -41,6 +41,12 @@
     return `<div class="j-fields effect-fields${selected?.repeat ? ' j-repeat-fields' : ''}">${m.inputFields(kit.state.draft).map(id => field(id)).join('')}</div>${selected?.repeat ? '<p class="j-small">All group means have equal weight. Change the group count above; hidden group values are retained.</p>' : ''}`;
   }
 
+  // Life bars stand for power and type II error, and some taunts are about power. A question that is
+  // not about power has neither.
+  const objective = () => calculate.objectives[kit.state.objective];
+  const aboutPower = () => objective().measure === 'power';
+  const taunts = () => aboutPower() ? content.cpu.taunts : content.cpu.taunts.filter(line => !/power/i.test(line));
+
   // ---- Corner: advice, the fighter's line and The Null's ----
   function bubbleText() {
     const f = kit.fighter, s = kit.state;
@@ -54,7 +60,7 @@
   function nullText() {
     const s = kit.state;
     if (arenaError || (s.outcome && s.stale)) return '';
-    return s.outcome ? kit.pick(content.cpu.defeats, 2) : kit.pick(content.cpu.taunts, 1);
+    return s.outcome ? kit.pick(content.cpu.defeats, 2) : kit.pick(taunts(), 1);
   }
   function refreshCorner() {
     const bubble = kit.root.querySelector('#j-bubble'), b = bubbleText();
@@ -68,9 +74,6 @@
   }
 
   // ---- Life bars ----
-  // Life bars stand for power and type II error, so a question that is not about power has none.
-  const objective = () => calculate.objectives[kit.state.objective];
-  const aboutPower = () => objective().measure === 'power';
   function bars() {
     const s = kit.state, you = kit.root.querySelector('#j-you-bar'), cpu = kit.root.querySelector('#j-null-bar');
     if (!you) { kit.root.querySelector('.j-ring')?.classList.toggle('stale', Boolean(s.outcome && s.stale)); return; }
@@ -93,7 +96,7 @@
   // ---- Result panel ----
   function waiting() {
     const m = kit.method;
-    return `<div class="j-waiting"><div class="j-versus" aria-hidden="true">VS</div><h2>THE NULL</h2><p>“${escape(kit.pick(content.cpu.taunts, 1))}”</p><p>Set your parameters.<br>${m.waitingAction ?? 'Find the sample size.'}<br>Make a grand entrance.</p><div class="j-empty-score">N = ?</div><span class="j-kicker">AWAITING YOUR MOVE</span></div>`;
+    return `<div class="j-waiting"><div class="j-versus" aria-hidden="true">VS</div><h2>THE NULL</h2><p>“${escape(kit.pick(taunts(), 1))}”</p><p>Set your parameters.<br>${m.waitingAction ?? 'Find the sample size.'}<br>Make a grand entrance.</p><div class="j-empty-score">N = ?</div><span class="j-kicker">AWAITING YOUR MOVE</span></div>`;
   }
   function headline() {
     const { outcome, stale } = kit.state, m = kit.method, f = kit.fighter;

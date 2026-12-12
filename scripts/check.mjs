@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const work = mkdtempSync(join(tmpdir(), 'sf-check-')), site = join(work, 'site');
-const tests = readdirSync('tests').filter(file => file.endsWith('.test.mjs')).map(file => join('tests', file));
+const tests = ['tests', join('tests', 'methods')].flatMap(dir => readdirSync(dir).filter(file => file.endsWith('.test.mjs')).map(file => join(dir, file)));
 const steps = [
   ['Tests and golden record', process.execPath, ['--test', ...tests]],
   ['Build the site', 'scripts/build-site.sh', [site, 'check']],

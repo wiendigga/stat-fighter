@@ -410,3 +410,4 @@ span.j-thumb.j-silhouette i{width:80%;height:86%}
 @keyframes demo-blink{50%{visibility:hidden}}
 .journey-active.no-effects .j-attract-demo{animation:none}
 .j-rcode pre{white-space:pre;overflow:auto;font:12px/1.6 ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;color:#d8dccf;background:#070c12;border:1px solid #293f4a;padding:12px;margin:10px 0;max-height:420px}
+.j-derived:empty{display:none}
