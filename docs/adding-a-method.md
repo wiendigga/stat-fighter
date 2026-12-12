@@ -32,11 +32,12 @@ Functions that several methods need are in `src/engine/`: `planning.js` (limits,
 | `designFields`, `tuningFields` | Fields shown in every mode, above and below the mode. `tuningFields` is `alpha` and `power` unless you say otherwise. |
 | `design(raw)`, `effect(raw, design)` | Read and check what was typed. Use `number`, `positive` and `fail` from the registry's `inputs`, so errors name their field. |
 | `solve(stats, p)`, `powerAt(stats, p, n)` | Call your calculation |
+| `sizes` | The size inputs for "which power at this size?", for example `twoSizes()` for two free groups. The registry derives that question from `powerAt`. |
 | `allocations(r, p)` | Label and size of each group |
 | `assumptions`, `allocationRule`, `help` | Text for the user |
 | `protocol`, `rcode` | The two report functions |
 
-`solve` answers "which size for this power?". For another question, describe it under `objectives`:
+`solve` answers "which size for this power?", and `sizes` adds "which power at this size?". When the size is given, the parameters hold it as `p.n` (and `p.n2`) and have no `p.power`. `sizeQuestion(raw)` names further inputs that still matter, such as the ratio for vaccine cases, and `atSize()` replaces `powerAt` where a result needs more than the power. For another question, describe it under `objectives`:
 
 ```js
 objectives: {
@@ -52,13 +53,13 @@ objectives: {
 
 The questions themselves are listed in `src/application/calculate.js`. Shared code checks the achieved value against the target, and the arena shows only the reports that fit. [`tests/fixtures/mean-precision.js`](../tests/fixtures/mean-precision.js) is a complete small method without power.
 
-Not ready yet: if a method answers several questions, the arena has no way to choose between them. Protocol text and R code are only shown for "which size for this power?".
+The arena shows a choice as soon as a method answers more than one question. Protocol text and R code are shown for the two power questions, not yet for precision.
 
 ## 3. Reports
 
 `protocol(raw, p, r, words)` returns a list of sentences. `words` has the shared phrases from `journey/protocol.js`. Leave what the app cannot know in `[brackets]`.
 
-`rcode(raw, p, r, tools)` returns `packages`, `check`, `note`, `verify`, `analysis` and `simulate`. `verify` must set `sf_n` and `sf_power`. `check` is `exact`, `close` or `formula`, depending on how independent the R check is. Only insert numbers and fixed words into R code, never typed text.
+`rcode(raw, p, r, tools)` returns `packages`, `check`, `note`, `verify`, `analysis` and `simulate`. `verify` must set `sf_n` and `sf_power`. `check` is `exact`, `close` or `formula`, depending on how independent the R check is. Wrap code that searches for a size in `forSize(p, r, …)`, and use `target(p)` and `search(p)`, so it is left out when the size is given. Only insert numbers and fixed words into R code, never typed text.
 
 ## 4. Connect it
 

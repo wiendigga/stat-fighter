@@ -113,7 +113,7 @@
 
   // ---- Shared arcade frame ----
   kit.hud = () => {
-    const mine = kit.scores().find(entry => entry.id === kit.activeId), all = kit.scores();
+    const all = kit.scores().filter(entry => !entry.given), mine = all.find(entry => entry.id === kit.activeId);   // a size that was typed in is no score
     const hi = all.length ? Math.max(...all.map(entry => entry.total)) : 0;
     return `<div class="j-hud"><span class="j-hud-1up">1UP <b>${escape(kit.fighter.name.toUpperCase())}</b> <span>${kit.scoreText(mine?.total ?? 0)}</span></span><a class="j-hud-hi" href="#scores">HI<span class="j-hud-long">-SCORE</span> <b>${kit.scoreText(hi)}</b></a><button type="button" class="j-hud-coin" data-coin><span class="j-hud-long">2UP </span><b>INSERT COIN</b></button></div>`;
   };

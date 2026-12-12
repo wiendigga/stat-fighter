@@ -10,7 +10,7 @@
       const list = kit.scores();
       const rows = list.map((entry, i) => {
         const f = content.fighters[entry.id];
-        return `<tr><td class="rank">${String(i + 1).padStart(2, '0')}</td><td class="who">${kit.thumb(f)}<span><b>${escape(f.name)}</b><small>${escape(f.test)}</small></span></td><td class="score">${fmt.format(entry.total)}<small>${escape(entry.unit)}</small></td><td>${Number.isFinite(entry.power) ? pct(entry.power) : '—'}</td><td>${escape(entry.at ?? '')}</td><td><a class="j-text-link" href="${escape(entry.link)}">REOPEN ▶</a></td></tr>`;
+        return `<tr><td class="rank">${String(i + 1).padStart(2, '0')}</td><td class="who">${kit.thumb(f)}<span><b>${escape(f.name)}</b><small>${escape(f.test)}</small></span></td><td class="score">${fmt.format(entry.total)}<small>${escape(entry.unit)}${entry.given ? ' · your size' : ''}</small></td><td>${Number.isFinite(entry.power) ? pct(entry.power) : '—'}</td><td>${escape(entry.at ?? '')}</td><td><a class="j-text-link" href="${escape(entry.link)}">REOPEN ▶</a></td></tr>`;
       }).join('');
       return kit.cabinet(`${kit.heading('HI-SCORE TABLE / THIS DEVICE', 'Your last ten plans', 'Every successful calculation is saved here, newest first. Each row reopens its arena with the same inputs.')}
         <div class="j-scores frame">

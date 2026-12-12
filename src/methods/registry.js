@@ -22,6 +22,42 @@
   };
   const sdField = (label = 'Population SD', hint = 'Positive population standard deviation.') => numeric(label, hint, { min: 0 });
 
+  // ---- "Which power at this size?", from the evaluator that the size search uses ----
+  // sizes: [{ id, label, hint, start, min, max }]. One entry: the size that powerAt() takes. Two
+  // entries: the sizes of two groups, each free, so no allocation ratio is asked for.
+  const sizeField = ({ label, hint, min = 2, max = 1e6 }) => numeric(label, hint, { min, max, step: '1' });
+  const twoSizes = (first = 'Group 1', second = 'Group 2', start = '50') => [first, second].map((name, i) => ({ id: `n${i + 1}`, label: `${name} size`, hint: 'Complete, analyzable participants.', start }));
+  function powerAtSize(spec, self) {
+    const ids = spec.sizes.map(size => size.id), question = service.givenSize;
+    const asked = raw => spec.sizeQuestion?.(raw) ?? [];   // further fields that still matter, such as a ratio
+    // Inputs that this question does not ask for are filled in, so that a leftover in a hidden field
+    // can never stop a calculation.
+    const complete = raw => ({ ...raw, ...(asked(raw).includes('power') ? {} : { power: '0.9' }), ...('ratio' in spec.defaults && !asked(raw).includes('ratio') ? { ratio: '1' } : {}) });
+    return {
+      complete, fields: spec.sizeQuestionFields ?? {},
+      tuningFields: raw => [...ids, 'alpha', ...asked(raw)],
+      inputs: raw => [...self().shownDesignFields(raw), ...self().inputFields(raw), ...ids, 'alpha', ...asked(raw), ...(self().signed ? ['alternative'] : [])],
+      normalize(raw) {
+        const p = self().normalize(complete(raw), question);
+        if (!asked(raw).includes('power') && !spec.needsDesignPower) delete p.power;
+        const sizes = spec.sizes.map(size => {
+          const value = number(raw, size.id, size.label.toLowerCase()), { min, max } = self().fields[size.id];
+          if (!Number.isInteger(value) || value < min || value > max) fail(size.id, `${size.label} must be a whole number from ${min} to ${max.toLocaleString('en-US')}.`);
+          return value;
+        });
+        p.n = sizes[0];
+        if (sizes.length === 2) { p.n2 = sizes[1]; p.ratio = p.n2 / p.n; }
+        return p;
+      },
+      solve(stats, p) {
+        try { return (spec.atSize ?? spec.powerAt).call(self(), stats, p, p.n); }
+        // The evaluators know the limits that depend on other inputs. The size is what can be changed.
+        catch (error) { if (error instanceof RangeError && !error.field) error.field = ids[0]; throw error; }
+      },
+      criterion: (p, r) => ({ achieved: r.power }),
+    };
+  }
+
   // A method that would fail later, in front of a user, is refused here and all its gaps are named.
   function check(method) {
     const problems = [], need = (ok, problem) => { if (!ok) problems.push(problem); }, text = value => typeof value === 'string' && value !== '';
@@ -37,7 +73,7 @@
       need(Object.hasOwn(service.objectives, id), `unknown objective ${id}`);
       for (const part of ['inputs', 'normalize', 'solve', 'criterion']) need(typeof objective[part] === 'function', `objective ${id} lacks ${part}()`);
     }
-    const tuning = objectives.flatMap(([id]) => method.tuningFor(id));
+    const tuning = objectives.flatMap(([id]) => modes.flatMap(mode => method.tuningFor(id, { ...defaults, mode: mode.id })));
     const used = [...method.designFields, ...modes.flatMap(mode => [...(mode.fields ?? []), ...(mode.repeat ? Array.from({ length: mode.repeat.max }, (_, i) => `${mode.repeat.prefix}${i + 1}`) : [])]), ...tuning, ...(method.extraFields ?? [])];
     for (const id of new Set(used)) { need(method.fields[id]?.label, `no field ${id}`); need(typeof defaults[id] === 'string', `no default for ${id}`); }
     if (method.signed) need(typeof defaults.alternative === 'string', 'no default for alternative');
@@ -56,13 +92,15 @@
         solve: (stats, p) => spec.solve(stats, p, spec.id),
         criterion: (p, r) => ({ achieved: r.power, target: p.power }),
       } } : {}),
+      ...(spec.sizes ? { [service.givenSize]: powerAtSize(spec, () => method) } : {}),
       ...spec.objectives,
     };
     const method = {
       version: '1', designFields: [], tuningFields: ['alpha', 'power'], kind: 'participants',
       ...spec,
       objectives,
-      fields: { ...commonFields, ...spec.fields },
+      fields: { ...commonFields, ...spec.fields, ...Object.fromEntries((spec.sizes ?? []).map(size => [size.id, sizeField(size)])) },
+      defaults: { ...spec.defaults, ...Object.fromEntries((spec.sizes ?? []).map(size => [size.id, size.start])) },
       // The ids of the inputs that count in the chosen mode, with their values as typed. Values kept
       // for other modes are left out. Links, the record and the stale check all use this list.
       activeInputs(raw, objective = service.defaultObjective) {
@@ -70,7 +108,10 @@
       },
       sameInputs(a, b, objective) { return JSON.stringify(this.activeInputs(a, objective)) === JSON.stringify(this.activeInputs(b, objective)); },
       // The fields that set the question's demands: alpha and power, or a confidence level and a width.
-      tuningFor(objective) { return this.objectives[objective].tuningFields ?? (objective === service.defaultObjective ? this.tuningFields : []); },
+      tuningFor(objective, raw = this.defaults) {
+        const own = this.objectives[objective].tuningFields;
+        return typeof own === 'function' ? own(raw) : own ?? (objective === service.defaultObjective ? this.tuningFields : []);
+      },
       // What a result counts, for anything that must not guess it from labels: kind (see
       // service.kinds), unit, total and the groups that add up to it. Groups are empty when the size
       // is not a sum of planned groups: events and cases fall as they may.
@@ -83,7 +124,7 @@
       // for readers only: nothing looks a number up by its label.
       details: () => ({}),
       ...(spec.details ? { details: spec.details } : {}),
-      normalize(raw) {
+      normalize(raw, objective = service.defaultObjective) {
         if (!this.modes.some(mode => mode.id === raw.mode)) fail('mode', 'Choose an input mode.');
         const design = this.design(raw);
         const effect = this.effect(raw, design);
@@ -103,7 +144,7 @@
           if ((raw.alternative === 'greater' && effect < 0) || (raw.alternative === 'less' && effect > 0)) fail('alternative', `The effect sign must match the chosen direction: ${this.signConvention}.`);
           parameters.alternative = raw.alternative;
         }
-        if (this.validateParameters) this.validateParameters(parameters, raw);
+        if (this.validateParameters) this.validateParameters(parameters, raw, objective);
         return parameters;
       },
       derive(raw) {
@@ -124,7 +165,7 @@
       },
       // A method may relabel or hide a field depending on other inputs (fieldFor); the arena and
       // the receipt both read fields through fieldView, and hidden design fields are skipped.
-      fieldView(id, raw) { return { ...this.fields[id], ...(this.fieldFor?.(id, raw) ?? {}) }; },
+      fieldView(id, raw, objective) { return { ...this.fields[id], ...(this.fieldFor?.(id, raw) ?? {}), ...(this.objectives[objective]?.fields?.[id] ?? {}) }; },
       shownDesignFields(raw) { return this.designFields.filter(id => !this.fieldView(id, raw).hidden); },
       // Extras shown after a result. A method may choose them per input mode (extrasFor: Bell and
       // Towel show the dropout allowance for participants, the enrolment step for events). Every
@@ -133,15 +174,21 @@
       shownExtras(raw) { return this.extrasFor?.(raw) ?? this.extraKeys; },
       // Result labels and unit; a method whose unit depends on the input mode overrides them (labels).
       labelsFor(raw) { return { unit: this.unit, totalLabel: this.totalLabel, scoreLabel: this.scoreLabel ?? 'REQUIRED SAMPLE SIZE', extraTitle: this.extraTitle ?? 'PLANNING EXTRAS', countNote: `Complete, analyzable ${this.unit}.`, ...(this.labels?.(raw) ?? {}) }; },
+      // How it is calculated, and how the size was searched for if it was.
+      modelNote(objective) { return [this.calculationNote, objective === service.defaultObjective && this.searchNote].filter(Boolean).join(' '); },
       receipt(raw, parameters, result, objective = service.defaultObjective) {
         const rows = [['Input mode', this.modes.find(mode => mode.id === raw.mode).label]];
         for (const id of [...this.shownDesignFields(raw), ...this.inputFields(raw)]) rows.push([this.fieldView(id, raw).label, raw[id]]);
         if (objective === service.defaultObjective) rows.push([`Effect ${this.effectSymbol} / alpha`, `${parameters.effect} / ${parameters.alpha}`]);
-        else for (const id of this.tuningFor(objective)) rows.push([this.fieldView(id, raw).label, raw[id]]);
+        else {
+          // Not again when it was typed in as it is.
+          if (parameters.effect !== undefined && !this.inputFields(raw).some(id => Number(raw[id]) === parameters.effect)) rows.push([`Effect ${this.effectSymbol}`, parameters.effect]);
+          for (const id of this.tuningFor(objective, raw)) rows.push([this.fieldView(id, raw, objective).label, raw[id]]);
+        }
         if (this.signed) rows.push(['Alternative', parameters.alternative]);
-        if (this.calculationNote) rows.push(['Calculation model', this.calculationNote]);
+        if (this.calculationNote) rows.push(['Calculation model', this.modelNote(objective)]);
         // A method that plans cases has an allocation but no group sizes, so no actual ratio to report.
-        if (parameters.ratio !== undefined) rows.push([this.ratioLabel ?? 'Requested n₂ / n₁', parameters.ratio]);
+        if (parameters.ratio !== undefined && objective === service.defaultObjective) rows.push([this.ratioLabel ?? 'Requested n₂ / n₁', parameters.ratio]);
         if (parameters.ratio !== undefined && result.n2) rows.push(['Actual n₂ / n₁', (result.n2 / result.n).toFixed(4)]);
         if (this.additionalReceipt) rows.push(...this.additionalReceipt(raw, parameters, result));
         return rows;
@@ -170,7 +217,7 @@
     return { methods, register };
   }
 
-  const api = { define, createRegistry, inputs: { fail, number, positive, numeric, sdField } };
+  const api = { define, createRegistry, inputs: { fail, number, positive, numeric, sdField, twoSizes } };
   if (node) module.exports = api;
   else globalThis.StatFighter.registry = api;
 }

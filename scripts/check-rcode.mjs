@@ -13,7 +13,7 @@ import vm from 'node:vm';
 const require = createRequire(import.meta.url);
 const methods = require('../journey/methods.js');
 const stats = require('../stats.js');
-const { calculate } = require('../src/application/calculate.js');
+const { calculate, givenSize } = require('../src/application/calculate.js');
 const rcode = require('../journey/rcode.js');
 const context = { StatFighter: {} };
 context.globalThis = context;
@@ -41,10 +41,18 @@ const extra = {
   'log-rank': [{ allocation: '0.6', mode: 'hazard-ratio', hazardRatio: '0.6' }],
 };
 const cases = [];
+// The other question, "which power at this size?": every input mode, and unequal or small sizes.
+const sizes = {
+  'two-sample': [{ n1: '13', n2: '37' }, { mode: 'welch', sd2: '15', n1: '40', n2: '25', alternative: 'greater' }, { mode: 'welch', sd2: '6', n1: '3', n2: '9' }],
+  ancova: [{ n1: '40', n2: '70', covariates: '2' }], 'ni-proportions': [{ n1: '300', n2: '150', benefit: 'lower', p1: '0.2', p2: '0.2' }],
+  'negative-binomial': [{ n1: '150', n2: '300' }], 'vaccine-efficacy': [{ n: '30', ratio: '2' }], 'tost-crossover': [{ n: '9' }],
+  'gsd-efficacy': [{ n: '90', looks: '2', spending: 'hsd', spendingParameter: '-4' }], 'gsd-futility': [{ n: '120', power: '0.8' }, { n: '300', futilitySpending: 'power', futilityParameter: '2' }],
+};
 for (const [id, m] of Object.entries(methods)) {
   for (const mode of m.modes) cases.push([id, { mode: mode.id }]);
   cases.push([id, { alpha: m.defaults.alpha === '0.025' ? '0.01' : '0.01', power: '0.9' }]);
   for (const x of extra[id] ?? []) cases.push([id, x]);
+  for (const x of [...m.modes.map(mode => ({ mode: mode.id })), ...(sizes[id] ?? [])]) cases.push([id, x, givenSize]);
 }
 
 // Every number the R code must print. A missing or non-finite one is a failure, never a match.
@@ -58,13 +66,13 @@ const compareBounds = (problems, name, text, expected) => {
 };
 const rows = [], failures = [];
 const fmt = x => x === undefined || Number.isNaN(x) ? '—' : String(Number(Number(x).toPrecision(6)));
-for (const [id, change] of cases) {
+for (const [id, change, objective] of cases) {
   const m = methods[id], raw = { ...m.defaults, ...change };
-  const answer = calculate({ method: id, inputs: raw }, { methods, stats });
+  const answer = calculate({ method: id, objective, inputs: raw }, { methods, stats });
   if (!answer.ok) { failures.push(`${id} ${JSON.stringify(change)}: app rejected the case (${answer.error.message})`); continue; }
   const { parameters: p, result: r } = answer.record, appEnrol = m.details(raw, p, r).enrolment?.participants;
   const s = rcode.snippets(m, raw, p, r, { disclaimer });
-  const label = `${id} ${Object.entries(change).map(([k, v]) => `${k}=${v}`).join(' ')}`;
+  const label = `${id}${objective ? ' power-at-size' : ''} ${Object.entries(change).map(([k, v]) => `${k}=${v}`).join(' ')}`;
   let out;
   const t0 = Date.now();
   try {

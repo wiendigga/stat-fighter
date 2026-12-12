@@ -19,6 +19,7 @@
       measure, label: (measure === 'power' && m.powerLabel) || label, value: achieved, text: format(achieved), share,
       target, targetText: relation === undefined ? '' : relation === 'at-most' ? `at most ${format(target)}` : format(target),
     };
+    const { solvesFor } = env.calculate.objectives[objective];
     // Which reports this result has. An interface shows these and nothing else.
     const isPower = measure === 'power', offers = {
       planning: extras.length > 0 || Boolean(m.resultTables), curve: isPower && typeof m.powerAt === 'function', whatIf: objective === 'size-for-power',
@@ -70,7 +71,7 @@
     });
 
     // How the size was found; nothing to say when it was given.
-    const findsSize = env.calculate.objectives[objective].solvesFor === 'size', rule = findsSize ? m.allocationRule ?? '' : '';
+    const findsSize = solvesFor === 'size', rule = findsSize ? m.allocationRule ?? '' : '';
     const receipt = () => m.receipt(inputs, p, r, objective);
 
     // The whole result as plain text.
@@ -85,7 +86,7 @@
       ].join('\n');
     }
 
-    return { record, raw, extras, criterion, offers, rule, receipt, planning, protocol, rcode, curve, whatIf, text };
+    return { record, raw, extras, solvesFor, criterion, offers, rule, receipt, planning, protocol, rcode, curve, whatIf, text };
   }
 
   if (typeof module !== 'undefined') module.exports = reports;

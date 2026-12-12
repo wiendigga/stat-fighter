@@ -13,7 +13,7 @@
     'power-at-size': { label: 'power', solvesFor: 'power', measure: 'power' },
     'size-for-precision': { label: 'sample size for precision', solvesFor: 'size', measure: 'width', relation: 'at-most' },
   };
-  const defaultObjective = 'size-for-power';
+  const defaultObjective = 'size-for-power', givenSize = 'power-at-size';
   // What a method is asked when nobody says otherwise.
   const objectiveFor = method => Object.hasOwn(method.objectives, defaultObjective) ? defaultObjective : Object.keys(method.objectives)[0];
   // What a size counts. 'units' is for sizes brought in from elsewhere, whose unit is not known here.
@@ -70,7 +70,7 @@
     }
   }
 
-  const api = { calculate, solve, objectives, measures, defaultObjective, objectiveFor, kinds };
+  const api = { calculate, solve, objectives, measures, defaultObjective, givenSize, objectiveFor, kinds };
   if (typeof module !== 'undefined') module.exports = api;
   else globalThis.StatFighter.calculate = api;
 }

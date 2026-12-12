@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const stats = require('../stats.js');
-const { calculate } = require('../src/application/calculate.js');
+const { calculate, givenSize } = require('../src/application/calculate.js');
 const methods = require('../journey/methods.js');
 const protocol = require('../journey/protocol.js');
 const rcode = require('../journey/rcode.js');
@@ -34,6 +34,12 @@ const edges = [
   ['gsd-futility', { t1: '0.05', t2: '0.1', alpha: '0.2', power: '0.5', futilitySpending: 'hsd', futilityParameter: '40' }],
 ];
 
+const sizeEdges = [
+  ['two-sample', { n1: '13', n2: '37' }], ['two-sample', { mode: 'welch', sd2: '20', n1: '2', n2: '2' }], ['two-sample', { n1: '1' }], ['two-sample', { n1: '999999', n2: '2' }], ['two-sample', { n2: '50.5' }],
+  ['regression', { n: '4' }], ['regression', { n: '5' }], ['ancova', { n1: '2', n2: '2', covariates: '3' }], ['vaccine-efficacy', { n: '5' }], ['vaccine-efficacy', { n: '30', ratio: '2' }],
+  ['gsd-efficacy', { n: '201' }], ['gsd-efficacy', { n: '10', t1: '0.9', t2: '0.95' }], ['gsd-futility', { n: '60', power: '0.8' }], ['gsd-futility', { mode: 'fixed', n: '151' }],
+];
+
 // Ten significant digits: enough to notice a changed calculation, few enough to ignore the last
 // digits, which may depend on the platform.
 const digits = 10;
@@ -47,15 +53,15 @@ function tidy(value) {
 }
 const lines = text => text.replaceAll(rcode.checkedOn, 'DATE').split('\n');
 
-function run(m, change, reports) {
-  const raw = { ...m.defaults, ...change }, answer = calculate({ method: m.id, inputs: raw }, { methods, stats });
+function run(m, change, reports, objective) {
+  const raw = { ...m.defaults, ...change }, answer = calculate({ method: m.id, objective, inputs: raw }, { methods, stats });
   if (answer.error?.cause) throw answer.error.cause;
   if (!answer.ok) { const { code, field, message } = answer.error; return { refused: { code, field, message } }; }
   const { parameters: p, result: r } = answer.record, out = { result: r, allocations: m.allocations(r, p) };
   if (reports) {
     const s = rcode.snippets(m, raw, p, r, { disclaimer: 'DISCLAIMER' });
     Object.assign(out, {
-      parameters: p, labels: m.labelsFor(raw), receipt: m.receipt(raw, p, r), tables: m.resultTables?.(raw, p, r) ?? [],
+      parameters: p, labels: m.labelsFor(raw), receipt: m.receipt(raw, p, r, objective), tables: m.resultTables?.(raw, p, r) ?? [],
       protocol: lines(protocol.text(m, raw, p, r, { dropout: '0.1', version: 'VERSION', engine: 'ENGINE', disclaimer: 'DISCLAIMER', reproducible: true }).replaceAll('. ', '.\n')),
       r: { check: s.check, status: lines(s.status), verify: lines(s.verify), analysis: lines(s.analysis) },
     });
@@ -70,6 +76,10 @@ export function build() {
     for (const change of variants(m)) add(m, { mode: mode.id, ...change }, false);
   }
   for (const [id, change] of edges) add(methods[id], change, true);
+  // The other question: which power at this size.
+  const atSize = (m, change, reports) => { record[`${m.id} power-at-size ${Object.entries(change).map(([k, v]) => `${k}=${v}`).join(' ')}`] = run(m, change, reports, givenSize); };
+  for (const m of Object.values(methods)) if (m.objectives[givenSize]) for (const mode of m.modes) atSize(m, { mode: mode.id }, true);
+  for (const [id, change] of sizeEdges) atSize(methods[id], change, false);
   return record;
 }
 

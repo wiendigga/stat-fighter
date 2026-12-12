@@ -12,100 +12,158 @@ R version 4.6.0 (2026-04-24)
 exact: same N, |Δpower| < 1e-4 · close: N within 1, |Δpower| < 0.01, bounds within 1e-3 · formula: restated formula exact and simulation within 0.02 (0.04 for Mann–Whitney, whose Noether formula is documented as conservative under a normal shift).
 Every analysis snippet was also run on simulated data.
 
-case                                                                         check    app N  R N    app power  R power   simulated  result
-two-sample mode=effect                                                       exact    128    128    0.80146    0.80146   —          ok
-two-sample mode=means                                                        exact    128    128    0.80146    0.80146   —          ok
-two-sample mode=welch                                                        exact    128    128    0.80146    0.80146   —          ok
-two-sample alpha=0.01 power=0.9                                              exact    242    242    0.900834   0.900834  —          ok
-two-sample ratio=2                                                           exact    144    144    0.80214    0.80214   —          ok
-two-sample alternative=greater                                               exact    102    102    0.805899   0.805899  —          ok
-two-sample mode=welch sd2=15 ratio=1.5                                       exact    200    200    0.803647   0.803647  —          ok
-two-sample mode=welch sd2=15 ratio=0.5                                       exact    263    263    0.801104   0.801104  —          ok
-two-sample mode=welch mean1=100 mean2=104 sd2=6 ratio=0.75 alternative=less  exact    102    102    0.801217   0.801217  —          ok
-two-sample mode=welch mean1=11 mean2=0 sd1=4 sd2=4 ratio=0.2                 exact    16     16     0.806476   0.806476  —          ok
-anova mode=effect                                                            exact    159    159    0.804887   0.804887  —          ok
-anova mode=means                                                             exact    159    159    0.804887   0.804887  —          ok
-anova alpha=0.01 power=0.9                                                   exact    285    285    0.901967   0.901967  —          ok
-paired mode=effect                                                           exact    34     34     0.807778   0.807778  —          ok
-paired mode=differences                                                      exact    34     34     0.807778   0.807778  —          ok
-paired alpha=0.01 power=0.9                                                  exact    63     63     0.900735   0.900736  —          ok
-one-sample mode=effect                                                       exact    34     34     0.807778   0.807778  —          ok
-one-sample mode=means                                                        exact    34     34     0.807778   0.807778  —          ok
-one-sample alpha=0.01 power=0.9                                              exact    63     63     0.900735   0.900736  —          ok
-correlation mode=effect                                                      exact    85     85     0.804396   0.804396  —          ok
-correlation mode=covariance                                                  exact    85     85     0.804396   0.804396  —          ok
-correlation alpha=0.01 power=0.9                                             exact    158    158    0.900528   0.900528  —          ok
-correlation alternative=less effect=-0.3                                     exact    67     67     0.802389   0.802389  —          ok
-regression mode=effect                                                       exact    77     77     0.801766   0.801766  —          ok
-regression mode=r-squared                                                    exact    77     77     0.801766   0.801766  —          ok
-regression alpha=0.01 power=0.9                                              exact    135    135    0.902668   0.902668  —          ok
-mann-whitney mode=effect                                                     formula  66     66     0.803527   0.803527  0.831      ok
-mann-whitney mode=probability                                                formula  66     66     0.803527   0.803527  0.831      ok
-mann-whitney alpha=0.01 power=0.9                                            formula  124    124    0.900014   0.900014  0.924      ok
-mann-whitney alternative=greater                                             formula  52     52     0.803211   0.803211  0.8105     ok
-signed-rank mode=effect                                                      formula  66     66     0.803527   0.803527  0.8175     ok
-signed-rank mode=normal-shift                                                formula  66     66     0.803527   0.803527  0.8175     ok
-signed-rank alpha=0.01 power=0.9                                             formula  124    124    0.900014   0.900014  0.9095     ok
-proportions mode=effect                                                      exact    776    776    0.800841   0.800841  —          ok
-proportions mode=proportions                                                 exact    776    776    0.800841   0.800841  —          ok
-proportions alpha=0.01 power=0.9                                             exact    1468   1468   0.900014   0.900014  —          ok
-proportions alternative=greater                                              exact    610    610    0.800031   0.800031  —          ok
-chi-square mode=effect                                                       exact    197    197    0.801551   0.801551  —          ok
-chi-square mode=table                                                        exact    197    197    0.801551   0.801551  —          ok
-chi-square alpha=0.01 power=0.9                                              exact    372    372    0.900014   0.900014  —          ok
-log-rank mode=effect                                                         exact    247    247    0.800339   0.800338  —          ok
-log-rank mode=hazard-ratio                                                   exact    247    247    0.800339   0.800338  —          ok
-log-rank alpha=0.01 power=0.9                                                exact    468    468    0.900114   0.900114  —          ok
-log-rank allocation=0.6 mode=hazard-ratio hazardRatio=0.6                    exact    126    126    0.802092   0.802091  —          ok
-bonferroni mode=effect                                                       exact    192    192    0.804547   0.804547  —          ok
-bonferroni mode=means                                                        exact    192    192    0.804547   0.804547  —          ok
-bonferroni alpha=0.01 power=0.9                                              exact    312    312    0.901749   0.901749  —          ok
-non-inferiority mode=effect                                                  exact    128    128    0.801459   0.801459  —          ok
-non-inferiority mode=means                                                   exact    128    128    0.801459   0.801459  —          ok
-non-inferiority alpha=0.01 power=0.9                                         exact    212    212    0.901509   0.901509  —          ok
-non-inferiority benefit=lower effect=0.1                                     exact    200    200    0.803647   0.803647  —          ok
-tost mode=effect                                                             exact    140    140    0.805931   0.805931  —          ok
-tost mode=means                                                              exact    140    140    0.805931   0.805931  —          ok
-tost alpha=0.01 power=0.9                                                    exact    256    256    0.901525   0.901524  —          ok
-tost-lognormal mode=effect                                                   exact    76     76     0.803123   0.803123  —          ok
-tost-lognormal mode=log                                                      exact    76     76     0.803123   0.803123  —          ok
-tost-lognormal alpha=0.01 power=0.9                                          exact    156    156    0.902457   0.902457  —          ok
-ancova mode=effect                                                           formula  98     98     0.807515   0.807515  0.809      ok
-ancova mode=means                                                            formula  98     98     0.807515   0.807515  0.809      ok
-ancova alpha=0.01 power=0.9                                                  formula  182    182    0.900152   0.900152  0.899      ok
-ancova ratio=2 covariates=2                                                  formula  108    108    0.800178   0.800178  0.786      ok
-tost-crossover mode=effect                                                   exact    40     40     0.815845   0.815845  —          ok
-tost-crossover mode=log                                                      exact    40     40     0.815845   0.815845  —          ok
-tost-crossover alpha=0.01 power=0.9                                          exact    80     80     0.904889   0.904889  —          ok
-ni-proportions mode=proportions                                              exact    510    510    0.801211   0.801211  —          ok
-ni-proportions mode=difference                                               exact    510    510    0.801211   0.801211  —          ok
-ni-proportions alpha=0.01 power=0.9                                          exact    844    844    0.900597   0.900597  —          ok
-ni-proportions ratio=2                                                       exact    615    615    0.800184   0.800184  —          ok
-ni-proportions benefit=lower p1=0.2 p2=0.2                                   exact    510    510    0.801211   0.801211  —          ok
-ni-proportions hypothesis=superiority p1=0.9 p2=0.7 margin=0.05              exact    216    216    0.803624   0.803624  —          ok
-vaccine-efficacy mode=efficacy                                               exact    160    160    0.911985   0.911985  —          ok
-vaccine-efficacy mode=risk                                                   exact    160    160    0.911985   0.911985  —          ok
-vaccine-efficacy alpha=0.01 power=0.9                                        exact    196    196    0.909202   0.909202  —          ok
-vaccine-efficacy ratio=2                                                     exact    147    147    0.912074   0.912074  —          ok
-vaccine-efficacy attackRate=0                                                exact    160    160    0.911985   0.911985  —          ok
-vaccine-efficacy ve=0.332                                                    exact    20061  20061  0.901297   0.901297  —          ok
-negative-binomial mode=ratio                                                 exact    996    996    0.90042    0.90042   —          ok
-negative-binomial mode=rates                                                 exact    996    996    0.90042    0.90042   —          ok
-negative-binomial alpha=0.01 power=0.9                                       exact    1234   1234   0.900499   0.900499  —          ok
-negative-binomial ratio=2                                                    exact    1080   1080   0.900219   0.900219  —          ok
-negative-binomial nullRatio=1.15 rateRatio=0.8                               formula  610    610    0.900772   0.900772  0.8975     ok
-gsd-efficacy mode=effect                                                     close    172    172    0.901342   0.901342  —          ok
-gsd-efficacy mode=hazard                                                     close    337    337    0.900495   0.900495  —          ok
-gsd-efficacy mode=fixed                                                      close    131    131    0.901439   0.901439  —          ok
-gsd-efficacy alpha=0.01 power=0.9                                            close    212    212    0.901969   0.901969  —          ok
-gsd-efficacy spending=power spendingParameter=2                              close    178    178    0.90271    0.90271   —          ok
-gsd-efficacy spending=hsd spendingParameter=-4 looks=2                       close    170    170    0.900699   0.900699  —          ok
-gsd-efficacy spending=pocock                                                 close    196    196    0.902675   0.902675  —          ok
-gsd-futility mode=effect                                                     close    182    182    0.900348   0.900348  —          ok
-gsd-futility mode=hazard                                                     close    358    358    0.900619   0.900619  —          ok
-gsd-futility mode=fixed                                                      close    139    139    0.901226   0.901226  —          ok
-gsd-futility alpha=0.01 power=0.9                                            close    224    224    0.9019     0.9019    —          ok
-gsd-futility futilitySpending=power futilityParameter=2                      close    184    184    0.902853   0.902853  —          ok
-gsd-futility mode=hazard loss=                                               close    358    358    0.900619   0.900619  —          ok
+case                                                                         check    app N  R N    app power  R power    simulated  result
+two-sample mode=effect                                                       exact    128    128    0.80146    0.80146    —          ok
+two-sample mode=means                                                        exact    128    128    0.80146    0.80146    —          ok
+two-sample mode=welch                                                        exact    128    128    0.80146    0.80146    —          ok
+two-sample alpha=0.01 power=0.9                                              exact    242    242    0.900834   0.900834   —          ok
+two-sample ratio=2                                                           exact    144    144    0.80214    0.80214    —          ok
+two-sample alternative=greater                                               exact    102    102    0.805899   0.805899   —          ok
+two-sample mode=welch sd2=15 ratio=1.5                                       exact    200    200    0.803647   0.803647   —          ok
+two-sample mode=welch sd2=15 ratio=0.5                                       exact    263    263    0.801104   0.801104   —          ok
+two-sample mode=welch mean1=100 mean2=104 sd2=6 ratio=0.75 alternative=less  exact    102    102    0.801217   0.801217   —          ok
+two-sample mode=welch mean1=11 mean2=0 sd1=4 sd2=4 ratio=0.2                 exact    16     16     0.806476   0.806476   —          ok
+two-sample power-at-size mode=effect                                         exact    100    100    0.696893   0.696893   —          ok
+two-sample power-at-size mode=means                                          exact    100    100    0.696893   0.696893   —          ok
+two-sample power-at-size mode=welch                                          exact    100    100    0.696893   0.696893   —          ok
+two-sample power-at-size n1=13 n2=37                                         exact    50     50     0.330166   0.330166   —          ok
+two-sample power-at-size mode=welch sd2=15 n1=40 n2=25 alternative=greater   exact    65     65     0.421856   0.421856   —          ok
+two-sample power-at-size mode=welch sd2=6 n1=3 n2=9                          exact    12     12     0.0862763  0.0862763  —          ok
+anova mode=effect                                                            exact    159    159    0.804887   0.804887   —          ok
+anova mode=means                                                             exact    159    159    0.804887   0.804887   —          ok
+anova alpha=0.01 power=0.9                                                   exact    285    285    0.901967   0.901967   —          ok
+anova power-at-size mode=effect                                              exact    150    150    0.77958    0.77958    —          ok
+anova power-at-size mode=means                                               exact    150    150    0.77958    0.77958    —          ok
+paired mode=effect                                                           exact    34     34     0.807778   0.807778   —          ok
+paired mode=differences                                                      exact    34     34     0.807778   0.807778   —          ok
+paired alpha=0.01 power=0.9                                                  exact    63     63     0.900735   0.900736   —          ok
+paired power-at-size mode=effect                                             exact    50     50     0.933898   0.933898   —          ok
+paired power-at-size mode=differences                                        exact    50     50     0.933898   0.933898   —          ok
+one-sample mode=effect                                                       exact    34     34     0.807778   0.807778   —          ok
+one-sample mode=means                                                        exact    34     34     0.807778   0.807778   —          ok
+one-sample alpha=0.01 power=0.9                                              exact    63     63     0.900735   0.900736   —          ok
+one-sample power-at-size mode=effect                                         exact    50     50     0.933898   0.933898   —          ok
+one-sample power-at-size mode=means                                          exact    50     50     0.933898   0.933898   —          ok
+correlation mode=effect                                                      exact    85     85     0.804396   0.804396   —          ok
+correlation mode=covariance                                                  exact    85     85     0.804396   0.804396   —          ok
+correlation alpha=0.01 power=0.9                                             exact    158    158    0.900528   0.900528   —          ok
+correlation alternative=less effect=-0.3                                     exact    67     67     0.802389   0.802389   —          ok
+correlation power-at-size mode=effect                                        exact    100    100    0.864772   0.864772   —          ok
+correlation power-at-size mode=covariance                                    exact    100    100    0.864772   0.864772   —          ok
+regression mode=effect                                                       exact    77     77     0.801766   0.801766   —          ok
+regression mode=r-squared                                                    exact    77     77     0.801766   0.801766   —          ok
+regression alpha=0.01 power=0.9                                              exact    135    135    0.902668   0.902668   —          ok
+regression power-at-size mode=effect                                         exact    100    100    0.904963   0.904963   —          ok
+regression power-at-size mode=r-squared                                      exact    100    100    0.904963   0.904963   —          ok
+mann-whitney mode=effect                                                     formula  66     66     0.803527   0.803527   0.831      ok
+mann-whitney mode=probability                                                formula  66     66     0.803527   0.803527   0.831      ok
+mann-whitney alpha=0.01 power=0.9                                            formula  124    124    0.900014   0.900014   0.924      ok
+mann-whitney alternative=greater                                             formula  52     52     0.803211   0.803211   0.8105     ok
+mann-whitney power-at-size mode=effect                                       formula  100    100    0.933727   0.933727   0.947      ok
+mann-whitney power-at-size mode=probability                                  formula  100    100    0.933727   0.933727   0.947      ok
+signed-rank mode=effect                                                      formula  66     66     0.803527   0.803527   0.8175     ok
+signed-rank mode=normal-shift                                                formula  66     66     0.803527   0.803527   0.8175     ok
+signed-rank alpha=0.01 power=0.9                                             formula  124    124    0.900014   0.900014   0.9095     ok
+signed-rank power-at-size mode=effect                                        formula  50     50     0.68777    0.68777    0.6995     ok
+signed-rank power-at-size mode=normal-shift                                  formula  50     50     0.68777    0.68777    0.6995     ok
+proportions mode=effect                                                      exact    776    776    0.800841   0.800841   —          ok
+proportions mode=proportions                                                 exact    776    776    0.800841   0.800841   —          ok
+proportions alpha=0.01 power=0.9                                             exact    1468   1468   0.900014   0.900014   —          ok
+proportions alternative=greater                                              exact    610    610    0.800031   0.800031   —          ok
+proportions power-at-size mode=effect                                        exact    600    600    0.693632   0.693631   —          ok
+proportions power-at-size mode=proportions                                   exact    600    600    0.693632   0.693631   —          ok
+chi-square mode=effect                                                       exact    197    197    0.801551   0.801551   —          ok
+chi-square mode=table                                                        exact    197    197    0.801551   0.801551   —          ok
+chi-square alpha=0.01 power=0.9                                              exact    372    372    0.900014   0.900014   —          ok
+chi-square power-at-size mode=effect                                         exact    200    200    0.80743    0.80743    —          ok
+chi-square power-at-size mode=table                                          exact    200    200    0.80743    0.80743    —          ok
+log-rank mode=effect                                                         exact    247    247    0.800339   0.800338   —          ok
+log-rank mode=hazard-ratio                                                   exact    247    247    0.800339   0.800338   —          ok
+log-rank alpha=0.01 power=0.9                                                exact    468    468    0.900114   0.900114   —          ok
+log-rank allocation=0.6 mode=hazard-ratio hazardRatio=0.6                    exact    126    126    0.802092   0.802091   —          ok
+log-rank power-at-size mode=effect                                           exact    200    200    0.712983   0.712979   —          ok
+log-rank power-at-size mode=hazard-ratio                                     exact    200    200    0.712983   0.712979   —          ok
+bonferroni mode=effect                                                       exact    192    192    0.804547   0.804547   —          ok
+bonferroni mode=means                                                        exact    192    192    0.804547   0.804547   —          ok
+bonferroni alpha=0.01 power=0.9                                              exact    312    312    0.901749   0.901749   —          ok
+bonferroni power-at-size mode=effect                                         exact    100    100    0.452992   0.452991   —          ok
+bonferroni power-at-size mode=means                                          exact    100    100    0.452992   0.452991   —          ok
+non-inferiority mode=effect                                                  exact    128    128    0.801459   0.801459   —          ok
+non-inferiority mode=means                                                   exact    128    128    0.801459   0.801459   —          ok
+non-inferiority alpha=0.01 power=0.9                                         exact    212    212    0.901509   0.901509   —          ok
+non-inferiority benefit=lower effect=0.1                                     exact    200    200    0.803647   0.803647   —          ok
+non-inferiority power-at-size mode=effect                                    exact    100    100    0.696889   0.696889   —          ok
+non-inferiority power-at-size mode=means                                     exact    100    100    0.696889   0.696889   —          ok
+tost mode=effect                                                             exact    140    140    0.805931   0.805931   —          ok
+tost mode=means                                                              exact    140    140    0.805931   0.805931   —          ok
+tost alpha=0.01 power=0.9                                                    exact    256    256    0.901525   0.901524   —          ok
+tost power-at-size mode=effect                                               exact    100    100    0.597872   0.597872   —          ok
+tost power-at-size mode=means                                                exact    100    100    0.597872   0.597872   —          ok
+tost-lognormal mode=effect                                                   exact    76     76     0.803123   0.803123   —          ok
+tost-lognormal mode=log                                                      exact    76     76     0.803123   0.803123   —          ok
+tost-lognormal alpha=0.01 power=0.9                                          exact    156    156    0.902457   0.902457   —          ok
+tost-lognormal power-at-size mode=effect                                     exact    100    100    0.895134   0.895134   —          ok
+tost-lognormal power-at-size mode=log                                        exact    100    100    0.895134   0.895134   —          ok
+ancova mode=effect                                                           formula  98     98     0.807515   0.807515   0.809      ok
+ancova mode=means                                                            formula  98     98     0.807515   0.807515   0.809      ok
+ancova alpha=0.01 power=0.9                                                  formula  182    182    0.900152   0.900152   0.899      ok
+ancova ratio=2 covariates=2                                                  formula  108    108    0.800178   0.800178   0.786      ok
+ancova power-at-size mode=effect                                             formula  100    100    0.815433   0.815433   0.8115     ok
+ancova power-at-size mode=means                                              formula  100    100    0.815433   0.815433   0.8115     ok
+ancova power-at-size n1=40 n2=70 covariates=2                                formula  110    110    0.822888   0.822888   0.82       ok
+tost-crossover mode=effect                                                   exact    40     40     0.815845   0.815845   —          ok
+tost-crossover mode=log                                                      exact    40     40     0.815845   0.815845   —          ok
+tost-crossover alpha=0.01 power=0.9                                          exact    80     80     0.904889   0.904889   —          ok
+tost-crossover power-at-size mode=effect                                     exact    40     40     0.815845   0.815845   —          ok
+tost-crossover power-at-size mode=log                                        exact    40     40     0.815845   0.815845   —          ok
+tost-crossover power-at-size n=9                                             exact    18     18     0.36855    0.36855    —          ok
+ni-proportions mode=proportions                                              exact    510    510    0.801211   0.801211   —          ok
+ni-proportions mode=difference                                               exact    510    510    0.801211   0.801211   —          ok
+ni-proportions alpha=0.01 power=0.9                                          exact    844    844    0.900597   0.900597   —          ok
+ni-proportions ratio=2                                                       exact    615    615    0.800184   0.800184   —          ok
+ni-proportions benefit=lower p1=0.2 p2=0.2                                   exact    510    510    0.801211   0.801211   —          ok
+ni-proportions hypothesis=superiority p1=0.9 p2=0.7 margin=0.05              exact    216    216    0.803624   0.803624   —          ok
+ni-proportions power-at-size mode=proportions                                exact    400    400    0.699533   0.699533   —          ok
+ni-proportions power-at-size mode=difference                                 exact    400    400    0.699533   0.699533   —          ok
+ni-proportions power-at-size n1=300 n2=150 benefit=lower p1=0.2 p2=0.2       exact    450    450    0.741333   0.741333   —          ok
+vaccine-efficacy mode=efficacy                                               exact    160    160    0.911985   0.911985   —          ok
+vaccine-efficacy mode=risk                                                   exact    160    160    0.911985   0.911985   —          ok
+vaccine-efficacy alpha=0.01 power=0.9                                        exact    196    196    0.909202   0.909202   —          ok
+vaccine-efficacy ratio=2                                                     exact    147    147    0.912074   0.912074   —          ok
+vaccine-efficacy attackRate=0                                                exact    160    160    0.911985   0.911985   —          ok
+vaccine-efficacy ve=0.332                                                    exact    20061  20061  0.901297   0.901297   —          ok
+vaccine-efficacy power-at-size mode=efficacy                                 exact    100    100    0.744475   0.744475   —          ok
+vaccine-efficacy power-at-size mode=risk                                     exact    100    100    0.744475   0.744475   —          ok
+vaccine-efficacy power-at-size n=30 ratio=2                                  exact    30     30     0.251853   0.251853   —          ok
+negative-binomial mode=ratio                                                 exact    996    996    0.90042    0.90042    —          ok
+negative-binomial mode=rates                                                 exact    996    996    0.90042    0.90042    —          ok
+negative-binomial alpha=0.01 power=0.9                                       exact    1234   1234   0.900499   0.900499   —          ok
+negative-binomial ratio=2                                                    exact    1080   1080   0.900219   0.900219   —          ok
+negative-binomial nullRatio=1.15 rateRatio=0.8                               formula  610    610    0.900772   0.900772   0.8975     ok
+negative-binomial power-at-size mode=ratio                                   exact    500    500    0.63248    0.632481   —          ok
+negative-binomial power-at-size mode=rates                                   exact    500    500    0.63248    0.632481   —          ok
+negative-binomial power-at-size n1=150 n2=300                                exact    450    450    0.552994   0.552995   —          ok
+gsd-efficacy mode=effect                                                     close    172    172    0.901342   0.901342   —          ok
+gsd-efficacy mode=hazard                                                     close    337    337    0.900495   0.900495   —          ok
+gsd-efficacy mode=fixed                                                      close    131    131    0.901439   0.901439   —          ok
+gsd-efficacy alpha=0.01 power=0.9                                            close    212    212    0.901969   0.901969   —          ok
+gsd-efficacy spending=power spendingParameter=2                              close    178    178    0.90271    0.90271    —          ok
+gsd-efficacy spending=hsd spendingParameter=-4 looks=2                       close    170    170    0.900699   0.900699   —          ok
+gsd-efficacy spending=pocock                                                 close    196    196    0.902675   0.902675   —          ok
+gsd-efficacy power-at-size mode=effect                                       close    200    200    0.938822   0.938822   —          ok
+gsd-efficacy power-at-size mode=hazard                                       close    200    200    0.704165   0.704165   —          ok
+gsd-efficacy power-at-size mode=fixed                                        close    200    200    0.980271   0.980271   —          ok
+gsd-efficacy power-at-size n=90 looks=2 spending=hsd spendingParameter=-4    close    90     90     0.655199   0.655199   —          ok
+gsd-futility mode=effect                                                     close    182    182    0.900348   0.900348   —          ok
+gsd-futility mode=hazard                                                     close    358    358    0.900619   0.900619   —          ok
+gsd-futility mode=fixed                                                      close    139    139    0.901226   0.901226   —          ok
+gsd-futility alpha=0.01 power=0.9                                            close    224    224    0.9019     0.9019     —          ok
+gsd-futility futilitySpending=power futilityParameter=2                      close    184    184    0.902853   0.902853   —          ok
+gsd-futility mode=hazard loss=                                               close    358    358    0.900619   0.900619   —          ok
+gsd-futility power-at-size mode=effect                                       close    200    200    0.924995   0.924995   —          ok
+gsd-futility power-at-size mode=hazard                                       close    200    200    0.677991   0.677991   —          ok
+gsd-futility power-at-size mode=fixed                                        close    200    200    0.973187   0.973187   —          ok
+gsd-futility power-at-size n=120 power=0.8                                   close    120    120    0.750244   0.750244   —          ok
+gsd-futility power-at-size n=300 futilitySpending=power futilityParameter=2  close    300    300    0.985678   0.985678   —          ok
 
-All 94 cases passed.
+All 152 cases passed.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 (engine 7)
+
+- **Power at your size.** Every fighter now answers a second question: which power does the size you can reach give? Choose it under *What do you want to find?* in the arena. Switching from a result starts with the size just found. Result, power curve, receipt, protocol text, R code and links all follow the question. Sample sizes are calculated as before.
+- Maverick, Anchor, Parry and Scatter take any two group sizes; the other fighters take one size per group, a total, or a number of pairs, events or cases.
+- Bell and Towel keep the boundaries of the planned design. Stopping probabilities and the expected size are those at the size you enter. Towel also asks which power the design was planned for, because its futility boundaries depend on it.
+- Earlier copies of the app refuse links to the new question instead of answering the wrong one.
+- Sizes that were typed in do not count for the hi-score.
+
 ## 1.2.0 (engine 7)
 
 Corrections to the calculations. Opening an older link or hi-score entry recalculates it, so the affected designs below can give a different answer than before.

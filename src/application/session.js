@@ -13,7 +13,7 @@
   //   warn(message, error)  called for failures that the user only sees as a short notice
   function createSession({ methods, stats, changed = () => {}, warn, ...rest }) {
     const env = { stats, calculate: service, warn, ...rest };
-    let saved = {}, activeId = Object.keys(methods)[0];
+    let saved = {}, questions = {}, activeId = Object.keys(methods)[0];
     // Per method:
     //   draft      the inputs as typed, all modes and planning extras included
     //   kept       this device's own draft, set aside while someone else's link is shown
@@ -28,7 +28,7 @@
         const m = methods[id], draft = { ...m.defaults };
         for (const key of Object.keys(draft)) if (typeof saved[id]?.[key] === 'string') draft[key] = saved[id][key];
         if (!m.modes.some(mode => mode.id === draft.mode)) draft.mode = m.defaults.mode;
-        states.set(id, { draft, kept: null, outcome: null, stale: false, objective: service.objectiveFor(m) });
+        states.set(id, { draft, kept: null, outcome: null, stale: false, objective: Object.hasOwn(m.objectives, questions[id] ?? '') ? questions[id] : service.objectiveFor(m) });
       }
       return states.get(id);
     }
@@ -37,9 +37,12 @@
     function touched(s, { stale = true } = {}) { if (stale && s.outcome) s.stale = true; s.kept = null; changed(); }
 
     // ---- Saving: plain data in and out; where it is kept is the interface's business. ----
-    const snapshot = () => ({ activeId, drafts: Object.fromEntries(Object.keys(methods).map(id => { const s = stateOf(id); return [id, s.kept ?? s.draft]; })) });
+    const snapshot = () => {
+      const all = Object.keys(methods).map(id => [id, stateOf(id)]);
+      return { activeId, drafts: Object.fromEntries(all.map(([id, s]) => [id, s.kept ?? s.draft])), objectives: Object.fromEntries(all.filter(([id, s]) => s.objective !== service.objectiveFor(methods[id])).map(([id, s]) => [id, s.objective])) };
+    };
     function restore(data) {
-      saved = data?.drafts ?? {}; states.clear();
+      saved = data?.drafts ?? {}; questions = data?.objectives ?? {}; states.clear();
       if (known(data?.activeId)) activeId = data.activeId;
     }
 
@@ -51,6 +54,19 @@
       const s = state(), m = method();
       for (const key of Object.keys(m.defaults)) if (Object.hasOwn(values, key)) s.draft[key] = values[key];
       if (changedId) m.fieldChanged?.(changedId, s.draft);
+      touched(s);
+    }
+    // Another question about the same plan. The assumptions stay; the old answer goes. From a size to
+    // its power, the size just found is the natural start, unless sizes were already typed in.
+    function ask(objective) {
+      const s = state(), m = method(), found = current() ? s.outcome : null;
+      if (!Object.hasOwn(m.objectives, objective) || objective === s.objective) return;
+      const ids = objective === service.givenSize ? (m.sizes ?? []).map(size => size.id) : [];
+      if (found?.objective === service.defaultObjective && ids.every(id => s.draft[id] === m.defaults[id])) {
+        const sizes = m.sizes?.length === 2 ? [found.result.n, found.result.n2] : [found.result.n];
+        ids.forEach((id, i) => { s.draft[id] = String(sizes[i]); });
+      }
+      s.objective = objective; s.outcome = null; s.stale = false;
       touched(s);
     }
     // A planning extra: never part of the calculation, so a result stays current.
@@ -97,13 +113,22 @@
     // The checked parameters of the current draft, or null while it is incomplete or invalid.
     function parameters() { const s = state(); try { return method().objectives[s.objective].normalize(s.draft); } catch { return null; } }
 
+    // What the assumptions amount to, such as an effect size from means and an SD. It ignores inputs
+    // that the question does not ask for.
+    function derived() {
+      const { draft, objective } = state(), m = method();
+      return m.derive(m.objectives[objective].complete?.(draft) ?? draft, objective);
+    }
+
     // Unusual but valid inputs. Advisory only; never blocks a calculation.
     function advice() {
       const m = method(), p = parameters(), out = [];
       if (!p) return out;
       const record = current() ? state().outcome : null;
       if (['d', 'dᶻ'].includes(m.effectSymbol) && Math.abs(p.effect) > 1) out.push(`${m.effectSymbol} = ${Number(Math.abs(p.effect).toPrecision(3))} is a huge effect. Most real treatments land well below 1. Is this optimistic?`);
-      if (p.power < .8) out.push(`Power ${(p.power * 100).toFixed(2)}% misses a real effect more than one time in five.`);
+      // The power asked for, or the power found.
+      const power = service.objectives[state().objective].relation ? p.power : record?.summary.criterion.measure === 'power' ? record.summary.criterion.achieved : undefined;
+      if (power < .8) out.push(`Power ${(power * 100).toFixed(2)}% misses a real effect more than one time in five.`);
       if (p.ratio !== undefined && (p.ratio > 3 || p.ratio < 1 / 3)) out.push('Allocation beyond 3:1 buys the same power with a lot more total sample.');
       if (!m.marginPlanning && p.alpha > .05) out.push(`Alpha ${p.alpha} is lenient. Check what your field and reviewers accept.`);
       const { groups, unit } = record?.summary ?? { groups: [] };
@@ -117,7 +142,7 @@
 
     return {
       get activeId() { return activeId; }, get method() { return method(); }, get state() { return state(); },
-      stateOf, snapshot, restore, select, edit, setExtra, place, calculate, open, current, link, report, parameters, advice,
+      stateOf, snapshot, restore, select, ask, edit, derived, setExtra, place, calculate, open, current, link, report, parameters, advice,
     };
   }
 

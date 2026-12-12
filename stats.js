@@ -608,7 +608,8 @@
       if (family === 'power' && !(parameter >= .1 && parameter <= 10)) throw new RangeError('The power-family ρ must be from 0.1 to 10.');
       if (family === 'hsd' && !(parameter >= -40 && parameter <= 40)) throw new RangeError('The Hwang–Shih–DeCani γ must be from −40 to 40.');
     }
-    if (!Number.isFinite(p.fixedSize) || p.fixedSize <= 0 || p.fixedSize > limits.total) throw new RangeError('The fixed-design size must be positive and within the limit.');
+    // Only a search for a size is limited (see sequentialSampleSize); a given size may be far too small for the effect.
+    if (!Number.isFinite(p.fixedSize) || p.fixedSize <= 0) throw new RangeError('The fixed-design size must be positive.');
   }
   const designCache = new Map();
   // One-sided group sequential design. fixedSize is the fixed-design size that has the target power
@@ -660,6 +661,15 @@
     const power = Math.max(0, Math.min(1, sum(walk(d.fractions, a, d.efficacy, d.fixedDrift * Math.sqrt(n / p.fixedSize)).up)));
     return { n, total: n, power, looks: d.fractions.map(x => Math.ceil(x * n - 1e-9)) };
   }
+  // The designed boundaries carried out with a maximum of n: how often it then stops where. The
+  // boundaries stay as designed (futility for the planned power); the drift follows the size.
+  function sequentialAt(p) {
+    const d = sequentialDesign(p), result = sequentialPowerAt(p), t = d.fractions, drift = d.fixedDrift * Math.sqrt(p.n / p.fixedSize);
+    const h1 = walk(t, d.futility ?? t.map(() => -Infinity), d.efficacy, drift);
+    let spent = 0;
+    const stopH1 = t.map((_, k) => k < t.length - 1 ? h1.up[k] + h1.down[k] : 1 - sum(h1.up.slice(0, -1)) - sum(h1.down.slice(0, -1)));
+    return { ...result, design: { ...d, drift, inflation: p.n / p.fixedSize, stopH1, expectedH1: sum(stopH1.map((s, k) => s * t[k])), betaSpent: d.futility ? h1.down.map(x => spent += x) : null } };
+  }
   // Maximum size: inflation × fixed size, rounded up (to an even total for two equal groups).
   function sequentialSampleSize(p) {
     const d = sequentialDesign(p), raw = d.inflation * p.fixedSize - 1e-9;
@@ -673,7 +683,7 @@
 
   // Two-sided t quantile helper for the Training Room: the upper alphaTail critical value with df degrees of freedom.
   const tCritical = (alphaTail, df) => criticalT(alphaTail, chiSquareQuadrature(df));
-  const stats = { version: '7', planningError, caseLimit: limits.cases, tCritical, binomialCdf, vaccinePowerAt, vaccineSampleSize, rateRatioPowerAt, rateRatioSampleSize, spending, sequentialDesign, sequentialPowerAt, sequentialSampleSize, anovaPowerAt, ancovaPowerAt, ancovaSampleSize, crossoverPowerAt, crossoverSampleSize, proportionsMarginPowerAt, proportionsMarginSampleSize, restrictedProportions, scanSampleSize, eventProbability, normalCritical, marginSampleSize, marginPowerAt, normalCdf: x => normalTail(-x), expansionSampleSize, expansionPowerAt, limits, sampleSize, anovaSampleSize, tPowerAt, correlationSampleSize, correlationPowerAt, regressionSampleSize, regressionPowerAt };
+  const stats = { version: '7', planningError, caseLimit: limits.cases, tCritical, binomialCdf, vaccinePowerAt, vaccineSampleSize, rateRatioPowerAt, rateRatioSampleSize, spending, sequentialDesign, sequentialPowerAt, sequentialAt, sequentialSampleSize, anovaPowerAt, ancovaPowerAt, ancovaSampleSize, crossoverPowerAt, crossoverSampleSize, proportionsMarginPowerAt, proportionsMarginSampleSize, restrictedProportions, scanSampleSize, eventProbability, normalCritical, marginSampleSize, marginPowerAt, normalCdf: x => normalTail(-x), expansionSampleSize, expansionPowerAt, limits, sampleSize, anovaSampleSize, tPowerAt, correlationSampleSize, correlationPowerAt, regressionSampleSize, regressionPowerAt };
   if (node) module.exports = stats;
   else globalThis.StatFighter.stats = stats;
 }

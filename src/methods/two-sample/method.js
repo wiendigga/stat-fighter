@@ -3,7 +3,7 @@
 // model for new methods; docs/adding-a-method.md walks through it.
 {
   const node = typeof module !== 'undefined', own = node ? null : globalThis.StatFighter.modules['two-sample'];
-  const { fail, number, positive, numeric, sdField } = (node ? require('../registry.js') : globalThis.StatFighter.registry).inputs;
+  const { fail, number, positive, numeric, sdField, twoSizes } = (node ? require('../registry.js') : globalThis.StatFighter.registry).inputs;
   const { allocationRule } = node ? require('../../engine/planning.js') : globalThis.StatFighter.engine.planning;
   const { tPowerAt, sampleSize } = node ? require('../../engine/t-test.js') : globalThis.StatFighter.engine.tTest;
   const { welchPowerAt, welchSampleSize } = node ? require('./welch.js') : own.welch;
@@ -19,6 +19,7 @@
       sd1: sdField('Group 1 SD', 'Population SD in Group 1.'), sd2: sdField('Group 2 SD', 'Population SD in Group 2; may differ from Group 1.'),
       ratio: numeric('Allocation · n₂ / n₁', 'Group 2 relative to Group 1.', { min: 0.1, max: 10, presets: ['0.5', '1', '2'] }),
     },
+    sizes: twoSizes(),
     tuningFields: ['alpha', 'power', 'ratio'], effectErrorField: 'mean1', signConvention: 'Group 1 minus Group 2',
     formula: '(mean₁ − mean₂) / SD', formulaFor: raw => raw.mode === 'welch' ? '(mean₁ − mean₂) / SD₁ · Welch–Satterthwaite df' : '(mean₁ − mean₂) / SD', effectHint: 'Two independent groups. One common SD, or two SDs in Welch mode.',
     design(raw) {

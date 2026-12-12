@@ -146,7 +146,29 @@ document.querySelector('#run').onclick=async()=>{
  $('.j-score-table a').click();await delay(150);check(!!score(),'a hi-score row reopens its arena result');
  await go('#scores');$('[data-clear-scores]').click();check(all('.j-score-table tbody tr').length===10,'clearing asks for a second press');$('[data-clear-scores]').click();await delay(30);check(!$('.j-score-table')&&$('.j-empty-scores'),'hi-scores cleared');
  // ---- Layout at four widths ----
- const routes=['title','world','continent?region=means','continent?region=frequency','continent?region=survival','continent?region=boundary','select','scores',...heroes.flatMap(([id,,otherMode])=>['profile?test='+id,'arena?v=1&test='+id+'&mode='+otherMode+'&run=1'])];
+ const routes=['arena?v=2&test=two-sample&objective=power-at-size&mode=welch&n1=40&n2=25&run=1','arena?v=2&test=gsd-futility&objective=power-at-size&mode=hazard&n=200&run=1','title','world','continent?region=means','continent?region=frequency','continent?region=survival','continent?region=boundary','select','scores',...heroes.flatMap(([id,,otherMode])=>['profile?test='+id,'arena?v=1&test='+id+'&mode='+otherMode+'&run=1'])];
+ // ---- Which power at this size? ----
+ {const question=v=>$('input[name="objective"][value="'+v+'"]').click();
+  for(const id of Object.keys(win().StatFighter.methods)){
+   await go('#arena?test='+id);check(all('input[name="objective"]').length===2&&$('input[name="objective"]:checked').value==='size-for-power',id+' asks what to find, sample size first');
+   submit();const n=score(),power=$('.j-power-label b').textContent;question('power-at-size');await delay(30);
+   check(!$('.j-score')&&$('#j-result').textContent.includes('POWER = ?')&&$('#j-you-label').textContent==='POWER ?',id+' clears the old answer when the question changes');
+   submit();check($('#j-error').hidden&&score()===power&&$('.j-score').textContent.includes('WITH '+n+' '),id+' gives the planned power back at the size just found');
+   check(!!$('.j-curve-box')&&!$('.j-curve-box h3').textContent.includes('WHAT IF')&&!!$('#j-protocol-text')&&!!$('#j-r-verify')&&!/undefined|NaN/.test($('#screen').textContent),id+' shows the curve, protocol text and R code for it');
+   check(win().location.hash.includes('v=2')&&win().location.hash.includes('objective=power-at-size'),id+' writes the question into the link');
+   question('size-for-power');await delay(20);
+  }
+  await go('#arena?test=two-sample');question('power-at-size');edit('n1','12');edit('n2','20');submit();
+  check($('.j-victory-head').textContent.includes('LOW POWER')&&$('#j-advice').textContent.includes('misses a real effect'),'a fight with too few participants is not a win');
+  check(!$('#j-power')&&!$('#j-ratio')&&!!$('#j-n1'),'it asks for sizes, not for a target or a ratio');
+  await delay(60);check(!!$('.j-curve')&&!$('.j-curve .target')&&!$('.j-whatif'),'its curve has no target line');
+  const shared=win().location.hash,found=score();await load(shared);check(score()===found&&$('input[name="objective"]:checked').value==='power-at-size','the shared link opens on the same power');
+  edit('n2','');submit();check(doc().activeElement===$('#j-n2')&&!$('#j-error').hidden,'a missing size is reported at its field');edit('n2','20');submit();
+  await go('#scores');check($('.j-score-table').textContent.includes('your size'),'the hi-score table marks sizes that were typed in');
+  await go('#arena?test=gsd-futility');question('power-at-size');check(!!$('#j-power')&&$('label[for="j-power"]').textContent.includes('planned for'),'Towel still asks which power its boundaries were planned for');
+  await go('#arena?test=gsd-efficacy');question('power-at-size');check(!$('#j-power'),'Bell does not');mode('fixed');await delay(30);check(!!$('#j-power'),'unless it starts from a fixed design');
+  for(const id of ['two-sample','gsd-futility','gsd-efficacy']){await go('#arena?test='+id);question('size-for-power');}
+  await load('#title');}
  // ---- A result without power: a test method (tests/fixtures/) in a borrowed corner ----
  {await load('#title');const w=win(),tag=doc().createElement('script');
   await new Promise((ok,no)=>{tag.onload=ok;tag.onerror=()=>no(Error('test method not served'));tag.src='tests/fixtures/mean-precision.js';doc().head.append(tag)});

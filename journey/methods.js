@@ -4,7 +4,7 @@
   const engine = node ? require('../stats.js') : globalThis.StatFighter.stats;
   const enrolment = node ? require('../src/application/enrolment.js') : globalThis.StatFighter.enrolment;
   const { createRegistry, inputs } = node ? require('../src/methods/registry.js') : globalThis.StatFighter.registry;
-  const { fail, number, positive, numeric, sdField } = inputs;
+  const { fail, number, positive, numeric, sdField, twoSizes } = inputs;
   const { methods, register } = createRegistry();
   const tDefaults = { mode: 'effect', effect: '0.5', alpha: '0.05', power: '0.8', alternative: 'two-sided' };
   const tBase = {
@@ -21,7 +21,7 @@
   const groupDefaults = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`groupMean${i + 1}`, String([95, 100, 105][i] ?? 100)]));
   const groupFields = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`groupMean${i + 1}`, numeric(`Group ${i + 1} mean`, 'Expected mean, in the same units as the common SD.') ]));
   register({
-    id: 'anova', name: 'Balanced one-way ANOVA', signed: false, effectSymbol: 'f', unit: 'participants', totalLabel: 'TOTAL PARTICIPANTS',
+    id: 'anova', sizes: [{ id: 'n', label: 'Size per group', hint: 'Complete, analyzable participants in each group.', start: '50', min: 2, max: 500000 }], name: 'Balanced one-way ANOVA', signed: false, effectSymbol: 'f', unit: 'participants', totalLabel: 'TOTAL PARTICIPANTS',
     defaults: { mode: 'effect', effect: '0.25', groups: '3', sd: '16.32993161855452', ...groupDefaults, alpha: '0.05', power: '0.8' },
     modes: [{ id: 'effect', label: 'Cohen’s f', fields: ['effect'] }, { id: 'means', label: 'Group means + SD', fields: ['sd'], repeat: { count: 'groups', prefix: 'groupMean', min: 2, max: 20 } }],
     designFields: ['groups'], fields: {
@@ -48,7 +48,7 @@
     assumptions: 'Independent observations, normally distributed outcomes within groups, a common within-group population SD, and equal group sizes. Power applies to the overall F-test, not every pairwise comparison. Means use equal weights and a population divisor of k, not k−1. Results count complete, analyzable participants; dropout is not included.',
   });
   register({
-    ...tBase, effectSymbol: 'dᶻ', kind: 'pairs', id: 'paired', name: 'Paired t-test', unit: 'pairs', totalLabel: 'COMPLETE PAIRS',
+    ...tBase, effectSymbol: 'dᶻ', kind: 'pairs', id: 'paired', sizes: [{ id: 'n', label: 'Number of pairs', hint: 'Complete pairs.', start: '50', min: 2, max: 1000000 }], name: 'Paired t-test', unit: 'pairs', totalLabel: 'COMPLETE PAIRS',
     defaults: { ...tDefaults, difference: '5', sdDifference: '10' },
     modes: [{ id: 'effect', label: 'Effect size dᶻ', fields: ['effect'] }, { id: 'differences', label: 'Difference + SD', fields: ['difference', 'sdDifference'] }],
     fields: { ...tBase.fields, effect: numeric('Effect size · dᶻ', 'Mean paired difference ÷ SD of paired differences.', { min: -5, max: 5 }), difference: numeric('Mean paired difference', 'Expected after minus before, or your predefined pair order.'), sdDifference: sdField('SD of paired differences', 'SD of the within-pair differences, not a marginal SD or standard error.') },
@@ -58,7 +58,7 @@
     assumptions: 'Within-pair differences are normally distributed and independent across pairs. Enter the SD of the differences; a single measurement’s SD is not interchangeable. Each complete pair contributes both measurements. Results count pairs, not twice as many independent participants; dropout is not included.',
   });
   register({
-    ...tBase, id: 'one-sample', name: 'One-sample t-test', unit: 'observations', totalLabel: 'OBSERVATIONS',
+    ...tBase, id: 'one-sample', sizes: [{ id: 'n', label: 'Number of observations', hint: 'Complete, independent observations.', start: '50', min: 2, max: 1000000 }], name: 'One-sample t-test', unit: 'observations', totalLabel: 'OBSERVATIONS',
     defaults: { ...tDefaults, mean: '105', reference: '100', sd: '10' },
     modes: [{ id: 'effect', label: 'Effect size d', fields: ['effect'] }, { id: 'means', label: 'Mean + reference + SD', fields: ['mean', 'reference', 'sd'] }],
     fields: { ...tBase.fields, mean: numeric('Expected population mean', 'Anticipated mean of the population being sampled.'), reference: numeric('Fixed reference mean', 'Known benchmark, in the same measurement units.'), sd: sdField() },
@@ -68,7 +68,7 @@
     assumptions: 'Independent, normally distributed observations and a fixed reference mean. Enter the population SD, not a standard error. If the reference comes from a separate sample with uncertainty, choose a two-sample method. Results count complete, analyzable observations; dropout is not included.',
   });
   register({
-    id: 'correlation', name: 'Pearson correlation · approximate', signed: true, effectSymbol: 'ρ', unit: 'complete X/Y observations', totalLabel: 'COMPLETE X/Y OBSERVATIONS',
+    id: 'correlation', sizes: [{ id: 'n', label: 'Number of observations', hint: 'Complete X/Y records.', start: '100', min: 4, max: 1000000 }], name: 'Pearson correlation · approximate', signed: true, effectSymbol: 'ρ', unit: 'complete X/Y observations', totalLabel: 'COMPLETE X/Y OBSERVATIONS',
     defaults: { mode: 'effect', effect: '0.3', covariance: '3', sdX: '2', sdY: '5', alpha: '0.05', power: '0.8', alternative: 'two-sided' },
     modes: [{ id: 'effect', label: 'Population ρ', fields: ['effect'] }, { id: 'covariance', label: 'Covariance + SDs', fields: ['covariance', 'sdX', 'sdY'] }],
     design: () => ({}), fields: {
@@ -93,7 +93,7 @@
     },
   });
   register({
-    id: 'regression', name: 'Multiple linear regression · overall F-test', signed: false, effectSymbol: 'f²', unit: 'observations', totalLabel: 'OBSERVATIONS',
+    id: 'regression', sizes: [{ id: 'n', label: 'Number of observations', hint: 'At least two more than the predictor degrees of freedom.', start: '100', min: 3, max: 1000000 }], name: 'Multiple linear regression · overall F-test', signed: false, effectSymbol: 'f²', unit: 'observations', totalLabel: 'OBSERVATIONS',
     defaults: { mode: 'effect', effect: '0.15', rSquared: '0.13043478260869565', predictors: '3', alpha: '0.05', power: '0.8' },
     modes: [{ id: 'effect', label: 'Cohen’s f²', fields: ['effect'] }, { id: 'r-squared', label: 'Model R²', fields: ['rSquared'] }],
     designFields: ['predictors'], fields: {
@@ -154,7 +154,7 @@
     notice: 'Large-sample planning approximation with null variance; no tie or continuity correction. Not exact rank-test power.',
   };
   register({
-    ...rankBase, id: 'mann-whitney', name: 'Mann–Whitney · Noether approximation',
+    ...rankBase, id: 'mann-whitney', sizes: [{ id: 'n', label: 'Size per group', hint: 'Complete, analyzable participants in each group.', start: '50', min: 20, max: 500000 }], name: 'Mann–Whitney · Noether approximation',
     modes: [{ id: 'effect', label: 'Centered probability', fields: ['effect'] }, { id: 'probability', label: 'P(X₁ > X₂)', fields: ['probability'] }],
     effectHint: 'θ = P(X₁ > X₂) for continuous independent observations. Equal group sizes.',
     calculationNote: 'Noether large-sample null-variance approximation: normal shift = |θ−½|√(6n), where n is the size of each of two groups. Both rejection tails count for two-sided planning.',
@@ -162,7 +162,7 @@
     help: { effect: ['Centered superiority probability', 'θ = P(X₁ > X₂). The effect entered here is θ−0.5. Positive means Group 1 tends to be larger. For θ=0.7, enter 0.2. Continuous outcomes, no ties; approximate planning only.'], probability: ['Probability of superiority', 'Compare independently drawn observations: θ=P(X₁>X₂). This is not the fraction above a fixed cutpoint. Supported θ 0.01–0.99 excluding a 0.001 neighborhood of 0.5.'], alternative: ['Direction of superiority', 'Greater means θ>0.5; less means θ<0.5. Two-sided counts either departure from half. The sign of θ−0.5 must agree.'] },
   });
   register({
-    ...rankBase, id: 'signed-rank', name: 'Wilcoxon signed-rank · Noether approximation', kind: 'pairs', unit: 'complete pairs', totalLabel: 'COMPLETE PAIRS',
+    ...rankBase, id: 'signed-rank', sizes: [{ id: 'n', label: 'Number of pairs', hint: 'Complete pairs; at least 20 for this approximation.', start: '50', min: 20, max: 1000000 }], name: 'Wilcoxon signed-rank · Noether approximation', kind: 'pairs', unit: 'complete pairs', totalLabel: 'COMPLETE PAIRS',
     defaults: { ...rankBase.defaults, difference: '0.37080715859355795', sdDifference: '1' },
     modes: [{ id: 'effect', label: 'Centered Walsh probability', fields: ['effect'] }, { id: 'normal-shift', label: 'Normal difference model', fields: ['difference', 'sdDifference'] }],
     fields: { ...rankFields, effect: numeric('Walsh probability · θ − 0.5', 'θ = P(D₁ + D₂ > 0) for independent paired differences; not P(D > 0).', { min: -.49, max: .49 }), difference: numeric('Mean paired difference', 'Normal-location model: expected difference, in measurement units.'), sdDifference: sdField('SD of paired differences') },
@@ -176,7 +176,7 @@
     help: { effect: ['Walsh-sum probability', 'θ=P(D₁+D₂>0) for two independent differences from your paired-difference population. Enter θ−0.5. This is not the simple sign probability P(D>0). Normal difference mode derives θ=Φ(√2 mean(D)/SD(D)).'], difference: ['Normal difference model', 'This conversion assumes normal differences. Enter their anticipated population mean and SD, not a marginal measurement SD. It does not make the planning calculation exact.'], alternative: ['Signed-rank direction', 'Greater means a positive symmetric location shift (θ>0.5); less means negative. Two-sided includes both rejection tails.'] },
   });
   register({
-    ...expansionBase, id: 'proportions', name: 'Two proportions · arcsine approximation', signed: true, effectSymbol: 'h',
+    ...expansionBase, id: 'proportions', sizes: [{ id: 'n', label: 'Size per group', hint: 'Complete, analyzable participants in each group.', start: '300', min: 20, max: 500000 }], name: 'Two proportions · arcsine approximation', signed: true, effectSymbol: 'h',
     defaults: { mode: 'effect', effect: '0.20135792079033066', proportion1: '0.6', proportion2: '0.5', alpha: '0.05', power: '0.8', alternative: 'two-sided' },
     modes: [{ id: 'effect', label: 'Cohen’s h', fields: ['effect'] }, { id: 'proportions', label: 'Two proportions', fields: ['proportion1','proportion2'] }],
     fields: { effect: numeric('Effect size · Cohen’s h', 'Signed arcsine-transformed difference, Group 1 minus Group 2.', { min: -3, max: 3 }), proportion1: numeric('Group 1 proportion', 'Anticipated event proportion, strictly between 0 and 1.', { min: 0, max: 1 }), proportion2: numeric('Group 2 proportion', 'Same binary outcome and coding in both groups.', { min: 0, max: 1 }) },
@@ -190,7 +190,7 @@
   });
   const cells = ['cell11','cell12','cell21','cell22'];
   register({
-    ...expansionBase, id: 'chi-square', name: 'Chi-square · noncentral χ² approximation', signed: false, effectSymbol: 'w', unit: 'observations', totalLabel: 'TOTAL OBSERVATIONS',
+    ...expansionBase, id: 'chi-square', sizes: [{ id: 'n', label: 'Total observations', hint: 'All cells together.', start: '200', min: 2, max: 1000000 }], name: 'Chi-square · noncentral χ² approximation', signed: false, effectSymbol: 'w', unit: 'observations', totalLabel: 'TOTAL OBSERVATIONS',
     defaults: { mode: 'effect', effect: '0.2', df: '1', cell11: '0.3', cell12: '0.2', cell21: '0.2', cell22: '0.3', alpha: '0.05', power: '0.8' },
     modes: [{ id: 'effect', label: 'Cohen’s w + df', fields: ['effect'] }, { id: 'table', label: '2 × 2 joint probabilities', fields: cells }],
     designFields: ['df'], fields: { df: numeric('Chi-square degrees of freedom', '1–100; must be 1 for the 2 × 2 independence mode.', { min: 1, max: 100, step: '1' }), effect: numeric('Effect size · Cohen’s w', '√Σ[(alternative − null)² / null] over cells.', { min: .001, max: 5 }), ...Object.fromEntries(cells.map((id,i)=>[id,numeric(`Joint probability · row ${Math.floor(i/2)+1}, column ${i%2+1}`, 'Four positive joint probabilities must sum to one.', { min: 0, max: 1 })])) },
@@ -229,7 +229,7 @@
     return { title: 'Enrolment from events', rows, note };
   }
   register({
-    ...expansionBase, id: 'log-rank', name: 'Log-rank · Schoenfeld event approximation', signed: false, effectSymbol: '|log HR|', kind: 'events', unit: 'observed events', totalLabel: 'OBSERVED EVENTS', scoreLabel: 'REQUIRED EVENT COUNT', missionLabel: 'EVENT PLANNING MISSION', waitingAction: 'Find the event target.',
+    ...expansionBase, id: 'log-rank', sizes: [{ id: 'n', label: 'Number of events', hint: 'Observed events, not participants.', start: '200', min: 10, max: 1000000 }], name: 'Log-rank · Schoenfeld event approximation', signed: false, effectSymbol: '|log HR|', kind: 'events', unit: 'observed events', totalLabel: 'OBSERVED EVENTS', scoreLabel: 'REQUIRED EVENT COUNT', missionLabel: 'EVENT PLANNING MISSION', waitingAction: 'Find the event target.',
     defaults: { mode: 'effect', effect: String(Math.abs(Math.log(.7))), hazardRatio: '0.7', allocation: '0.5', alpha: '0.05', power: '0.8', controlMedian: '12', accrual: '12', followUp: '12', loss: '0.05' },
     // Events are the verified answer. Enrolment is an optional, separately labelled second step.
     dropout: false, extraTitle: 'ENROLMENT · OPTIONAL SECOND STEP', extraFields: enrolmentIds,
@@ -250,7 +250,7 @@
     help: { controlMedian: ['Group 2 median time', 'The anticipated median time to the event in Group 2 (the comparator), in any time unit. Group 2 hazard = ln 2 / median, assumed constant. Use the same unit for accrual, follow-up and loss.'], accrual: ['Accrual period', 'How long recruitment takes, with participants arriving uniformly over that time. Zero means everyone starts together.'], followUp: ['Additional follow-up', 'Time from the last enrolment to the final analysis. Everyone is followed for at least this long.'], loss: ['Loss to follow-up', 'The proportion of participants lost per time unit, converted to a constant dropout hazard. 0.05 per month means about 5% lost each month. Lost participants contribute no observed event.'], effect: ['Absolute natural log hazard ratio', 'Enter |ln(HR)|. HR=0.7 gives approximately 0.356675. This is a two-sided comparison with null HR=1; reciprocal HR has identical planning power.'], hazardRatio: ['Anticipated hazard ratio', 'Specify a constant Group 1 / Group 2 hazard ratio. A hazard ratio is not a risk ratio or median-survival ratio. 0.1–10, excluding values whose absolute log is below 0.001.'], allocation: ['Randomization fraction', 'The proportion assigned to Group 1, not the proportion experiencing an event. The event-information approximation is Dq(1−q).'], verification: ['Event-model verification', 'Independent R normal-distribution reference values check event counts, achieved approximate power and the preceding count. This verifies implementation of the stated approximation, not its accuracy for a particular survival design.'] },
   });
   register({
-    ...expansionBase, id: 'bonferroni', name: 'Bonferroni · pooled two-sample family planning', signed: true, effectSymbol: 'd',
+    ...expansionBase, id: 'bonferroni', sizes: [{ id: 'n', label: 'Size per group', hint: 'Complete, analyzable participants in each group.', start: '50', min: 2, max: 500000 }], name: 'Bonferroni · pooled two-sample family planning', signed: true, effectSymbol: 'd',
     defaults: { ...tDefaults, comparisons: '5', mean1: '105', mean2: '100', sd: '10' },
     modes: [{ id: 'effect', label: 'Effect size d', fields: ['effect'] }, { id: 'means', label: 'Means + common SD', fields: ['mean1','mean2','sd'] }],
     designFields: ['comparisons'], fields: { ...tBase.fields, comparisons: numeric('Number of tests in the family', '1–100 prespecified comparisons, with equal Bonferroni alpha allocation.', { min: 1, max: 100, step: '1' }), mean1: numeric('Group 1 mean','Anticipated population mean.'), mean2: numeric('Group 2 mean','Same units as Group 1.'), sd: sdField('Common SD'), alpha: numeric('Familywise alpha · α', 'Family error budget; each comparison uses α / number of tests.', { min:.0001,max:.2,presets:['0.01','0.05','0.1'] }), power: numeric('Marginal target power', 'Power for this specified comparison at α/m; not power to reject all or any tests.', { min:.5,max:.999,presets:['0.8','0.9','0.95'] }) },
@@ -291,7 +291,7 @@
   const scaleFor = raw => raw.mode==='effect'?1:positive(raw,'sd','Common population SD');
   const effectFieldFor = raw => raw.mode==='effect'?'effect':'mean1';
   register({
-    ...marginBase, id:'non-inferiority', name:'Non-inferiority · parallel pooled t-test',
+    ...marginBase, id:'non-inferiority', sizes: [{ id: 'n', label: 'Size per group', hint: 'Complete, analyzable participants in each group.', start: '50', min: 2, max: 500000 }], name:'Non-inferiority · parallel pooled t-test',
     defaults:{mode:'effect',effect:'0',margin:'0.5',marginRaw:'0.5',mean1:'100',mean2:'100',sd:'1',benefit:'higher',alpha:'0.025',power:'0.8'},
     designFields:['benefit'], modes:[{id:'effect',label:'Difference + margin in SD units',fields:['effect','margin']},{id:'means',label:'Means + SD + raw margin',fields:['mean1','mean2','sd','marginRaw']}],
     fields:{...differenceFields,benefit:{label:'Beneficial outcome direction',hint:'Choose before observing data. Difference is always Test minus Reference.',options:[{value:'higher',label:'Higher is better'},{value:'lower',label:'Lower is better'}]},margin:numeric('Allowed loss · Δ / σ','Positive prespecified non-inferiority margin in common-SD units.',{min:0,max:1000}),marginRaw:numeric('Allowed loss · Δ','Positive prespecified margin, in the same original units as the means and SD.',{min:0}),alpha:numeric('One-sided alpha','0.025 is a common planning choice; use your prespecified Type I error level.',{min:.0001,max:.2,presets:['0.01','0.025','0.05']})},
@@ -306,7 +306,7 @@
     help:{effect:['Expected difference, not distance from the margin','Enter anticipated (Test−Reference)/common SD. Zero is valid. The positive margin and beneficial direction determine the null boundary; do not add the margin yourself.'],benefit:['Choose the beneficial direction','Higher is better means a loss is a negative Test−Reference difference, with null boundary −Δ. Lower is better means a loss is positive, with boundary +Δ. This is a design choice, not a test selected after viewing data.'],margin:['Prespecified allowed loss','Δ is positive and supplied in SD units in this mode. Choose a scientifically justified margin in advance. It is not an effect-size convention or an estimated standard error.'],marginRaw:['Allowed loss in outcome units','Supply the prespecified positive Δ in the same measurement units as both means and the common SD. The app standardizes Δ internally.'],alpha:['One-sided non-inferiority alpha','The one-sided test uses the entered alpha once. No automatic halving is applied. The default is 0.025; choose the prespecified value for your design.']},
   });
   register({
-    ...marginBase, id:'tost', name:'TOST equivalence · parallel pooled t-tests',
+    ...marginBase, id:'tost', sizes: [{ id: 'n', label: 'Size per group', hint: 'Complete, analyzable participants in each group.', start: '50', min: 2, max: 500000 }], name:'TOST equivalence · parallel pooled t-tests',
     defaults:{mode:'effect',effect:'0',lower:'-0.5',upper:'0.5',mean1:'100',mean2:'100',sd:'1',lowerRaw:'-0.5',upperRaw:'0.5',alpha:'0.05',power:'0.8'},
     modes:[{id:'effect',label:'Difference + bounds in SD units',fields:['effect','lower','upper']},{id:'means',label:'Means + SD + raw bounds',fields:['mean1','mean2','sd','lowerRaw','upperRaw']}],
     fields:{...differenceFields,lower:numeric('Lower equivalence bound · L / σ','Prespecified lower Test−Reference limit in common-SD units.',{min:-1000,max:1000}),upper:numeric('Upper equivalence bound · U / σ','Prespecified upper limit; asymmetric bounds are allowed.',{min:-1000,max:1000}),lowerRaw:numeric('Lower equivalence bound · L','Prespecified Test−Reference limit in original outcome units.'),upperRaw:numeric('Upper equivalence bound · U','Same original units as the means and common SD.'),alpha:marginAlpha},
@@ -320,7 +320,7 @@
     help:{effect:['Expected standardized difference','Anticipated (Test−Reference)/common population SD; zero and either sign are allowed inside the equivalence interval. This is not distance to the nearer margin.'],lower:['Lower equivalence bound','Prespecify the smallest scientifically acceptable Test−Reference difference, in SD units. Need L<expected difference<U; bounds may be asymmetric.'],upper:['Upper equivalence bound','Prespecify the largest acceptable Test−Reference difference in SD units. Both one-sided tests must pass, using the same estimated SD.'],lowerRaw:['Raw equivalence bounds','Specify lower and upper limits in the same original measurement units as Test mean, Reference mean and common SD. Each input mode retains its own bounds.'],upperRaw:['Upper raw equivalence limit','Use original outcome units. The confidence interval must lie wholly below this bound and above the lower bound.'],alpha:['TOST alpha and confidence interval','Each component uses alpha, not alpha/2. At alpha=0.05, TOST is equivalent to a 90% two-sided confidence interval contained entirely within (L,U). Joint power is the probability of satisfying both conditions.']},
   });
   register({
-    ...marginBase, id:'tost-lognormal', name:'Log-normal TOST · parallel bioequivalence',effectSymbol:'ln(T/R)/σlog',effectErrorField:'gmr',
+    ...marginBase, id:'tost-lognormal', sizes: [{ id: 'n', label: 'Size per group', hint: 'Complete, analyzable participants in each group.', start: '50', min: 2, max: 500000 }], name:'Log-normal TOST · parallel bioequivalence',effectSymbol:'ln(T/R)/σlog',effectErrorField:'gmr',
     defaults:{mode:'effect',gmr:'0.95',cv:'0.3',lowerRatio:'0.8',upperRatio:'1.25',logDifference:String(Math.log(.95)),logSD:String(Math.sqrt(Math.log1p(.3**2))),alpha:'0.05',power:'0.8'},
     designFields:['lowerRatio','upperRatio'],modes:[{id:'effect',label:'Geometric mean ratio + total CV',fields:['gmr','cv']},{id:'log',label:'Log difference + log SD',fields:['logDifference','logSD']}],
     fields:{lowerRatio:numeric('Lower T/R equivalence ratio','Prespecified ratio bound. 0.80 is an editable conventional example.',{min:.01,max:100}),upperRatio:numeric('Upper T/R equivalence ratio','Prespecified ratio bound. 1.25 is an editable conventional example.',{min:.01,max:100}),gmr:numeric('Expected geometric mean ratio · T/R','Anticipated Test/Reference geometric-mean ratio, not arithmetic mean ratio.',{min:.01,max:100}),cv:numeric('Common total between-subject CV','Decimal: 0.30 means 30%. Parallel-group variability, not crossover within-subject CV.',{min:.01,max:2}),logDifference:numeric('Expected natural-log mean difference','mean[ln(Test)] − mean[ln(Reference)] = ln(geometric mean ratio).'),logSD:numeric('Common SD on natural-log scale','Between-subject population SD of log outcomes; not raw SD, log(CV), or standard error.',{min:Math.sqrt(Math.log1p(.01**2)),max:Math.sqrt(Math.log1p(2**2))}),alpha:marginAlpha},
@@ -340,7 +340,7 @@
 
   register({
     ...tBase,
-    id: 'ancova',
+    id: 'ancova', sizes: twoSizes(),
     name: 'ANCOVA · two groups with baseline covariates · approximate',
     unit: 'participants',
     totalLabel: 'TOTAL PARTICIPANTS',
@@ -391,7 +391,7 @@
   const crossoverLogSD = cv => Math.sqrt(Math.log1p(cv * cv));
   register({
     ...marginBase,
-    id: 'tost-crossover',
+    id: 'tost-crossover', sizes: [{ id: 'n', label: 'Subjects per sequence', hint: 'Subjects completing both periods, in each of TR and RT.', start: '20', min: 2, max: 500000 }],
     name: '2×2 crossover TOST · average bioequivalence',
     unit: 'subjects',
     totalLabel: 'TOTAL SUBJECTS',
@@ -473,7 +473,7 @@
     return [test, reference];
   };
   register({
-    id: 'ni-proportions',
+    id: 'ni-proportions', sizes: twoSizes('Test group', 'Reference group', '200'),
     name: 'Non-inferiority · two proportions · Farrington–Manning',
     marginPlanning: true,
     signed: false,
@@ -536,7 +536,7 @@
         ['Null boundary δ₀ for p₁ − p₂', p.delta0],
         ['Restricted MLE under H₀', r.restricted.map(v => v.toFixed(6)).join(' / ')],
         ['One-sided alpha', p.alpha],
-        ['Requested n_R / n_T', p.ratio], ['Actual n_R / n_T', (r.n2 / r.n).toFixed(4)],
+        ...(p.n === undefined ? [['Requested n_R / n_T', p.ratio]] : []), ['Actual n_R / n_T', (r.n2 / r.n).toFixed(4)],
         ['Calculation model', this.calculationNote],
       ];
     },
@@ -557,7 +557,12 @@
   // ---- Last wave: Jab, Scatter, Bell, Towel ----
 
   register({
-    id: 'vaccine-efficacy', version: '2',
+    id: 'vaccine-efficacy', sizes: [{ id: 'n', label: 'Total cases', hint: 'Cases in both groups together.', start: '100', min: 1, max: 50000 }], sizeQuestion: () => ['ratio'],
+    atSize(stats, p) {
+      const r = this.powerAt(stats, p, p.n);
+      if (r.critical < 0) fail('n', `With ${p.n} cases this test can never succeed: even no case in the vaccine group is not significant.`);
+      return r;
+    }, version: '2',
     name: 'Vaccine efficacy · exact conditional test on cases',
     marginPlanning: true,
     signed: false,
@@ -622,14 +627,15 @@
         ['Success boundary', `≤ ${r.critical} of ${r.total} cases in the vaccine arm`],
         ['Observed VE at the boundary', `${(r.boundaryVE * 100).toFixed(1)}%`],
         ['Type I error at this size', r.size.toFixed(5)],
-        ['Smallest total reaching the target', r.first === r.total ? `${r.first} (power stays above target)` : `${r.first} (${(r.firstPower * 100).toFixed(2)}%), but power dips below target again before ${r.total}`],
+        ...(r.first === undefined ? [] : [['Smallest total reaching the target', r.first === r.total ? `${r.first} (power stays above target)` : `${r.first} (${(r.firstPower * 100).toFixed(2)}%), but power dips below target again before ${r.total}`]]),
       ];
       const e = this.details(raw, p, r).enrolment;
       const conversion = e.problem ? [['Participants not calculated', e.problem]]
         : [['Expected cases per evaluable participant', e.perPerson.toFixed(5)], ['Evaluable participants', fmtCount(e.evaluable)], ['Participants to enrol', fmtCount(e.participants)], ['Vaccine / placebo (approx.)', e.groups.map(fmtCount).join(' / ')]];
       return [{ title: 'Case boundary', rows }, { title: 'Participants for the case target', rows: conversion, note: 'Assumes the planned attack rate over the whole follow-up and the planned efficacy. The case total above is the verified number.' }];
     },
-    calculationNote: `Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T; the answer is the smallest T after which power stays at or above target for the next 100 totals.`,
+    calculationNote: `Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T.`,
+    searchNote: 'The answer is the smallest T after which power stays at or above target for the next 100 totals.',
     allocationRule: 'Smallest total case count after which exact power stays at or above the target for the next 100 case totals, searched up to 50,000 cases. The plain first crossing is shown separately because exact power can dip again.',
     notice: 'CASE-DRIVEN: the answer is a number of cases. Convert to participants in the second step below the result.',
     assumptions: 'Randomized vaccine and placebo arms with a fixed allocation, a common case definition, and cases arising independently, so that conditional on the total number of cases the vaccine-arm count is binomial (Chan and Bohidar 1998). The test is exact for that conditional model. VE₀ = 0.3 gives the usual super-superiority design for regulatory vaccine trials; VE₀ = 0 is plain superiority. Converting cases to participants needs a planned attack rate and follow-up, which carry their own uncertainty. No interim analyses or stratification.',
@@ -645,7 +651,7 @@
   });
 
   register({
-    id: 'negative-binomial',
+    id: 'negative-binomial', sizes: twoSizes('Control group', 'Treatment group', '250'),
     name: 'Negative binomial rate ratio · approximate',
     marginPlanning: true,
     signed: false,
@@ -759,6 +765,17 @@
       { id: 'fixed', label: 'Fixed-design size from another fighter', fields: ['fixedSize'] },
     ],
     tuningFields: ['alpha', 'power'],
+    // At a given maximum size the boundaries are still those of the planned design. Efficacy
+    // boundaries need only alpha and the looks. Futility boundaries depend on the power planned for,
+    // and a fixed-design size means nothing without the power it was planned for: only then is it asked.
+    sizes: [{ id: 'n', label: 'Maximum size at the final look', hint: 'Participants in both groups together, or events.', start: '200', min: 10 }],
+    needsDesignPower: true,
+    sizeQuestion: raw => raw.mode === 'fixed' || 'futilitySpending' in raw ? ['power'] : [],
+    sizeQuestionFields: { power: { label: 'Power the design was planned for', hint: 'Sets the futility boundaries and belongs to a fixed-design size. The answer is the power at your size.' } },
+    atSize(stats, p) {
+      if (p.evenTotal && p.n % 2) fail('n', 'Two equal groups need an even total.');
+      return stats.sequentialAt(p);
+    },
     fields: sequentialFields,
     effectRange: { min: -1e7, max: 1e7, label: 'Fixed-design size' },
     effectErrorField: 'effect',
@@ -783,16 +800,19 @@
       if (raw.mode === 'effect') { const d = number(raw, 'effect', 'Effect size'); if (Math.abs(d) < .001 || Math.abs(d) > 5) fail('effect', 'The absolute effect size must be from 0.001 to 5.'); return d; }
       const hr = positive(raw, 'hazardRatio', 'Hazard ratio'); if (hr < .1 || hr > 10 || Math.abs(Math.log(hr)) < .001) fail('hazardRatio', 'Hazard ratio must be 0.1–10 and not 1.'); return hr;
     },
-    validateParameters(p, raw) {
+    validateParameters(p, raw, objective) {
       const z = engine.normalCritical(p.alpha) + engine.normalCritical(1 - p.power);
       p.input = p.effect; p.mode = raw.mode; p.plannedPower = p.power;
       p.fixedSize = raw.mode === 'fixed' ? p.effect : raw.mode === 'effect' ? 4 * z * z / (p.effect * p.effect) : 4 * z * z / Math.log(p.effect) ** 2;
       p.evenTotal = raw.mode === 'effect';
-      if (p.fixedSize > 1e6) fail(raw.mode === 'fixed' ? 'fixedSize' : raw.mode === 'effect' ? 'effect' : 'hazardRatio', 'The design would exceed the 1,000,000-unit limit.');
+      if (p.fixedSize > 1e6 && (raw.mode === 'fixed' || objective !== 'power-at-size')) fail(raw.mode === 'fixed' ? 'fixedSize' : raw.mode === 'effect' ? 'effect' : 'hazardRatio', 'The design would exceed the 1,000,000-unit limit.');
     },
-    derive(raw) {
-      try { const p = this.normalize(raw); return `FIXED-DESIGN ${raw.mode === 'hazard' ? 'EVENTS' : 'SIZE'} ${Number(p.fixedSize.toPrecision(7))} · LOOKS AT ${p.fractions.map(x => `${Math.round(x * 100)}%`).join(' / ')} · ${spendingNames[p.spending]}`; }
-      catch (e) { return e.message; }
+    derive(raw, objective) {
+      try {
+        const p = this.normalize(raw, objective), looks = `LOOKS AT ${p.fractions.map(x => `${Math.round(x * 100)}%`).join(' / ')} · ${spendingNames[p.spending]}`;
+        if (objective === 'power-at-size') return looks;
+        return `FIXED-DESIGN ${raw.mode === 'hazard' ? 'EVENTS' : 'SIZE'} ${Number(p.fixedSize.toPrecision(7))} · ${looks}`;
+      } catch (e) { return e.message; }
     },
     // ρ or γ appears only for the family that uses it, labelled for that family; the second
     // interim appears only with three looks.
@@ -838,11 +858,11 @@
       const unit = hazard ? 'events' : p.mode === 'effect' ? 'participants' : 'units', noun = hazard ? 'events' : 'size';
       return [
         { title: 'Boundaries per look', columns: ['Look', 'Information', `Cumulative ${unit}`, 'Efficacy Z ≥', 'Nominal p', 'α spent', ...(futility ? ['Futility Z <', 'β spent'] : []), 'Stop | H1', 'Stop | H0'], rows },
-        { title: 'Design summary', rows: [[`Fixed-design ${noun}`, Number(p.fixedSize.toPrecision(7))], ['Inflation factor', d.inflation.toFixed(4)], [`Maximum ${noun}`, fmtCount(r.total)], [`Expected ${noun} under H1`, fmtCount(x.expectedH1)], [`Expected ${noun} under H0`, fmtCount(x.expectedH0)], ['Efficacy spending', `${spendingNames[p.spending]}${['power', 'hsd'].includes(p.spending) ? ` (${p.spendingParameter})` : ''}`], ...(futility ? [['Futility spending (non-binding)', `${spendingNames[p.futilitySpending]}${['power', 'hsd'].includes(p.futilitySpending) ? ` (${p.futilityParameter})` : ''}`]] : [])], note: `Expected ${hazard ? 'event counts' : 'sizes'} count a stop at an interim as that look’s cumulative ${hazard ? 'events' : 'size'}, with futility stops obeyed.` },
+        { title: 'Design summary', rows: [...(p.n === undefined || p.mode === 'fixed' ? [[`Fixed-design ${noun}`, Number(p.fixedSize.toPrecision(7))]] : []), ...(p.n === undefined ? [['Inflation factor', d.inflation.toFixed(4)]] : []), ...(p.n !== undefined && futility ? [['Futility boundaries planned for', `${Number((100 * p.power).toPrecision(6))}% power`]] : []), [`Maximum ${noun}`, fmtCount(r.total)], [`Expected ${noun} under H1`, fmtCount(x.expectedH1)], [`Expected ${noun} under H0`, fmtCount(x.expectedH0)], ['Efficacy spending', `${spendingNames[p.spending]}${['power', 'hsd'].includes(p.spending) ? ` (${p.spendingParameter})` : ''}`], ...(futility ? [['Futility spending (non-binding)', `${spendingNames[p.futilitySpending]}${['power', 'hsd'].includes(p.futilitySpending) ? ` (${p.futilityParameter})` : ''}`]] : [])], note: `Expected ${hazard ? 'event counts' : 'sizes'} count a stop at an interim as that look’s cumulative ${hazard ? 'events' : 'size'}, with futility stops obeyed.` },
         ...(hazard ? [enrolmentTable(x.enrolment, ['Test', 'Control'], 'Equal allocation; exponential event and loss times; uniform accrual, then additional follow-up for everyone. Enrolling this many makes the expected number of events at the end of follow-up equal to the maximum event count. Looks are triggered by events, not by calendar time or enrolment. A planning approximation; the event counts above are unchanged.')] : []),
       ];
     },
-    additionalReceipt: (raw, p) => [[p.mode === 'hazard' ? 'Fixed-design events' : 'Fixed-design size', p.fixedSize], ['Unit', p.mode === 'hazard' ? 'events (observed, not participants)' : p.mode === 'effect' ? 'participants, two equal groups' : 'as for the fixed design']],
+    additionalReceipt: (raw, p) => [...(p.n === undefined ? [[p.mode === 'hazard' ? 'Fixed-design events' : 'Fixed-design size', p.fixedSize]] : []), ['Unit', p.mode === 'hazard' ? 'events (observed, not participants)' : p.mode === 'effect' ? 'participants, two equal groups' : 'as for the fixed design']],
     allocationRule: 'Maximum size = inflation factor × fixed-design size, rounded up (to an even total for two equal groups). Interim sizes are the information fractions of the maximum, rounded up. Designs so small that two looks would coincide are refused.',
     help: {
       looks: ['Number of looks', 'Two looks is one interim analysis plus the final; three is two interims plus the final. Every extra look inflates the maximum size a little but adds a chance to stop early.'],

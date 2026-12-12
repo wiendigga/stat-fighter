@@ -2891,7 +2891,7 @@
    ["Effect VE / alpha","0.6 / 0.025"],
    [
     "Calculation model",
-    "Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T; the answer is the smallest T after which power stays at or above target for the next 100 totals."
+    "Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T. The answer is the smallest T after which power stays at or above target for the next 100 totals."
    ],
    ["Planned allocation · vaccine : placebo",1]
   ],
@@ -3052,7 +3052,7 @@
    ["Effect VE / alpha","0.6 / 0.025"],
    [
     "Calculation model",
-    "Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T; the answer is the smallest T after which power stays at or above target for the next 100 totals."
+    "Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T. The answer is the smallest T after which power stays at or above target for the next 100 totals."
    ],
    ["Planned allocation · vaccine : placebo",1]
   ],
@@ -5207,7 +5207,7 @@
    ["Effect VE / alpha","0.332 / 0.025"],
    [
     "Calculation model",
-    "Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T; the answer is the smallest T after which power stays at or above target for the next 100 totals."
+    "Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T. The answer is the smallest T after which power stays at or above target for the next 100 totals."
    ],
    ["Planned allocation · vaccine : placebo",1]
   ],
@@ -5313,7 +5313,7 @@
    ["Effect VE / alpha","0.6 / 0.025"],
    [
     "Calculation model",
-    "Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T; the answer is the smallest T after which power stays at or above target for the next 100 totals."
+    "Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T. The answer is the smallest T after which power stays at or above target for the next 100 totals."
    ],
    ["Planned allocation · vaccine : placebo",1]
   ],
@@ -5778,5 +5778,3809 @@
     "# check_looks(n_observed = c(...), z_observed = c(...))"
    ]
   }
+ },
+ "two-sample power-at-size mode=effect": {
+  "result": {"n":50,"n2":50,"total":100,"df":98,"power":0.6968934055},
+  "allocations": [["Group 1",50],["Group 2",50]],
+  "parameters": {"effect":0.5,"alpha":0.05,"ratio":1,"alternative":"two-sided","n":50,"n2":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Effect size d"],
+   ["Effect size · d","0.5"],
+   ["Group 1 size","50"],
+   ["Group 2 size","50"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   ["Actual n₂ / n₁","1.0000"],
+   ["Variance model","Pooled, common SD"]
+  ],
+  "tables": [],
+  "protocol": [
+   "The primary endpoint, [primary endpoint], will be compared between [test group] and [reference group] using a two-sample t-test with pooled variance at a two-sided significance level of 0.05.",
+   "Assuming a standardised mean difference (Cohen’s d) of 0.5 [source of the assumption], 50 participants in [test group] and 50 in [reference group] (100 in total; allocation 1:1) provide 69.7% power.",
+   "The calculation uses the noncentral t distribution and assumes normally distributed outcomes.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Two-sample t-test · pooled or Welch",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 100, power = 0.6968934055",
+    "library(pwr)",
+    "d <- 0.5; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n1, n2) pwr.t2n.test(n1 = n1, n2 = n2, d = d, sig.level = alpha, alternative = alt)$power",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50, 50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Two-sample t-test · pooled or Welch · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with two levels.",
+    "t.test(y ~ group, data = dat, var.equal = TRUE)   # pooled two-sample t-test"
+   ]
+  }
+ },
+ "two-sample power-at-size mode=means": {
+  "result": {"n":50,"n2":50,"total":100,"df":98,"power":0.6968934055},
+  "allocations": [["Group 1",50],["Group 2",50]],
+  "parameters": {"effect":0.5,"alpha":0.05,"ratio":1,"alternative":"two-sided","n":50,"n2":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Means + SD"],
+   ["Group 1 mean","105"],
+   ["Group 2 mean","100"],
+   ["Common SD","10"],
+   ["Effect d",0.5],
+   ["Group 1 size","50"],
+   ["Group 2 size","50"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   ["Actual n₂ / n₁","1.0000"],
+   ["Variance model","Pooled, common SD"]
+  ],
+  "tables": [],
+  "protocol": [
+   "The primary endpoint, [primary endpoint], will be compared between [test group] and [reference group] using a two-sample t-test with pooled variance at a two-sided significance level of 0.05.",
+   "Assuming means of 105 and 100 [units] (difference 5) and a common standard deviation of 10 [source of the assumption], corresponding to a standardised effect of d = 0.5, 50 participants in [test group] and 50 in [reference group] (100 in total; allocation 1:1) provide 69.7% power.",
+   "The calculation uses the noncentral t distribution and assumes normally distributed outcomes.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Two-sample t-test · pooled or Welch",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 100, power = 0.6968934055",
+    "library(pwr)",
+    "d <- 0.5; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n1, n2) pwr.t2n.test(n1 = n1, n2 = n2, d = d, sig.level = alpha, alternative = alt)$power",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50, 50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Two-sample t-test · pooled or Welch · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with two levels.",
+    "t.test(y ~ group, data = dat, var.equal = TRUE)   # pooled two-sample t-test"
+   ]
+  }
+ },
+ "two-sample power-at-size mode=welch": {
+  "result": {"n":50,"n2":50,"total":100,"df":98,"power":0.6968934055},
+  "allocations": [["Group 1",50],["Group 2",50]],
+  "parameters": {"welch":true,"sdRatio":1,"effect":0.5,"alpha":0.05,"ratio":1,"alternative":"two-sided","n":50,"n2":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Means + two SDs · Welch"],
+   ["Group 1 mean","105"],
+   ["Group 2 mean","100"],
+   ["Group 1 SD","10"],
+   ["Group 2 SD","10"],
+   ["Effect d",0.5],
+   ["Group 1 size","50"],
+   ["Group 2 size","50"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   ["Actual n₂ / n₁","1.0000"],
+   ["Variance model","Welch–Satterthwaite, unequal SDs · approximate"],
+   ["SD₂ / SD₁",1],
+   ["Welch df at this size","98.0000"]
+  ],
+  "tables": [],
+  "protocol": [
+   "The primary endpoint, [primary endpoint], will be compared between [test group] and [reference group] using Welch’s unequal-variance t-test at a two-sided significance level of 0.05.",
+   "Assuming means of 105 and 100 [units] (difference 5) and standard deviations of 10 in [test group] and 10 in [reference group] [source of the assumption], corresponding to a standardised effect of d = 0.5 relative to the first standard deviation, 50 participants in [test group] and 50 in [reference group] (100 in total; allocation 1:1) provide 69.7% power.",
+   "Power uses a noncentral t approximation with Satterthwaite degrees of freedom.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, MESS 0.6.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Two-sample t-test · pooled or Welch",
+    "# DISCLAIMER",
+    "# install.packages(\"MESS\")",
+    "# App result: N = 100, power = 0.6968934055",
+    "library(MESS)",
+    "delta <- 5; sd1 <- 10; sd.ratio <- 1",
+    "alpha <- 0.05; alt <- \"two.sided\"",
+    "half_up <- function(x) floor(x + 0.5)",
+    "# The package wants the smaller group first, so the groups (and their SDs) swap when Group 1 is larger:",
+    "welch_test <- function(ratio, ...) {",
+    "  if (ratio >= 1) power_t_test(delta = delta, sd = sd1, sd.ratio = sd.ratio, ratio = ratio, sig.level = alpha, alternative = alt, df.method = \"welch\", strict = TRUE, ...)",
+    "  else power_t_test(delta = delta, sd = sd1 * sd.ratio, sd.ratio = 1 / sd.ratio, ratio = 1 / ratio, sig.level = alpha, alternative = alt, df.method = \"welch\", strict = TRUE, ...)",
+    "}",
+    "power_at <- function(n1, n2) welch_test(n2 / n1, n = min(n1, n2))$power",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50, 50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Two-sample t-test · pooled or Welch · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with two levels.",
+    "t.test(y ~ group, data = dat)   # Welch's t-test (var.equal = FALSE is the default)"
+   ]
+  }
+ },
+ "anova power-at-size mode=effect": {
+  "result": {"n":50,"total":150,"power":0.779580337},
+  "allocations": [["Per group",50],["Groups",3]],
+  "parameters": {"groups":3,"effect":0.25,"alpha":0.05,"n":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [["Input mode","Cohen’s f"],["Number of groups","3"],["Effect size · Cohen’s f","0.25"],["Size per group","50"],["Alpha · α","0.05"]],
+  "tables": [],
+  "protocol": [
+   "[Primary endpoint] will be compared across 3 groups with a one-way analysis of variance (overall F-test) at a significance level of 0.05.",
+   "Assuming Cohen’s f = 0.25 [source of the assumption], 50 participants per group (150 in total) provide 78.0% power.",
+   "Power refers to the overall F-test, not to individual pairwise comparisons.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 168 participants will be enrolled (56 × 3 groups).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Balanced one-way ANOVA",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 150, power = 0.779580337",
+    "library(pwr)",
+    "k <- 3; f <- 0.25; alpha <- 0.05",
+    "power_at <- function(n) pwr.anova.test(k = k, n = n, f = f, sig.level = alpha)$power",
+    "sf_n <- 150   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Balanced one-way ANOVA · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with 3 levels.",
+    "anova(lm(y ~ factor(group), data = dat))   # overall F-test"
+   ]
+  }
+ },
+ "anova power-at-size mode=means": {
+  "result": {"n":50,"total":150,"power":0.779580337},
+  "allocations": [["Per group",50],["Groups",3]],
+  "parameters": {"groups":3,"effect":0.25,"alpha":0.05,"n":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Group means + SD"],
+   ["Number of groups","3"],
+   ["Common within-group SD","16.32993162"],
+   ["Group 1 mean","95"],
+   ["Group 2 mean","100"],
+   ["Group 3 mean","105"],
+   ["Effect f",0.25],
+   ["Size per group","50"],
+   ["Alpha · α","0.05"]
+  ],
+  "tables": [],
+  "protocol": [
+   "[Primary endpoint] will be compared across 3 groups with a one-way analysis of variance (overall F-test) at a significance level of 0.05.",
+   "Assuming group means of 95, 100 and 105 [units] and a common within-group standard deviation of 16.33 [source of the assumption] (Cohen’s f = 0.25), 50 participants per group (150 in total) provide 78.0% power.",
+   "Power refers to the overall F-test, not to individual pairwise comparisons.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 168 participants will be enrolled (56 × 3 groups).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Balanced one-way ANOVA",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 150, power = 0.779580337",
+    "library(pwr)",
+    "k <- 3; f <- 0.25; alpha <- 0.05",
+    "power_at <- function(n) pwr.anova.test(k = k, n = n, f = f, sig.level = alpha)$power",
+    "sf_n <- 150   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Balanced one-way ANOVA · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with 3 levels.",
+    "anova(lm(y ~ factor(group), data = dat))   # overall F-test"
+   ]
+  }
+ },
+ "paired power-at-size mode=effect": {
+  "result": {"n":50,"n2":0,"total":50,"df":49,"power":0.9338975813},
+  "allocations": [["Complete pairs",50],["Measurements",100]],
+  "parameters": {"effect":0.5,"alpha":0.05,"alternative":"two-sided","n":50},
+  "labels": {
+   "unit": "pairs",
+   "totalLabel": "COMPLETE PAIRS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable pairs."
+  },
+  "receipt": [["Input mode","Effect size dᶻ"],["Effect size · dᶻ","0.5"],["Number of pairs","50"],["Alpha · α","0.05"],["Alternative","two-sided"]],
+  "tables": [],
+  "protocol": [
+   "The within-pair difference in [primary endpoint] will be tested against zero with a paired t-test at a two-sided significance level of 0.05.",
+   "Assuming a standardised paired effect of dz = 0.5 [source of the assumption], 50 complete pairs provide 93.4% power.",
+   "The calculation uses the noncentral t distribution and assumes normally distributed paired differences.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 56 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Paired t-test",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 50, power = 0.9338975813",
+    "library(pwr)",
+    "d <- 0.5; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) pwr.t.test(n = n, d = d, sig.level = alpha, type = \"paired\", alternative = alt)$power",
+    "sf_n <- 50   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Paired t-test · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per pair; before and after measured on the same unit.",
+    "t.test(dat$after, dat$before, paired = TRUE)"
+   ]
+  }
+ },
+ "paired power-at-size mode=differences": {
+  "result": {"n":50,"n2":0,"total":50,"df":49,"power":0.9338975813},
+  "allocations": [["Complete pairs",50],["Measurements",100]],
+  "parameters": {"effect":0.5,"alpha":0.05,"alternative":"two-sided","n":50},
+  "labels": {
+   "unit": "pairs",
+   "totalLabel": "COMPLETE PAIRS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable pairs."
+  },
+  "receipt": [
+   ["Input mode","Difference + SD"],
+   ["Mean paired difference","5"],
+   ["SD of paired differences","10"],
+   ["Effect dᶻ",0.5],
+   ["Number of pairs","50"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"]
+  ],
+  "tables": [],
+  "protocol": [
+   "The within-pair difference in [primary endpoint] will be tested against zero with a paired t-test at a two-sided significance level of 0.05.",
+   "Assuming a mean paired difference of 5 [units] and a standard deviation of the paired differences of 10 [source of the assumption] (dz = 0.5), 50 complete pairs provide 93.4% power.",
+   "The calculation uses the noncentral t distribution and assumes normally distributed paired differences.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 56 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Paired t-test",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 50, power = 0.9338975813",
+    "library(pwr)",
+    "d <- 0.5; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) pwr.t.test(n = n, d = d, sig.level = alpha, type = \"paired\", alternative = alt)$power",
+    "sf_n <- 50   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Paired t-test · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per pair; before and after measured on the same unit.",
+    "t.test(dat$after, dat$before, paired = TRUE)"
+   ]
+  }
+ },
+ "one-sample power-at-size mode=effect": {
+  "result": {"n":50,"n2":0,"total":50,"df":49,"power":0.9338975813},
+  "allocations": [["Observations",50]],
+  "parameters": {"effect":0.5,"alpha":0.05,"alternative":"two-sided","n":50},
+  "labels": {
+   "unit": "observations",
+   "totalLabel": "OBSERVATIONS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable observations."
+  },
+  "receipt": [
+   ["Input mode","Effect size d"],
+   ["Effect size · d","0.5"],
+   ["Number of observations","50"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"]
+  ],
+  "tables": [],
+  "protocol": [
+   "The mean of [primary endpoint] will be compared with the fixed reference value [reference value] using a one-sample t-test at a two-sided significance level of 0.05.",
+   "Assuming a standardised difference from the reference value of d = 0.5 [source of the assumption], 50 evaluable observations provide 93.4% power.",
+   "The calculation uses the noncentral t distribution and assumes normally distributed outcomes.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 56 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# One-sample t-test",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 50, power = 0.9338975813",
+    "library(pwr)",
+    "d <- 0.5; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) pwr.t.test(n = n, d = d, sig.level = alpha, type = \"one.sample\", alternative = alt)$power",
+    "sf_n <- 50   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# One-sample t-test · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per observation; y = outcome.",
+    "t.test(dat$y, mu = reference_value)   # reference_value: the fixed reference, set it first"
+   ]
+  }
+ },
+ "one-sample power-at-size mode=means": {
+  "result": {"n":50,"n2":0,"total":50,"df":49,"power":0.9338975813},
+  "allocations": [["Observations",50]],
+  "parameters": {"effect":0.5,"alpha":0.05,"alternative":"two-sided","n":50},
+  "labels": {
+   "unit": "observations",
+   "totalLabel": "OBSERVATIONS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable observations."
+  },
+  "receipt": [
+   ["Input mode","Mean + reference + SD"],
+   ["Expected population mean","105"],
+   ["Fixed reference mean","100"],
+   ["Population SD","10"],
+   ["Effect d",0.5],
+   ["Number of observations","50"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"]
+  ],
+  "tables": [],
+  "protocol": [
+   "The mean of [primary endpoint] will be compared with the fixed reference value 100 using a one-sample t-test at a two-sided significance level of 0.05.",
+   "Assuming a true mean of 105 [units] and a standard deviation of 10 [source of the assumption] (d = 0.5), 50 evaluable observations provide 93.4% power.",
+   "The calculation uses the noncentral t distribution and assumes normally distributed outcomes.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 56 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# One-sample t-test",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 50, power = 0.9338975813",
+    "library(pwr)",
+    "d <- 0.5; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) pwr.t.test(n = n, d = d, sig.level = alpha, type = \"one.sample\", alternative = alt)$power",
+    "sf_n <- 50   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# One-sample t-test · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per observation; y = outcome.",
+    "t.test(dat$y, mu = 100)"
+   ]
+  }
+ },
+ "correlation power-at-size mode=effect": {
+  "result": {"n":100,"total":100,"df":98,"power":0.8647715463},
+  "allocations": [["Complete X/Y records",100]],
+  "parameters": {"effect":0.3,"alpha":0.05,"alternative":"two-sided","n":100},
+  "labels": {
+   "unit": "complete X/Y observations",
+   "totalLabel": "COMPLETE X/Y OBSERVATIONS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable complete X/Y observations."
+  },
+  "receipt": [
+   ["Input mode","Population ρ"],
+   ["Population correlation · ρ","0.3"],
+   ["Number of observations","100"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   [
+    "Calculation model",
+    "Fisher-z approximation with alternative bias correction and central-t critical correlation, aligned with pwr.r.test. Not an exact correlation-distribution calculation."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The Pearson correlation between [variable X] and [variable Y] will be tested against zero (two-sided, α = 0.05).",
+   "Assuming a true correlation of 0.3 [source of the assumption], 100 complete observations provide 86.5% power.",
+   "Power uses the Fisher z approximation.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Pearson correlation · approximate",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 100, power = 0.8647715463",
+    "library(pwr)",
+    "rho <- 0.3; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) pwr.r.test(n = n, r = rho, sig.level = alpha, alternative = alt)$power",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(100)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Pearson correlation · approximate · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per unit; x and y measured on each.",
+    "cor.test(dat$x, dat$y, method = \"pearson\")"
+   ]
+  }
+ },
+ "correlation power-at-size mode=covariance": {
+  "result": {"n":100,"total":100,"df":98,"power":0.8647715463},
+  "allocations": [["Complete X/Y records",100]],
+  "parameters": {"effect":0.3,"alpha":0.05,"alternative":"two-sided","n":100},
+  "labels": {
+   "unit": "complete X/Y observations",
+   "totalLabel": "COMPLETE X/Y OBSERVATIONS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable complete X/Y observations."
+  },
+  "receipt": [
+   ["Input mode","Covariance + SDs"],
+   ["Population covariance","3"],
+   ["Population SD of X","2"],
+   ["Population SD of Y","5"],
+   ["Effect ρ",0.3],
+   ["Number of observations","100"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   [
+    "Calculation model",
+    "Fisher-z approximation with alternative bias correction and central-t critical correlation, aligned with pwr.r.test. Not an exact correlation-distribution calculation."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The Pearson correlation between [variable X] and [variable Y] will be tested against zero (two-sided, α = 0.05).",
+   "Assuming a covariance of 3 with standard deviations of 2 and 5 [source of the assumption] (ρ = 0.3), 100 complete observations provide 86.5% power.",
+   "Power uses the Fisher z approximation.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Pearson correlation · approximate",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 100, power = 0.8647715463",
+    "library(pwr)",
+    "rho <- 0.3; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) pwr.r.test(n = n, r = rho, sig.level = alpha, alternative = alt)$power",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(100)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Pearson correlation · approximate · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per unit; x and y measured on each.",
+    "cor.test(dat$x, dat$y, method = \"pearson\")"
+   ]
+  }
+ },
+ "regression power-at-size mode=effect": {
+  "result": {"n":100,"total":100,"df1":3,"df2":96,"power":0.9049629454},
+  "allocations": [["Observations",100],["Predictor df",3]],
+  "parameters": {"predictors":3,"effect":0.15,"alpha":0.05,"n":100},
+  "labels": {
+   "unit": "observations",
+   "totalLabel": "OBSERVATIONS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable observations."
+  },
+  "receipt": [
+   ["Input mode","Cohen’s f²"],
+   ["Predictor degrees of freedom","3"],
+   ["Effect size · Cohen’s f²","0.15"],
+   ["Number of observations","100"],
+   ["Alpha · α","0.05"],
+   [
+    "Calculation model",
+    "Cohen fixed-model convention: numerator df = p, residual df = N − p − 1, noncentrality = N × f²; one fitted intercept."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The overall F-test of a linear regression of [primary endpoint] with 3 predictor degrees of freedom will be performed at a significance level of 0.05.",
+   "Assuming Cohen’s f² = 0.15 [source of the assumption], 100 observations provide 90.5% power.",
+   "Power refers to the test of all predictors jointly.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Multiple linear regression · overall F-test",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 100, power = 0.9049629454",
+    "library(pwr)",
+    "u <- 3; f2 <- 0.15; alpha <- 0.05",
+    "power_at <- function(N) pwr.f2.test(u = u, v = N - u - 1, f2 = f2, sig.level = alpha)$power",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(100)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Multiple linear regression · overall F-test · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per observation; y = outcome, every other column a predictor.",
+    "fit <- lm(y ~ ., data = dat)",
+    "summary(fit)   # the overall F-test is in the last line"
+   ]
+  }
+ },
+ "regression power-at-size mode=r-squared": {
+  "result": {"n":100,"total":100,"df1":3,"df2":96,"power":0.9049629454},
+  "allocations": [["Observations",100],["Predictor df",3]],
+  "parameters": {"predictors":3,"effect":0.15,"alpha":0.05,"n":100},
+  "labels": {
+   "unit": "observations",
+   "totalLabel": "OBSERVATIONS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable observations."
+  },
+  "receipt": [
+   ["Input mode","Model R²"],
+   ["Predictor degrees of freedom","3"],
+   ["Anticipated model R²","0.1304347826"],
+   ["Effect f²",0.15],
+   ["Number of observations","100"],
+   ["Alpha · α","0.05"],
+   [
+    "Calculation model",
+    "Cohen fixed-model convention: numerator df = p, residual df = N − p − 1, noncentrality = N × f²; one fitted intercept."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The overall F-test of a linear regression of [primary endpoint] with 3 predictor degrees of freedom will be performed at a significance level of 0.05.",
+   "Assuming a model R² of 0.1304 [source of the assumption] (Cohen’s f² = 0.15), 100 observations provide 90.5% power.",
+   "Power refers to the test of all predictors jointly.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Multiple linear regression · overall F-test",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 100, power = 0.9049629454",
+    "library(pwr)",
+    "u <- 3; f2 <- 0.15; alpha <- 0.05",
+    "power_at <- function(N) pwr.f2.test(u = u, v = N - u - 1, f2 = f2, sig.level = alpha)$power",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(100)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Multiple linear regression · overall F-test · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per observation; y = outcome, every other column a predictor.",
+    "fit <- lm(y ~ ., data = dat)",
+    "summary(fit)   # the overall F-test is in the last line"
+   ]
+  }
+ },
+ "mann-whitney power-at-size mode=effect": {
+  "result": {"n":50,"n2":50,"total":100,"power":0.9337270627},
+  "allocations": [["Group 1",50],["Group 2",50]],
+  "parameters": {"effect":0.2,"alpha":0.05,"alternative":"two-sided","n":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Centered probability"],
+   ["Centered probability · θ − 0.5","0.2"],
+   ["Size per group","50"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   [
+    "Calculation model",
+    "Noether large-sample null-variance approximation: normal shift = |θ−½|√(6n), where n is the size of each of two groups. Both rejection tails count for two-sided planning."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "[Primary endpoint] will be compared between [test group] and [reference group] with the Wilcoxon–Mann–Whitney test (two-sided, α = 0.05).",
+   "Assuming a probability of 0.7 that a randomly chosen participant in [test group] has a higher value than one in [reference group] [source of the assumption], 50 participants per group (100 in total) provide 93.4% power.",
+   "Power uses Noether’s large-sample approximation and assumes continuous data without ties.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "formula",
+   "status": ["No package implements this model. The code restates the formula and adds a simulation."],
+   "verify": [
+    "# Mann–Whitney · Noether approximation",
+    "# DISCLAIMER",
+    "# App result: N = 100, power = 0.9337270627",
+    "# Base R restatement of Noether's large-sample formula, then a simulation with wilcox.test().",
+    "theta <- 0.7; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) {",
+    "  shift <- (theta - 0.5) * sqrt(6 * n)",
+    "  if (alt == \"two.sided\") pnorm(shift - qnorm(1 - alpha / 2)) + pnorm(-shift - qnorm(1 - alpha / 2))",
+    "  else if (alt == \"greater\") pnorm(shift - qnorm(1 - alpha)) else pnorm(-shift - qnorm(1 - alpha))",
+    "}",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50)",
+    "# Simulation at the app's size: two normal groups with P(X1 > X2) = theta.",
+    "set.seed(1989)",
+    "n <- 50; shift <- sqrt(2) * qnorm(theta)",
+    "sim <- replicate(2000, wilcox.test(rnorm(n, shift), rnorm(n), alternative = alt, exact = FALSE)$p.value < alpha)",
+    "sf_sim <- mean(sim)",
+    "cat(\"Simulated power:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Mann–Whitney · Noether approximation · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome (ordinal or continuous), group = factor with two levels.",
+    "wilcox.test(y ~ group, data = dat)"
+   ]
+  }
+ },
+ "mann-whitney power-at-size mode=probability": {
+  "result": {"n":50,"n2":50,"total":100,"power":0.9337270627},
+  "allocations": [["Group 1",50],["Group 2",50]],
+  "parameters": {"effect":0.2,"alpha":0.05,"alternative":"two-sided","n":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","P(X₁ > X₂)"],
+   ["Alternative probability · θ","0.7"],
+   ["Effect θ−½",0.2],
+   ["Size per group","50"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   [
+    "Calculation model",
+    "Noether large-sample null-variance approximation: normal shift = |θ−½|√(6n), where n is the size of each of two groups. Both rejection tails count for two-sided planning."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "[Primary endpoint] will be compared between [test group] and [reference group] with the Wilcoxon–Mann–Whitney test (two-sided, α = 0.05).",
+   "Assuming a probability of 0.7 that a randomly chosen participant in [test group] has a higher value than one in [reference group] [source of the assumption], 50 participants per group (100 in total) provide 93.4% power.",
+   "Power uses Noether’s large-sample approximation and assumes continuous data without ties.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "formula",
+   "status": ["No package implements this model. The code restates the formula and adds a simulation."],
+   "verify": [
+    "# Mann–Whitney · Noether approximation",
+    "# DISCLAIMER",
+    "# App result: N = 100, power = 0.9337270627",
+    "# Base R restatement of Noether's large-sample formula, then a simulation with wilcox.test().",
+    "theta <- 0.7; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) {",
+    "  shift <- (theta - 0.5) * sqrt(6 * n)",
+    "  if (alt == \"two.sided\") pnorm(shift - qnorm(1 - alpha / 2)) + pnorm(-shift - qnorm(1 - alpha / 2))",
+    "  else if (alt == \"greater\") pnorm(shift - qnorm(1 - alpha)) else pnorm(-shift - qnorm(1 - alpha))",
+    "}",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50)",
+    "# Simulation at the app's size: two normal groups with P(X1 > X2) = theta.",
+    "set.seed(1989)",
+    "n <- 50; shift <- sqrt(2) * qnorm(theta)",
+    "sim <- replicate(2000, wilcox.test(rnorm(n, shift), rnorm(n), alternative = alt, exact = FALSE)$p.value < alpha)",
+    "sf_sim <- mean(sim)",
+    "cat(\"Simulated power:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Mann–Whitney · Noether approximation · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome (ordinal or continuous), group = factor with two levels.",
+    "wilcox.test(y ~ group, data = dat)"
+   ]
+  }
+ },
+ "signed-rank power-at-size mode=effect": {
+  "result": {"n":50,"n2":0,"total":50,"power":0.6877704201},
+  "allocations": [["Complete pairs",50],["Measurements",100]],
+  "parameters": {"effect":0.2,"alpha":0.05,"alternative":"two-sided","n":50},
+  "labels": {
+   "unit": "complete pairs",
+   "totalLabel": "COMPLETE PAIRS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable complete pairs."
+  },
+  "receipt": [
+   ["Input mode","Centered Walsh probability"],
+   ["Walsh probability · θ − 0.5","0.2"],
+   ["Number of pairs","50"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   [
+    "Calculation model",
+    "Noether-style large-sample null-variance approximation: normal shift = |θ−½|√(3n), θ=P(D₁+D₂>0). Normal entry additionally assumes Gaussian paired differences. Not exact signed-rank power."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The within-pair differences in [primary endpoint] will be tested with the Wilcoxon signed-rank test (two-sided, α = 0.05).",
+   "Assuming a probability of 0.7 that the sum of two independent paired differences is positive [source of the assumption], 50 complete pairs provide 68.8% power.",
+   "Power uses Noether’s large-sample approximation and assumes continuous data without ties.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 56 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "formula",
+   "status": ["No package implements this model. The code restates the formula and adds a simulation."],
+   "verify": [
+    "# Wilcoxon signed-rank · Noether approximation",
+    "# DISCLAIMER",
+    "# App result: N = 50, power = 0.6877704201",
+    "# Base R restatement of Noether's large-sample formula, then a simulation with wilcox.test().",
+    "theta <- 0.7; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) {",
+    "  shift <- (theta - 0.5) * sqrt(3 * n)",
+    "  if (alt == \"two.sided\") pnorm(shift - qnorm(1 - alpha / 2)) + pnorm(-shift - qnorm(1 - alpha / 2))",
+    "  else if (alt == \"greater\") pnorm(shift - qnorm(1 - alpha)) else pnorm(-shift - qnorm(1 - alpha))",
+    "}",
+    "sf_n <- 50   # the size you entered",
+    "sf_power <- power_at(50)",
+    "# Simulation at the app's size: normal paired differences with P(D1 + D2 > 0) = theta.",
+    "set.seed(1989)",
+    "n <- 50; shift <- qnorm(theta) / sqrt(2)",
+    "sim <- replicate(2000, wilcox.test(rnorm(n, shift), alternative = alt, exact = FALSE)$p.value < alpha)",
+    "sf_sim <- mean(sim)",
+    "cat(\"Simulated power:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Wilcoxon signed-rank · Noether approximation · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per pair; before and after measured on the same unit.",
+    "wilcox.test(dat$after, dat$before, paired = TRUE)"
+   ]
+  }
+ },
+ "signed-rank power-at-size mode=normal-shift": {
+  "result": {"n":50,"n2":0,"total":50,"power":0.6877704201},
+  "allocations": [["Complete pairs",50],["Measurements",100]],
+  "parameters": {"effect":0.2,"alpha":0.05,"alternative":"two-sided","n":50},
+  "labels": {
+   "unit": "complete pairs",
+   "totalLabel": "COMPLETE PAIRS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable complete pairs."
+  },
+  "receipt": [
+   ["Input mode","Normal difference model"],
+   ["Mean paired difference","0.3708071586"],
+   ["SD of paired differences","1"],
+   ["Effect θ−½",0.2],
+   ["Number of pairs","50"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   [
+    "Calculation model",
+    "Noether-style large-sample null-variance approximation: normal shift = |θ−½|√(3n), θ=P(D₁+D₂>0). Normal entry additionally assumes Gaussian paired differences. Not exact signed-rank power."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The within-pair differences in [primary endpoint] will be tested with the Wilcoxon signed-rank test (two-sided, α = 0.05).",
+   "Assuming normally distributed paired differences with mean 0.3708 and standard deviation 1 [units] [source of the assumption], so that the probability that the sum of two independent paired differences is positive is 0.7, 50 complete pairs provide 68.8% power.",
+   "Power uses Noether’s large-sample approximation and assumes continuous data without ties.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 56 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "formula",
+   "status": ["No package implements this model. The code restates the formula and adds a simulation."],
+   "verify": [
+    "# Wilcoxon signed-rank · Noether approximation",
+    "# DISCLAIMER",
+    "# App result: N = 50, power = 0.6877704201",
+    "# Base R restatement of Noether's large-sample formula, then a simulation with wilcox.test().",
+    "theta <- 0.7; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) {",
+    "  shift <- (theta - 0.5) * sqrt(3 * n)",
+    "  if (alt == \"two.sided\") pnorm(shift - qnorm(1 - alpha / 2)) + pnorm(-shift - qnorm(1 - alpha / 2))",
+    "  else if (alt == \"greater\") pnorm(shift - qnorm(1 - alpha)) else pnorm(-shift - qnorm(1 - alpha))",
+    "}",
+    "sf_n <- 50   # the size you entered",
+    "sf_power <- power_at(50)",
+    "# Simulation at the app's size: normal paired differences with P(D1 + D2 > 0) = theta.",
+    "set.seed(1989)",
+    "n <- 50; shift <- qnorm(theta) / sqrt(2)",
+    "sim <- replicate(2000, wilcox.test(rnorm(n, shift), alternative = alt, exact = FALSE)$p.value < alpha)",
+    "sf_sim <- mean(sim)",
+    "cat(\"Simulated power:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Wilcoxon signed-rank · Noether approximation · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per pair; before and after measured on the same unit.",
+    "wilcox.test(dat$after, dat$before, paired = TRUE)"
+   ]
+  }
+ },
+ "proportions power-at-size mode=effect": {
+  "result": {"n":300,"n2":300,"total":600,"power":0.6936315167},
+  "allocations": [["Group 1",300],["Group 2",300]],
+  "parameters": {"effect":0.2013579208,"alpha":0.05,"alternative":"two-sided","n":300},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Cohen’s h"],
+   ["Effect size · Cohen’s h","0.2013579208"],
+   ["Size per group","300"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   [
+    "Calculation model",
+    "Cohen h normal approximation: normal shift = |h|√(n/2), equal n per group; two-sided includes both rejection tails."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The proportion of participants with [primary endpoint] will be compared between [test group] and [reference group] (two-sided, α = 0.05).",
+   "Assuming Cohen’s h = 0.2014 [source of the assumption], 300 participants per group (600 in total) provide 69.4% power.",
+   "Power uses the normal approximation after the arcsine transformation, without continuity correction.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 668 participants will be enrolled (334 + 334).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Two proportions · arcsine approximation",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 600, power = 0.6936315167",
+    "library(pwr)",
+    "h <- 0.2013579208; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) pwr.2p.test(h = h, n = n, sig.level = alpha, alternative = alt)$power",
+    "sf_n <- 600   # the size you entered",
+    "sf_power <- power_at(300)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Two proportions · arcsine approximation · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# x1, x2 = participants with the event; n1, n2 = participants per group.",
+    "prop.test(c(x1, x2), c(n1, n2), correct = FALSE)"
+   ]
+  }
+ },
+ "proportions power-at-size mode=proportions": {
+  "result": {"n":300,"n2":300,"total":600,"power":0.6936315167},
+  "allocations": [["Group 1",300],["Group 2",300]],
+  "parameters": {"effect":0.2013579208,"alpha":0.05,"alternative":"two-sided","n":300},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Two proportions"],
+   ["Group 1 proportion","0.6"],
+   ["Group 2 proportion","0.5"],
+   ["Effect h",0.2013579208],
+   ["Size per group","300"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   [
+    "Calculation model",
+    "Cohen h normal approximation: normal shift = |h|√(n/2), equal n per group; two-sided includes both rejection tails."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The proportion of participants with [primary endpoint] will be compared between [test group] and [reference group] (two-sided, α = 0.05).",
+   "Assuming proportions of 60% and 50% [source of the assumption] (Cohen’s h = 0.2014), 300 participants per group (600 in total) provide 69.4% power.",
+   "Power uses the normal approximation after the arcsine transformation, without continuity correction.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 668 participants will be enrolled (334 + 334).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Two proportions · arcsine approximation",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 600, power = 0.6936315167",
+    "library(pwr)",
+    "h <- 0.2013579208; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) pwr.2p.test(h = h, n = n, sig.level = alpha, alternative = alt)$power",
+    "sf_n <- 600   # the size you entered",
+    "sf_power <- power_at(300)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Two proportions · arcsine approximation · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# x1, x2 = participants with the event; n1, n2 = participants per group.",
+    "prop.test(c(x1, x2), c(n1, n2), correct = FALSE)"
+   ]
+  }
+ },
+ "chi-square power-at-size mode=effect": {
+  "result": {"n":200,"n2":0,"total":200,"power":0.8074304194},
+  "allocations": [["Observations",200],["Degrees of freedom",1]],
+  "parameters": {"df":1,"effect":0.2,"alpha":0.05,"n":200},
+  "labels": {
+   "unit": "observations",
+   "totalLabel": "TOTAL OBSERVATIONS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable observations."
+  },
+  "receipt": [
+   ["Input mode","Cohen’s w + df"],
+   ["Chi-square degrees of freedom","1"],
+   ["Effect size · Cohen’s w","0.2"],
+   ["Total observations","200"],
+   ["Alpha · α","0.05"],
+   [
+    "Calculation model",
+    "Upper-tail noncentral χ² power with specified df and noncentrality N × w²; central χ² cutoff. No Yates correction or exact-table test."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The association between [primary endpoint] and [grouping variable] will be tested with a chi-square test with 1 degree of freedom at a significance level of 0.05.",
+   "Assuming an effect size of Cohen’s w = 0.2 [source of the assumption], 200 observations provide 80.7% power.",
+   "All expected cell counts should be checked to be adequate.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 223 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Chi-square · noncentral χ² approximation",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 200, power = 0.8074304194",
+    "library(pwr)",
+    "w <- 0.2; df <- 1; alpha <- 0.05",
+    "power_at <- function(N) pwr.chisq.test(w = w, N = N, df = df, sig.level = alpha)$power",
+    "sf_n <- 200   # the size you entered",
+    "sf_power <- power_at(200)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Chi-square · noncentral χ² approximation · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per observation; row and col are the two classifying factors.",
+    "chisq.test(table(dat$row, dat$col), correct = FALSE)"
+   ]
+  }
+ },
+ "chi-square power-at-size mode=table": {
+  "result": {"n":200,"n2":0,"total":200,"power":0.8074304194},
+  "allocations": [["Observations",200],["Degrees of freedom",1]],
+  "parameters": {"df":1,"effect":0.2,"alpha":0.05,"n":200},
+  "labels": {
+   "unit": "observations",
+   "totalLabel": "TOTAL OBSERVATIONS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable observations."
+  },
+  "receipt": [
+   ["Input mode","2 × 2 joint probabilities"],
+   ["Chi-square degrees of freedom","1"],
+   ["Joint probability · row 1, column 1","0.3"],
+   ["Joint probability · row 1, column 2","0.2"],
+   ["Joint probability · row 2, column 1","0.2"],
+   ["Joint probability · row 2, column 2","0.3"],
+   ["Effect w",0.2],
+   ["Total observations","200"],
+   ["Alpha · α","0.05"],
+   [
+    "Calculation model",
+    "Upper-tail noncentral χ² power with specified df and noncentrality N × w²; central χ² cutoff. No Yates correction or exact-table test."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The association between [primary endpoint] and [grouping variable] will be tested with a chi-square test with 1 degree of freedom at a significance level of 0.05.",
+   "Assuming joint cell probabilities of 0.3, 0.2, 0.2 and 0.3 [source of the assumption] (Cohen’s w = 0.2), 200 observations provide 80.7% power.",
+   "All expected cell counts should be checked to be adequate.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 223 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Chi-square · noncentral χ² approximation",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 200, power = 0.8074304194",
+    "library(pwr)",
+    "w <- 0.2; df <- 1; alpha <- 0.05",
+    "power_at <- function(N) pwr.chisq.test(w = w, N = N, df = df, sig.level = alpha)$power",
+    "sf_n <- 200   # the size you entered",
+    "sf_power <- power_at(200)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Chi-square · noncentral χ² approximation · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per observation; row and col are the two classifying factors.",
+    "chisq.test(table(dat$row, dat$col), correct = FALSE)"
+   ]
+  }
+ },
+ "log-rank power-at-size mode=effect": {
+  "result": {"n":200,"n2":0,"total":200,"power":0.7129827266},
+  "allocations": [["Observed events",200]],
+  "parameters": {"allocation":0.5,"effect":0.3566749439,"alpha":0.05,"n":200},
+  "labels": {
+   "unit": "observed events",
+   "totalLabel": "OBSERVED EVENTS",
+   "scoreLabel": "REQUIRED EVENT COUNT",
+   "extraTitle": "ENROLMENT · OPTIONAL SECOND STEP",
+   "countNote": "Complete, analyzable observed events."
+  },
+  "receipt": [
+   ["Input mode","Absolute log hazard ratio"],
+   ["Group 1 allocation proportion","0.5"],
+   ["Absolute log hazard ratio","0.3566749439"],
+   ["Number of events","200"],
+   ["Alpha · α","0.05"],
+   [
+    "Calculation model",
+    "Normal log-rank shift = |ln(HR)|√[Dq(1−q)] for D events and allocation q. Both rejection tails count. No enrollment conversion is implied."
+   ]
+  ],
+  "tables": [
+   {
+    "title": "Enrolment from events",
+    "rows": [
+     ["Hazard ratio used · Group 1 / Group 2",0.7],
+     ["P(event observed) · Group 1","0.3519"],
+     ["P(event observed) · Group 2","0.4499"],
+     ["Weighted event probability","0.4009"],
+     ["Participants to enrol","499"],
+     ["Group 1 / Group 2 (approx.)","250 / 249"]
+    ],
+    "note": "Exponential event and loss times, uniform accrual, then additional follow-up for everyone. Effect-size mode assumes Group 1 has the lower hazard. A planning approximation; the event count above is unchanged."
+   }
+  ],
+  "protocol": [
+   "[Primary endpoint] (time to event) will be compared between [test group] and [reference group] with a two-sided log-rank test at α = 0.05.",
+   "Assuming a hazard ratio of 0.7 (or its reciprocal) [source of the assumption] under proportional hazards and 50% of participants allocated to [test group], 200 events give 71.3% power (Schoenfeld approximation).",
+   "With a median time to event of 12 [time units] in [reference group], uniform accrual over 12 [time units], 12 [time units] of additional follow-up and 5% loss to follow-up per [time unit], approximately 499 participants need to be enrolled to observe these events (exponential model).",
+   "The event count is the primary planning quantity; enrolment should be monitored against the observed number of events.",
+   "The number of events was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, gsDesign 3.11.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Log-rank · Schoenfeld event approximation",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "# App result: N = 200, power = 0.7129827266",
+    "library(gsDesign)",
+    "hr <- 0.7; q <- 0.5; alpha <- 0.05",
+    "power_at <- function(D) nEvents(hr = hr, alpha = alpha, n = D, ratio = q / (1 - q), sided = 2, tbl = TRUE)$Power",
+    "sf_n <- 200   # the size you entered",
+    "sf_power <- power_at(200)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")",
+    "",
+    "# Enrolment step: a base R restatement of the app's exponential model, not a package check.",
+    "lambda <- c(0.05776226505 * hr, 0.05776226505)   # hazards: Group 1, Group 2",
+    "eta <- -log(1 - 0.05); A <- 12; F <- 12",
+    "p_event <- sapply(lambda, function(l) { h <- l + eta; l / h * (if (A == 0) 1 - exp(-h * F) else 1 - (exp(-h * F) - exp(-h * (A + F))) / (h * A)) })",
+    "sf_enrol <- ceiling(200 / sum(c(q, 1 - q) * p_event) - 1e-9)",
+    "cat(\"Participants to enrol:\", sf_enrol, \"\\n\")"
+   ],
+   "analysis": [
+    "# Log-rank · Schoenfeld event approximation · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; time = follow-up time, status = 1 for an event, 0 if censored;",
+    "# group = factor with two levels.",
+    "library(survival)",
+    "survdiff(Surv(time, status) ~ group, data = dat)            # log-rank test",
+    "summary(coxph(Surv(time, status) ~ group, data = dat))     # hazard ratio with 95% CI"
+   ]
+  }
+ },
+ "log-rank power-at-size mode=hazard-ratio": {
+  "result": {"n":200,"n2":0,"total":200,"power":0.7129827266},
+  "allocations": [["Observed events",200]],
+  "parameters": {"allocation":0.5,"effect":0.3566749439,"alpha":0.05,"n":200},
+  "labels": {
+   "unit": "observed events",
+   "totalLabel": "OBSERVED EVENTS",
+   "scoreLabel": "REQUIRED EVENT COUNT",
+   "extraTitle": "ENROLMENT · OPTIONAL SECOND STEP",
+   "countNote": "Complete, analyzable observed events."
+  },
+  "receipt": [
+   ["Input mode","Hazard ratio"],
+   ["Group 1 allocation proportion","0.5"],
+   ["Hazard ratio · Group 1 / Group 2","0.7"],
+   ["Effect |log HR|",0.3566749439],
+   ["Number of events","200"],
+   ["Alpha · α","0.05"],
+   [
+    "Calculation model",
+    "Normal log-rank shift = |ln(HR)|√[Dq(1−q)] for D events and allocation q. Both rejection tails count. No enrollment conversion is implied."
+   ]
+  ],
+  "tables": [
+   {
+    "title": "Enrolment from events",
+    "rows": [
+     ["Hazard ratio used · Group 1 / Group 2",0.7],
+     ["P(event observed) · Group 1","0.3519"],
+     ["P(event observed) · Group 2","0.4499"],
+     ["Weighted event probability","0.4009"],
+     ["Participants to enrol","499"],
+     ["Group 1 / Group 2 (approx.)","250 / 249"]
+    ],
+    "note": "Exponential event and loss times, uniform accrual, then additional follow-up for everyone. Effect-size mode assumes Group 1 has the lower hazard. A planning approximation; the event count above is unchanged."
+   }
+  ],
+  "protocol": [
+   "[Primary endpoint] (time to event) will be compared between [test group] and [reference group] with a two-sided log-rank test at α = 0.05.",
+   "Assuming a hazard ratio of 0.7 [source of the assumption] under proportional hazards and 50% of participants allocated to [test group], 200 events give 71.3% power (Schoenfeld approximation).",
+   "With a median time to event of 12 [time units] in [reference group], uniform accrual over 12 [time units], 12 [time units] of additional follow-up and 5% loss to follow-up per [time unit], approximately 499 participants need to be enrolled to observe these events (exponential model).",
+   "The event count is the primary planning quantity; enrolment should be monitored against the observed number of events.",
+   "The number of events was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, gsDesign 3.11.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Log-rank · Schoenfeld event approximation",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "# App result: N = 200, power = 0.7129827266",
+    "library(gsDesign)",
+    "hr <- 0.7; q <- 0.5; alpha <- 0.05",
+    "power_at <- function(D) nEvents(hr = hr, alpha = alpha, n = D, ratio = q / (1 - q), sided = 2, tbl = TRUE)$Power",
+    "sf_n <- 200   # the size you entered",
+    "sf_power <- power_at(200)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")",
+    "",
+    "# Enrolment step: a base R restatement of the app's exponential model, not a package check.",
+    "lambda <- c(0.05776226505 * hr, 0.05776226505)   # hazards: Group 1, Group 2",
+    "eta <- -log(1 - 0.05); A <- 12; F <- 12",
+    "p_event <- sapply(lambda, function(l) { h <- l + eta; l / h * (if (A == 0) 1 - exp(-h * F) else 1 - (exp(-h * F) - exp(-h * (A + F))) / (h * A)) })",
+    "sf_enrol <- ceiling(200 / sum(c(q, 1 - q) * p_event) - 1e-9)",
+    "cat(\"Participants to enrol:\", sf_enrol, \"\\n\")"
+   ],
+   "analysis": [
+    "# Log-rank · Schoenfeld event approximation · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; time = follow-up time, status = 1 for an event, 0 if censored;",
+    "# group = factor with two levels.",
+    "library(survival)",
+    "survdiff(Surv(time, status) ~ group, data = dat)            # log-rank test",
+    "summary(coxph(Surv(time, status) ~ group, data = dat))     # hazard ratio with 95% CI"
+   ]
+  }
+ },
+ "bonferroni power-at-size mode=effect": {
+  "result": {"n":50,"n2":50,"total":100,"df":98,"power":0.452991541,"comparisonAlpha":0.01},
+  "allocations": [["Group 1",50],["Group 2",50]],
+  "parameters": {"comparisons":5,"effect":0.5,"alpha":0.05,"alternative":"two-sided","n":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Effect size d"],
+   ["Number of tests in the family","5"],
+   ["Effect size · d","0.5"],
+   ["Size per group","50"],
+   ["Familywise alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   [
+    "Calculation model",
+    "Pooled noncentral t power, df=2n−2, noncentrality=|d|√(n/2), per-comparison alpha=family alpha/m. Results concern one specified comparison."
+   ],
+   ["Familywise alpha",0.05],
+   ["Bonferroni per-comparison alpha",0.01],
+   ["Power objective","Marginal power for one specified comparison"]
+  ],
+  "tables": [],
+  "protocol": [
+   "[Primary endpoint] will be compared between [test group] and [reference group] in 5 prespecified comparisons, each tested at α/5 = 0.01 (Bonferroni; familywise α = 0.05, two-sided).",
+   "For the comparison powered here, assuming a standardised mean difference (Cohen’s d) of 0.5 [source of the assumption], 50 participants per group (100 in total) provide 45.3% marginal power.",
+   "Power is for this single comparison, not for all comparisons jointly.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Bonferroni · pooled two-sample family planning",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 100, power = 0.452991541",
+    "library(pwr)",
+    "d <- 0.5; m <- 5; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) pwr.t.test(n = n, d = d, sig.level = alpha / m, type = \"two.sample\", alternative = alt)$power",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Bonferroni · pooled two-sample family planning · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# p_values: the 5 raw p-values of the prespecified comparisons, in a fixed order.",
+    "p.adjust(p_values, method = \"bonferroni\")   # reject where the adjusted p-value is at most 0.05"
+   ]
+  }
+ },
+ "bonferroni power-at-size mode=means": {
+  "result": {"n":50,"n2":50,"total":100,"df":98,"power":0.452991541,"comparisonAlpha":0.01},
+  "allocations": [["Group 1",50],["Group 2",50]],
+  "parameters": {"comparisons":5,"effect":0.5,"alpha":0.05,"alternative":"two-sided","n":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Means + common SD"],
+   ["Number of tests in the family","5"],
+   ["Group 1 mean","105"],
+   ["Group 2 mean","100"],
+   ["Common SD","10"],
+   ["Effect d",0.5],
+   ["Size per group","50"],
+   ["Familywise alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   [
+    "Calculation model",
+    "Pooled noncentral t power, df=2n−2, noncentrality=|d|√(n/2), per-comparison alpha=family alpha/m. Results concern one specified comparison."
+   ],
+   ["Familywise alpha",0.05],
+   ["Bonferroni per-comparison alpha",0.01],
+   ["Power objective","Marginal power for one specified comparison"]
+  ],
+  "tables": [],
+  "protocol": [
+   "[Primary endpoint] will be compared between [test group] and [reference group] in 5 prespecified comparisons, each tested at α/5 = 0.01 (Bonferroni; familywise α = 0.05, two-sided).",
+   "For the comparison powered here, assuming means of 105 and 100 [units] and a common standard deviation of 10 [source of the assumption] (d = 0.5), 50 participants per group (100 in total) provide 45.3% marginal power.",
+   "Power is for this single comparison, not for all comparisons jointly.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, pwr 1.3.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Bonferroni · pooled two-sample family planning",
+    "# DISCLAIMER",
+    "# install.packages(\"pwr\")",
+    "# App result: N = 100, power = 0.452991541",
+    "library(pwr)",
+    "d <- 0.5; m <- 5; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n) pwr.t.test(n = n, d = d, sig.level = alpha / m, type = \"two.sample\", alternative = alt)$power",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Bonferroni · pooled two-sample family planning · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# p_values: the 5 raw p-values of the prespecified comparisons, in a fixed order.",
+    "p.adjust(p_values, method = \"bonferroni\")   # reject where the adjusted p-value is at most 0.05"
+   ]
+  }
+ },
+ "non-inferiority power-at-size mode=effect": {
+  "result": {"n":50,"n2":50,"total":100,"df":98,"power":0.6968888191},
+  "allocations": [["Test group",50],["Reference group",50]],
+  "parameters": {"margin":0.5,"direction":1,"effect":0,"alpha":0.025,"n":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Difference + margin in SD units"],
+   ["Beneficial outcome direction","higher"],
+   ["Expected difference · δ / σ","0"],
+   ["Allowed loss · Δ / σ","0.5"],
+   ["Canonical expected difference / SD",0],
+   ["Allowed loss / SD",0.5],
+   ["Benefit direction","Higher is better"],
+   ["Null boundary / SD",-0.5],
+   ["Alpha per one-sided test",0.025],
+   [
+    "Calculation model",
+    "Exact pooled normal-model noncentral-t power: df=2n−2, noncentrality=(Δ/σ + direction×δ/σ)√(n/2), one-sided alpha. Equal independent parallel groups."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The trial will test whether [test group] is non-inferior to [reference group] on [primary endpoint] (higher values are favourable) with a non-inferiority margin of 0.5 standard deviations.",
+   "The test is a one-sided two-sample t-test at α = 0.025 (equivalently, the 95% two-sided confidence interval for the difference must exclude the margin).",
+   "Assuming a true standardised difference (test minus reference) of 0 [source of the assumption], 50 participants per group (100 in total) provide 69.7% power.",
+   "The margin must be justified clinically and statistically [justification of the margin].",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, PowerTOST 1.5.7) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Non-inferiority · parallel pooled t-test",
+    "# DISCLAIMER",
+    "# install.packages(\"PowerTOST\")",
+    "# App result: N = 100, power = 0.6968888191",
+    "library(PowerTOST)",
+    "# On the SD scale (CV = 1): margin and expected difference in SD units, higher is better.",
+    "margin <- -0.5; theta0 <- 0; alpha <- 0.025",
+    "power_at <- function(n) power.noninf(alpha = alpha, logscale = FALSE, margin = margin, theta0 = theta0, CV = 1, n = 2 * n, design = \"parallel\")",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Non-inferiority · parallel pooled t-test · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with levels \"reference\", \"test\".",
+    "dat$group <- relevel(factor(dat$group), ref = \"test\")   # t.test compares the first level minus the second",
+    "t.test(y ~ group, data = dat, var.equal = TRUE, mu = -margin, alternative = \"greater\")",
+    "# margin = the allowed loss in original units (set it)."
+   ]
+  }
+ },
+ "non-inferiority power-at-size mode=means": {
+  "result": {"n":50,"n2":50,"total":100,"df":98,"power":0.6968888191},
+  "allocations": [["Test group",50],["Reference group",50]],
+  "parameters": {"margin":0.5,"direction":1,"effect":0,"alpha":0.025,"n":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Means + SD + raw margin"],
+   ["Beneficial outcome direction","higher"],
+   ["Expected Test mean","100"],
+   ["Expected Reference mean","100"],
+   ["Common population SD","1"],
+   ["Allowed loss · Δ","0.5"],
+   ["Canonical expected difference / SD",0],
+   ["Allowed loss / SD",0.5],
+   ["Benefit direction","Higher is better"],
+   ["Null boundary / SD",-0.5],
+   ["Alpha per one-sided test",0.025],
+   [
+    "Calculation model",
+    "Exact pooled normal-model noncentral-t power: df=2n−2, noncentrality=(Δ/σ + direction×δ/σ)√(n/2), one-sided alpha. Equal independent parallel groups."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The trial will test whether [test group] is non-inferior to [reference group] on [primary endpoint] (higher values are favourable) with a non-inferiority margin of 0.5 [units].",
+   "The test is a one-sided two-sample t-test at α = 0.025 (equivalently, the 95% two-sided confidence interval for the difference must exclude the margin).",
+   "Assuming means of 100 in [test group] and 100 in [reference group] [units] (difference 0) and a common standard deviation of 1 [source of the assumption], 50 participants per group (100 in total) provide 69.7% power.",
+   "The margin must be justified clinically and statistically [justification of the margin].",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, PowerTOST 1.5.7) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Non-inferiority · parallel pooled t-test",
+    "# DISCLAIMER",
+    "# install.packages(\"PowerTOST\")",
+    "# App result: N = 100, power = 0.6968888191",
+    "library(PowerTOST)",
+    "# On the SD scale (CV = 1): margin and expected difference in SD units, higher is better.",
+    "margin <- -0.5; theta0 <- 0; alpha <- 0.025",
+    "power_at <- function(n) power.noninf(alpha = alpha, logscale = FALSE, margin = margin, theta0 = theta0, CV = 1, n = 2 * n, design = \"parallel\")",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Non-inferiority · parallel pooled t-test · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with levels \"reference\", \"test\".",
+    "dat$group <- relevel(factor(dat$group), ref = \"test\")   # t.test compares the first level minus the second",
+    "t.test(y ~ group, data = dat, var.equal = TRUE, mu = -margin, alternative = \"greater\")",
+    "# margin = the allowed loss in original units (0.5)."
+   ]
+  }
+ },
+ "tost power-at-size mode=effect": {
+  "result": {"n":50,"n2":50,"total":100,"df":98,"power":0.5978723283,"confidence":0.9},
+  "allocations": [["Test group",50],["Reference group",50]],
+  "parameters": {"lower":-0.5,"upper":0.5,"effect":0,"alpha":0.05,"n":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Difference + bounds in SD units"],
+   ["Expected difference · δ / σ","0"],
+   ["Lower equivalence bound · L / σ","-0.5"],
+   ["Upper equivalence bound · U / σ","0.5"],
+   ["Canonical expected difference / SD",0],
+   ["Lower bound / SD",-0.5],
+   ["Upper bound / SD",0.5],
+   ["Confidence interval level","90.00%"],
+   ["Alpha per one-sided test",0.05],
+   [
+    "Calculation model",
+    "Joint TOST power under the equal-variance normal model, computed by conditional-normal / chi-square integration with the shared pooled variance; df=2n−2. Not a sum or product of marginal test powers."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "Equivalence of [test group] and [reference group] on [primary endpoint] will be assessed with two one-sided t-tests (TOST), each at α = 0.05; equivalence is concluded if the 90% confidence interval for the mean difference lies entirely within (-0.5, 0.5) standard deviations.",
+   "Assuming a true standardised difference (test minus reference) of 0 [source of the assumption], 50 participants per group (100 in total) provide 59.8% power.",
+   "Power is the joint probability that both one-sided tests reject, under a normal model with a common standard deviation.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, PowerTOST 1.5.7) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# TOST equivalence · parallel pooled t-tests",
+    "# DISCLAIMER",
+    "# install.packages(\"PowerTOST\")",
+    "# App result: N = 100, power = 0.5978723283",
+    "library(PowerTOST)",
+    "# On the SD scale (CV = 1): expected difference and bounds in SD units.",
+    "theta0 <- 0; theta1 <- -0.5; theta2 <- 0.5; alpha <- 0.05",
+    "power_at <- function(n) power.TOST(alpha = alpha, logscale = FALSE, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = 1, n = 2 * n, design = \"parallel\")",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# TOST equivalence · parallel pooled t-tests · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with levels \"test\", \"reference\".",
+    "dat$group <- relevel(factor(dat$group), ref = \"test\")",
+    "ci <- t.test(y ~ group, data = dat, var.equal = TRUE, conf.level = 0.9)$conf.int",
+    "ci   # equivalence if the whole interval lies inside (lower, upper)",
+    "lower <- NA   # set the lower limit",
+    "upper <- NA   # set the upper limit",
+    "ci[1] > lower && ci[2] < upper"
+   ]
+  }
+ },
+ "tost power-at-size mode=means": {
+  "result": {"n":50,"n2":50,"total":100,"df":98,"power":0.5978723283,"confidence":0.9},
+  "allocations": [["Test group",50],["Reference group",50]],
+  "parameters": {"lower":-0.5,"upper":0.5,"effect":0,"alpha":0.05,"n":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Means + SD + raw bounds"],
+   ["Expected Test mean","100"],
+   ["Expected Reference mean","100"],
+   ["Common population SD","1"],
+   ["Lower equivalence bound · L","-0.5"],
+   ["Upper equivalence bound · U","0.5"],
+   ["Canonical expected difference / SD",0],
+   ["Lower bound / SD",-0.5],
+   ["Upper bound / SD",0.5],
+   ["Confidence interval level","90.00%"],
+   ["Alpha per one-sided test",0.05],
+   [
+    "Calculation model",
+    "Joint TOST power under the equal-variance normal model, computed by conditional-normal / chi-square integration with the shared pooled variance; df=2n−2. Not a sum or product of marginal test powers."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "Equivalence of [test group] and [reference group] on [primary endpoint] will be assessed with two one-sided t-tests (TOST), each at α = 0.05; equivalence is concluded if the 90% confidence interval for the mean difference lies entirely within (-0.5, 0.5) [units].",
+   "Assuming means of 100 in [test group] and 100 in [reference group] [units] (difference 0) and a common standard deviation of 1 [source of the assumption], 50 participants per group (100 in total) provide 59.8% power.",
+   "Power is the joint probability that both one-sided tests reject, under a normal model with a common standard deviation.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, PowerTOST 1.5.7) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# TOST equivalence · parallel pooled t-tests",
+    "# DISCLAIMER",
+    "# install.packages(\"PowerTOST\")",
+    "# App result: N = 100, power = 0.5978723283",
+    "library(PowerTOST)",
+    "# On the SD scale (CV = 1): expected difference and bounds in SD units.",
+    "theta0 <- 0; theta1 <- -0.5; theta2 <- 0.5; alpha <- 0.05",
+    "power_at <- function(n) power.TOST(alpha = alpha, logscale = FALSE, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = 1, n = 2 * n, design = \"parallel\")",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# TOST equivalence · parallel pooled t-tests · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with levels \"test\", \"reference\".",
+    "dat$group <- relevel(factor(dat$group), ref = \"test\")",
+    "ci <- t.test(y ~ group, data = dat, var.equal = TRUE, conf.level = 0.9)$conf.int",
+    "ci   # equivalence if the whole interval lies inside (lower, upper)",
+    "lower <- -0.5",
+    "upper <- 0.5",
+    "ci[1] > lower && ci[2] < upper"
+   ]
+  }
+ },
+ "tost-lognormal power-at-size mode=effect": {
+  "result": {"n":50,"n2":50,"total":100,"df":98,"power":0.8951338768,"confidence":0.9},
+  "allocations": [["Test group",50],["Reference group",50]],
+  "parameters": {"lower":-0.7601282977,"upper":0.7601282977,"sigma":0.2935603792,"effect":-0.1747282604,"alpha":0.05,"n":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Geometric mean ratio + total CV"],
+   ["Lower T/R equivalence ratio","0.8"],
+   ["Upper T/R equivalence ratio","1.25"],
+   ["Expected geometric mean ratio · T/R","0.95"],
+   ["Common total between-subject CV","0.3"],
+   ["Canonical expected difference / SD",-0.1747282604],
+   ["Lower bound / SD",-0.7601282977],
+   ["Upper bound / SD",0.7601282977],
+   ["Confidence interval level","90.00%"],
+   ["Alpha per one-sided test",0.05],
+   [
+    "Calculation model",
+    "Natural-log pooled TOST with joint conditional-normal / chi-square integration; σlog=√ln(1+CV²), δ=ln(GMR), L=ln(lower ratio), U=ln(upper ratio), df=2n−2. Equal independent parallel groups."
+   ],
+   ["Analysis design","Two independent parallel groups, equal allocation"],
+   ["Expected geometric mean ratio",0.95],
+   ["Common natural-log SD",0.2935603792],
+   ["Equivalent total CV",0.3]
+  ],
+  "tables": [],
+  "protocol": [
+   "Average bioequivalence of [test] and [reference] for [pharmacokinetic parameter] will be assessed in a parallel-group design on the log scale with two one-sided t-tests at α = 0.05; bioequivalence is concluded if the 90% confidence interval for the geometric mean ratio lies within 80–125%.",
+   "Assuming a true geometric mean ratio of 0.95 and a total (between-subject) coefficient of variation of 30% [source of the assumption], 50 participants per group (100 in total) provide 89.5% power.",
+   "The calculation covers one parameter; joint power for several parameters (e.g.",
+   "AUC and Cmax) is lower.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, PowerTOST 1.5.7) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Log-normal TOST · parallel bioequivalence",
+    "# DISCLAIMER",
+    "# install.packages(\"PowerTOST\")",
+    "# App result: N = 100, power = 0.8951338768",
+    "library(PowerTOST)",
+    "theta0 <- 0.95; theta1 <- 0.8; theta2 <- 1.25; CV <- 0.3   # total CV",
+    "alpha <- 0.05",
+    "power_at <- function(n) power.TOST(alpha = alpha, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = CV, n = 2 * n, design = \"parallel\")",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Log-normal TOST · parallel bioequivalence · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = PK parameter (e.g. AUC), group = factor with levels \"T\", \"R\".",
+    "dat$group <- relevel(factor(dat$group), ref = \"T\")",
+    "exp(t.test(log(y) ~ group, data = dat, var.equal = TRUE, conf.level = 0.9)$conf.int)   # inside 0.8–1.25?"
+   ]
+  }
+ },
+ "tost-lognormal power-at-size mode=log": {
+  "result": {"n":50,"n2":50,"total":100,"df":98,"power":0.8951338768,"confidence":0.9},
+  "allocations": [["Test group",50],["Reference group",50]],
+  "parameters": {"lower":-0.7601282977,"upper":0.7601282977,"sigma":0.2935603792,"effect":-0.1747282604,"alpha":0.05,"n":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Log difference + log SD"],
+   ["Lower T/R equivalence ratio","0.8"],
+   ["Upper T/R equivalence ratio","1.25"],
+   ["Expected natural-log mean difference","-0.05129329439"],
+   ["Common SD on natural-log scale","0.2935603792"],
+   ["Canonical expected difference / SD",-0.1747282604],
+   ["Lower bound / SD",-0.7601282977],
+   ["Upper bound / SD",0.7601282977],
+   ["Confidence interval level","90.00%"],
+   ["Alpha per one-sided test",0.05],
+   [
+    "Calculation model",
+    "Natural-log pooled TOST with joint conditional-normal / chi-square integration; σlog=√ln(1+CV²), δ=ln(GMR), L=ln(lower ratio), U=ln(upper ratio), df=2n−2. Equal independent parallel groups."
+   ],
+   ["Analysis design","Two independent parallel groups, equal allocation"],
+   ["Expected geometric mean ratio",0.95],
+   ["Common natural-log SD",0.2935603792],
+   ["Equivalent total CV",0.3]
+  ],
+  "tables": [],
+  "protocol": [
+   "Average bioequivalence of [test] and [reference] for [pharmacokinetic parameter] will be assessed in a parallel-group design on the log scale with two one-sided t-tests at α = 0.05; bioequivalence is concluded if the 90% confidence interval for the geometric mean ratio lies within 80–125%.",
+   "Assuming a true geometric mean ratio of 0.95 and a total (between-subject) coefficient of variation of 30% [source of the assumption], 50 participants per group (100 in total) provide 89.5% power.",
+   "The calculation covers one parameter; joint power for several parameters (e.g.",
+   "AUC and Cmax) is lower.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, PowerTOST 1.5.7) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Log-normal TOST · parallel bioequivalence",
+    "# DISCLAIMER",
+    "# install.packages(\"PowerTOST\")",
+    "# App result: N = 100, power = 0.8951338768",
+    "library(PowerTOST)",
+    "theta0 <- 0.95; theta1 <- 0.8; theta2 <- 1.25; CV <- 0.3   # total CV",
+    "alpha <- 0.05",
+    "power_at <- function(n) power.TOST(alpha = alpha, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = CV, n = 2 * n, design = \"parallel\")",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Log-normal TOST · parallel bioequivalence · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = PK parameter (e.g. AUC), group = factor with levels \"T\", \"R\".",
+    "dat$group <- relevel(factor(dat$group), ref = \"T\")",
+    "exp(t.test(log(y) ~ group, data = dat, var.equal = TRUE, conf.level = 0.9)$conf.int)   # inside 0.8–1.25?"
+   ]
+  }
+ },
+ "ancova power-at-size mode=effect": {
+  "result": {"n":50,"n2":50,"total":100,"df":97,"power":0.8154331979},
+  "allocations": [["Group 1",50],["Group 2",50]],
+  "parameters": {"covariates":1,"rSquared":0.25,"effect":0.5,"alpha":0.05,"ratio":1,"alternative":"two-sided","n":50,"n2":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Effect size d"],
+   ["Number of covariates","1"],
+   ["Covariate–outcome correlation · ρ","0.5"],
+   ["Effect size · d","0.5"],
+   ["Group 1 size","50"],
+   ["Group 2 size","50"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   [
+    "Calculation model",
+    "Noncentral t: df = N − 2 − q, noncentrality = |d| / √(1 − ρ²) / √(1/n₁ + 1/n₂). Ignores the extra variance from estimating the covariate slopes; R simulation puts the overstatement near half a percentage point of power at n ≈ 20–50 per group."
+   ],
+   ["Actual n₂ / n₁","1.0000"],
+   ["Covariate R²",0.25],
+   ["Variance factor 1 − R²",0.75],
+   ["Effective d after adjustment",0.5773502692]
+  ],
+  "tables": [],
+  "protocol": [
+   "[Primary endpoint] will be compared between [test group] and [reference group] by analysis of covariance adjusting for one baseline covariate, at a two-sided significance level of 0.05.",
+   "Assuming a standardised mean difference (Cohen’s d) of 0.5 [source of the assumption] and a correlation of 0.5 between the covariate and the outcome, 50 participants in [test group] and 50 in [reference group] (100 in total; allocation 1:1) provide 81.5% power.",
+   "The calculation reduces the residual standard deviation by √(1 − ρ²) and is an approximation that is slightly optimistic in small trials.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "formula",
+   "status": ["No package implements this model. The code restates the formula and adds a simulation."],
+   "verify": [
+    "# ANCOVA · two groups with baseline covariates · approximate",
+    "# DISCLAIMER",
+    "# App result: N = 100, power = 0.8154331979",
+    "# Base R restatement of the app's model, then a simulation with lm().",
+    "d <- 0.5; rho2 <- 0.25; q <- 1; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n1, n2) {",
+    "  df <- n1 + n2 - 2 - q; ncp <- d / sqrt(1 - rho2) / sqrt(1 / n1 + 1 / n2)",
+    "  if (alt == \"two.sided\") { crit <- qt(1 - alpha / 2, df); pt(crit, df, ncp, lower.tail = FALSE) + pt(-crit, df, ncp) }",
+    "  else if (alt == \"greater\") pt(qt(1 - alpha, df), df, ncp, lower.tail = FALSE) else pt(-qt(1 - alpha, df), df, ncp)",
+    "}",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50, 50)",
+    "# Simulation at the app's sizes: q standard normal covariates jointly explaining R² of the outcome.",
+    "set.seed(1989)",
+    "n1 <- 50; n2 <- 50",
+    "sim <- replicate(2000, {",
+    "  group <- rep(c(1, 0), c(n1, n2)); x <- matrix(rnorm((n1 + n2) * q), ncol = q)",
+    "  y <- d * group + sqrt(rho2 / q) * rowSums(x) + sqrt(1 - rho2) * rnorm(n1 + n2)",
+    "  t <- summary(lm(y ~ group + x))$coefficients[\"group\", \"t value\"]; df <- n1 + n2 - 2 - q",
+    "  if (alt == \"two.sided\") abs(t) > qt(1 - alpha / 2, df) else if (alt == \"greater\") t > qt(1 - alpha, df) else t < -qt(1 - alpha, df)",
+    "})",
+    "sf_sim <- mean(sim)",
+    "cat(\"Simulated power:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# ANCOVA · two groups with baseline covariates · approximate · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with two levels, baseline = covariate.",
+    "fit <- lm(y ~ group + baseline, data = dat)   # add further covariates to the formula",
+    "summary(fit)",
+    "confint(fit)"
+   ]
+  }
+ },
+ "ancova power-at-size mode=means": {
+  "result": {"n":50,"n2":50,"total":100,"df":97,"power":0.8154331979},
+  "allocations": [["Group 1",50],["Group 2",50]],
+  "parameters": {"covariates":1,"rSquared":0.25,"effect":0.5,"alpha":0.05,"ratio":1,"alternative":"two-sided","n":50,"n2":50},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Means + SD"],
+   ["Number of covariates","1"],
+   ["Covariate–outcome correlation · ρ","0.5"],
+   ["Group 1 mean","105"],
+   ["Group 2 mean","100"],
+   ["Outcome SD","10"],
+   ["Effect d",0.5],
+   ["Group 1 size","50"],
+   ["Group 2 size","50"],
+   ["Alpha · α","0.05"],
+   ["Alternative","two-sided"],
+   [
+    "Calculation model",
+    "Noncentral t: df = N − 2 − q, noncentrality = |d| / √(1 − ρ²) / √(1/n₁ + 1/n₂). Ignores the extra variance from estimating the covariate slopes; R simulation puts the overstatement near half a percentage point of power at n ≈ 20–50 per group."
+   ],
+   ["Actual n₂ / n₁","1.0000"],
+   ["Covariate R²",0.25],
+   ["Variance factor 1 − R²",0.75],
+   ["Effective d after adjustment",0.5773502692]
+  ],
+  "tables": [],
+  "protocol": [
+   "[Primary endpoint] will be compared between [test group] and [reference group] by analysis of covariance adjusting for one baseline covariate, at a two-sided significance level of 0.05.",
+   "Assuming means of 105 and 100 [units] (difference 5) and a common standard deviation of 10 [source of the assumption], corresponding to a standardised effect of d = 0.5 and a correlation of 0.5 between the covariate and the outcome, 50 participants in [test group] and 50 in [reference group] (100 in total; allocation 1:1) provide 81.5% power.",
+   "The calculation reduces the residual standard deviation by √(1 − ρ²) and is an approximation that is slightly optimistic in small trials.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 112 participants will be enrolled (56 + 56).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "formula",
+   "status": ["No package implements this model. The code restates the formula and adds a simulation."],
+   "verify": [
+    "# ANCOVA · two groups with baseline covariates · approximate",
+    "# DISCLAIMER",
+    "# App result: N = 100, power = 0.8154331979",
+    "# Base R restatement of the app's model, then a simulation with lm().",
+    "d <- 0.5; rho2 <- 0.25; q <- 1; alpha <- 0.05; alt <- \"two.sided\"",
+    "power_at <- function(n1, n2) {",
+    "  df <- n1 + n2 - 2 - q; ncp <- d / sqrt(1 - rho2) / sqrt(1 / n1 + 1 / n2)",
+    "  if (alt == \"two.sided\") { crit <- qt(1 - alpha / 2, df); pt(crit, df, ncp, lower.tail = FALSE) + pt(-crit, df, ncp) }",
+    "  else if (alt == \"greater\") pt(qt(1 - alpha, df), df, ncp, lower.tail = FALSE) else pt(-qt(1 - alpha, df), df, ncp)",
+    "}",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(50, 50)",
+    "# Simulation at the app's sizes: q standard normal covariates jointly explaining R² of the outcome.",
+    "set.seed(1989)",
+    "n1 <- 50; n2 <- 50",
+    "sim <- replicate(2000, {",
+    "  group <- rep(c(1, 0), c(n1, n2)); x <- matrix(rnorm((n1 + n2) * q), ncol = q)",
+    "  y <- d * group + sqrt(rho2 / q) * rowSums(x) + sqrt(1 - rho2) * rnorm(n1 + n2)",
+    "  t <- summary(lm(y ~ group + x))$coefficients[\"group\", \"t value\"]; df <- n1 + n2 - 2 - q",
+    "  if (alt == \"two.sided\") abs(t) > qt(1 - alpha / 2, df) else if (alt == \"greater\") t > qt(1 - alpha, df) else t < -qt(1 - alpha, df)",
+    "})",
+    "sf_sim <- mean(sim)",
+    "cat(\"Simulated power:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# ANCOVA · two groups with baseline covariates · approximate · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with two levels, baseline = covariate.",
+    "fit <- lm(y ~ group + baseline, data = dat)   # add further covariates to the formula",
+    "summary(fit)",
+    "confint(fit)"
+   ]
+  }
+ },
+ "tost-crossover power-at-size mode=effect": {
+  "result": {"n":20,"n2":20,"total":40,"df":38,"power":0.8158452803,"confidence":0.9},
+  "allocations": [["Sequence TR",20],["Sequence RT",20]],
+  "parameters": {"lower":-0.7601282977,"upper":0.7601282977,"sigma":0.2935603792,"effect":-0.1747282604,"alpha":0.05,"n":20},
+  "labels": {
+   "unit": "subjects",
+   "totalLabel": "TOTAL SUBJECTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable subjects."
+  },
+  "receipt": [
+   ["Input mode","Geometric mean ratio + within-subject CV"],
+   ["Lower T/R equivalence ratio","0.8"],
+   ["Upper T/R equivalence ratio","1.25"],
+   ["Expected geometric mean ratio · T/R","0.95"],
+   ["Within-subject CV","0.3"],
+   ["Canonical expected difference / SD",-0.1747282604],
+   ["Lower bound / SD",-0.7601282977],
+   ["Upper bound / SD",0.7601282977],
+   ["Confidence interval level","90.00%"],
+   ["Alpha per one-sided test",0.05],
+   [
+    "Calculation model",
+    "Exact joint TOST power for the 2×2×2 crossover on the log scale (conditional-normal / chi-square integration, equivalent to Owen’s Q): se = σw√(2/N), df = N − 2, σw = √ln(1 + CVw²). Matches PowerTOST’s published 2×2 example (CV 0.30, GMR 0.95 → N 40)."
+   ],
+   ["Analysis design","2×2 crossover, balanced sequences"],
+   ["Expected geometric mean ratio",0.95],
+   ["Within-subject natural-log SD",0.2935603792],
+   ["Equivalent within-subject CV",0.3],
+   ["Error df",38]
+  ],
+  "tables": [],
+  "protocol": [
+   "Average bioequivalence of [test] and [reference] for [pharmacokinetic parameter] will be assessed in a 2×2 crossover design on the log scale with two one-sided t-tests at α = 0.05, assuming no carry-over; bioequivalence is concluded if the 90% confidence interval for the geometric mean ratio lies within 80–125%.",
+   "Assuming a true geometric mean ratio of 0.95 and a within-subject coefficient of variation of 30% [source of the assumption], 40 subjects (20 per sequence) provide 81.6% power.",
+   "The calculation covers one parameter; joint power for several parameters (e.g.",
+   "AUC and Cmax) is lower.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 46 participants will be enrolled (23 + 23).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, PowerTOST 1.5.7) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# 2×2 crossover TOST · average bioequivalence",
+    "# DISCLAIMER",
+    "# install.packages(\"PowerTOST\")",
+    "# App result: N = 40, power = 0.8158452803",
+    "library(PowerTOST)",
+    "theta0 <- 0.95; theta1 <- 0.8; theta2 <- 1.25; CV <- 0.3   # within-subject CV",
+    "alpha <- 0.05",
+    "power_at <- function(n) power.TOST(alpha = alpha, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = CV, n = 2 * n, design = \"2x2\")",
+    "sf_n <- 40   # the size you entered",
+    "sf_power <- power_at(20)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# 2×2 crossover TOST · average bioequivalence · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per subject and period; y = PK parameter (e.g. AUC), subject, sequence (\"TR\"/\"RT\"),",
+    "# period (1/2) and treatment (\"T\"/\"R\") as factors.",
+    "dat[c(\"subject\", \"sequence\", \"period\", \"treatment\")] <- lapply(dat[c(\"subject\", \"sequence\", \"period\", \"treatment\")], factor)",
+    "dat$treatment <- relevel(dat$treatment, ref = \"R\")",
+    "fit <- lm(log(y) ~ sequence + subject + period + treatment, data = dat)",
+    "exp(confint(fit, \"treatmentT\", level = 0.9))   # bioequivalence if inside 0.8–1.25"
+   ]
+  }
+ },
+ "tost-crossover power-at-size mode=log": {
+  "result": {"n":20,"n2":20,"total":40,"df":38,"power":0.8158452803,"confidence":0.9},
+  "allocations": [["Sequence TR",20],["Sequence RT",20]],
+  "parameters": {"lower":-0.7601282977,"upper":0.7601282977,"sigma":0.2935603792,"effect":-0.1747282604,"alpha":0.05,"n":20},
+  "labels": {
+   "unit": "subjects",
+   "totalLabel": "TOTAL SUBJECTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable subjects."
+  },
+  "receipt": [
+   ["Input mode","Log difference + within log SD"],
+   ["Lower T/R equivalence ratio","0.8"],
+   ["Upper T/R equivalence ratio","1.25"],
+   ["Expected natural-log mean difference","-0.05129329439"],
+   ["Within-subject SD on natural-log scale","0.2935603792"],
+   ["Canonical expected difference / SD",-0.1747282604],
+   ["Lower bound / SD",-0.7601282977],
+   ["Upper bound / SD",0.7601282977],
+   ["Confidence interval level","90.00%"],
+   ["Alpha per one-sided test",0.05],
+   [
+    "Calculation model",
+    "Exact joint TOST power for the 2×2×2 crossover on the log scale (conditional-normal / chi-square integration, equivalent to Owen’s Q): se = σw√(2/N), df = N − 2, σw = √ln(1 + CVw²). Matches PowerTOST’s published 2×2 example (CV 0.30, GMR 0.95 → N 40)."
+   ],
+   ["Analysis design","2×2 crossover, balanced sequences"],
+   ["Expected geometric mean ratio",0.95],
+   ["Within-subject natural-log SD",0.2935603792],
+   ["Equivalent within-subject CV",0.3],
+   ["Error df",38]
+  ],
+  "tables": [],
+  "protocol": [
+   "Average bioequivalence of [test] and [reference] for [pharmacokinetic parameter] will be assessed in a 2×2 crossover design on the log scale with two one-sided t-tests at α = 0.05, assuming no carry-over; bioequivalence is concluded if the 90% confidence interval for the geometric mean ratio lies within 80–125%.",
+   "Assuming a true geometric mean ratio of 0.95 and a within-subject coefficient of variation of 30% [source of the assumption], 40 subjects (20 per sequence) provide 81.6% power.",
+   "The calculation covers one parameter; joint power for several parameters (e.g.",
+   "AUC and Cmax) is lower.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 46 participants will be enrolled (23 + 23).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, PowerTOST 1.5.7) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# 2×2 crossover TOST · average bioequivalence",
+    "# DISCLAIMER",
+    "# install.packages(\"PowerTOST\")",
+    "# App result: N = 40, power = 0.8158452803",
+    "library(PowerTOST)",
+    "theta0 <- 0.95; theta1 <- 0.8; theta2 <- 1.25; CV <- 0.3   # within-subject CV",
+    "alpha <- 0.05",
+    "power_at <- function(n) power.TOST(alpha = alpha, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = CV, n = 2 * n, design = \"2x2\")",
+    "sf_n <- 40   # the size you entered",
+    "sf_power <- power_at(20)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# 2×2 crossover TOST · average bioequivalence · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per subject and period; y = PK parameter (e.g. AUC), subject, sequence (\"TR\"/\"RT\"),",
+    "# period (1/2) and treatment (\"T\"/\"R\") as factors.",
+    "dat[c(\"subject\", \"sequence\", \"period\", \"treatment\")] <- lapply(dat[c(\"subject\", \"sequence\", \"period\", \"treatment\")], factor)",
+    "dat$treatment <- relevel(dat$treatment, ref = \"R\")",
+    "fit <- lm(log(y) ~ sequence + subject + period + treatment, data = dat)",
+    "exp(confint(fit, \"treatmentT\", level = 0.9))   # bioequivalence if inside 0.8–1.25"
+   ]
+  }
+ },
+ "ni-proportions power-at-size mode=proportions": {
+  "result": {"n":200,"n2":200,"total":400,"power":0.6995327721,"restricted":[0.7410599401,0.8410599401]},
+  "allocations": [["Test group",200],["Reference group",200]],
+  "parameters": {
+   "hypothesis": "non-inferiority",
+   "margin": 0.1,
+   "direction": 1,
+   "delta0": -0.1,
+   "p1": 0.8,
+   "p2": 0.8,
+   "effect": 0,
+   "alpha": 0.025,
+   "ratio": 1,
+   "n": 200,
+   "n2": 200
+  },
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Two proportions"],
+   ["Hypothesis","non-inferiority"],
+   ["Beneficial direction","higher"],
+   ["Margin · Δ (risk difference)","0.1"],
+   ["Expected Test proportion · p₁","0.8"],
+   ["Expected Reference proportion · p₂","0.8"],
+   ["Expected p₁ / p₂","0.8 / 0.8"],
+   ["Null boundary δ₀ for p₁ − p₂",-0.1],
+   ["Restricted MLE under H₀","0.741060 / 0.841060"],
+   ["One-sided alpha",0.025],
+   ["Actual n_R / n_T","1.0000"],
+   [
+    "Calculation model",
+    "Power = Φ((s(p₁ − p₂ − δ₀) − z₁₋α√V₀) / √V₁), with V₀ from the restricted maximum-likelihood proportions under p₁ − p₂ = δ₀ and V₁ from the expected proportions; s = +1 when higher is better. The same approximation as gsDesign::nBinomial."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The trial will test whether the proportion of participants with [primary endpoint] in [test group] is non-inferior to that in [reference group], with a non-inferiority margin of 10 percentage points (risk difference; higher proportions are favourable).",
+   "The test is one-sided at α = 0.025 using the Farrington–Manning score statistic.",
+   "Assuming true proportions of 80% in [test group] and 80% in [reference group] [source of the assumption], 200 participants in [test group] and 200 in [reference group] (400 in total; allocation 1:1) provide 70.0% power.",
+   "The margin must be justified clinically and statistically [justification of the margin].",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 446 participants will be enrolled (223 + 223).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, gsDesign 3.11.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Non-inferiority · two proportions · Farrington–Manning",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "# App result: N = 400, power = 0.6995327721",
+    "library(gsDesign)",
+    "p1 <- 0.8; p2 <- 0.8; delta0 <- -0.1; alpha <- 0.025",
+    "power_at <- function(n1, n2) nBinomial(p1 = p1, p2 = p2, delta0 = delta0, alpha = alpha, ratio = n2 / n1, sided = 1, scale = \"Difference\", n = n1 + n2)",
+    "sf_n <- 400   # the size you entered",
+    "sf_power <- power_at(200, 200)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Non-inferiority · two proportions · Farrington–Manning · analysis of the study data",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "",
+    "# x1, n1 = events and participants in the test group; x2, n2 in the reference group.",
+    "library(gsDesign)",
+    "testBinomial(x1 = x1, x2 = x2, n1 = n1, n2 = n2, delta0 = -0.1)          # Z statistic; compare with qnorm(1 - 0.025)",
+    "ciBinomial(x1 = x1, x2 = x2, n1 = n1, n2 = n2, alpha = 0.05)    # two-sided 95% CI for p1 - p2"
+   ]
+  }
+ },
+ "ni-proportions power-at-size mode=difference": {
+  "result": {"n":200,"n2":200,"total":400,"power":0.6995327721,"restricted":[0.7410599401,0.8410599401]},
+  "allocations": [["Test group",200],["Reference group",200]],
+  "parameters": {
+   "hypothesis": "non-inferiority",
+   "margin": 0.1,
+   "direction": 1,
+   "delta0": -0.1,
+   "p1": 0.8,
+   "p2": 0.8,
+   "effect": 0,
+   "alpha": 0.025,
+   "ratio": 1,
+   "n": 200,
+   "n2": 200
+  },
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Reference + expected difference"],
+   ["Hypothesis","non-inferiority"],
+   ["Beneficial direction","higher"],
+   ["Margin · Δ (risk difference)","0.1"],
+   ["Expected Reference proportion · p₂","0.8"],
+   ["Expected difference · p₁ − p₂","0"],
+   ["Expected p₁ / p₂","0.8 / 0.8"],
+   ["Null boundary δ₀ for p₁ − p₂",-0.1],
+   ["Restricted MLE under H₀","0.741060 / 0.841060"],
+   ["One-sided alpha",0.025],
+   ["Actual n_R / n_T","1.0000"],
+   [
+    "Calculation model",
+    "Power = Φ((s(p₁ − p₂ − δ₀) − z₁₋α√V₀) / √V₁), with V₀ from the restricted maximum-likelihood proportions under p₁ − p₂ = δ₀ and V₁ from the expected proportions; s = +1 when higher is better. The same approximation as gsDesign::nBinomial."
+   ]
+  ],
+  "tables": [],
+  "protocol": [
+   "The trial will test whether the proportion of participants with [primary endpoint] in [test group] is non-inferior to that in [reference group], with a non-inferiority margin of 10 percentage points (risk difference; higher proportions are favourable).",
+   "The test is one-sided at α = 0.025 using the Farrington–Manning score statistic.",
+   "Assuming true proportions of 80% in [test group] and 80% in [reference group] [source of the assumption], 200 participants in [test group] and 200 in [reference group] (400 in total; allocation 1:1) provide 70.0% power.",
+   "The margin must be justified clinically and statistically [justification of the margin].",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 446 participants will be enrolled (223 + 223).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, gsDesign 3.11.0) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Non-inferiority · two proportions · Farrington–Manning",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "# App result: N = 400, power = 0.6995327721",
+    "library(gsDesign)",
+    "p1 <- 0.8; p2 <- 0.8; delta0 <- -0.1; alpha <- 0.025",
+    "power_at <- function(n1, n2) nBinomial(p1 = p1, p2 = p2, delta0 = delta0, alpha = alpha, ratio = n2 / n1, sided = 1, scale = \"Difference\", n = n1 + n2)",
+    "sf_n <- 400   # the size you entered",
+    "sf_power <- power_at(200, 200)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Non-inferiority · two proportions · Farrington–Manning · analysis of the study data",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "",
+    "# x1, n1 = events and participants in the test group; x2, n2 in the reference group.",
+    "library(gsDesign)",
+    "testBinomial(x1 = x1, x2 = x2, n1 = n1, n2 = n2, delta0 = -0.1)          # Z statistic; compare with qnorm(1 - 0.025)",
+    "ciBinomial(x1 = x1, x2 = x2, n1 = n1, n2 = n2, alpha = 0.05)    # two-sided 95% CI for p1 - p2"
+   ]
+  }
+ },
+ "vaccine-efficacy power-at-size mode=efficacy": {
+  "result": {"n":100,"total":100,"critical":31,"power":0.7444747136,"size":0.02334715732,"boundaryVE":0.5507246377},
+  "allocations": [["Vaccine cases at most",31],["Placebo cases at least",69]],
+  "parameters": {"ve":0.6,"ve0":0.3,"effect":0.6,"alpha":0.025,"ratio":1,"n":100},
+  "labels": {
+   "unit": "cases",
+   "totalLabel": "TOTAL CASES",
+   "scoreLabel": "REQUIRED CASES",
+   "extraTitle": "FROM CASES TO PARTICIPANTS",
+   "countNote": "Complete, analyzable cases."
+  },
+  "receipt": [
+   ["Input mode","Vaccine efficacy"],
+   ["Expected vaccine efficacy · VE","0.6"],
+   ["Null efficacy · VE₀","0.3"],
+   ["Total cases","100"],
+   ["One-sided alpha","0.025"],
+   ["Allocation · vaccine : placebo","1"],
+   [
+    "Calculation model",
+    "Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T."
+   ]
+  ],
+  "tables": [
+   {
+    "title": "Case boundary",
+    "rows": [
+     ["Success boundary","≤ 31 of 100 cases in the vaccine arm"],
+     ["Observed VE at the boundary","55.1%"],
+     ["Type I error at this size","0.02335"]
+    ]
+   },
+   {
+    "title": "Participants for the case target",
+    "rows": [
+     ["Expected cases per evaluable participant","0.01400"],
+     ["Evaluable participants","7,143"],
+     ["Participants to enrol","7,937"],
+     ["Vaccine / placebo (approx.)","3,969 / 3,968"]
+    ],
+    "note": "Assumes the planned attack rate over the whole follow-up and the planned efficacy. The case total above is the verified number."
+   }
+  ],
+  "protocol": [
+   "Vaccine efficacy (VE) against [primary endpoint] will be tested against the null hypothesis VE ≤ 30% with an exact conditional binomial test (one-sided α = 0.025), conditional on the total number of cases.",
+   "Assuming a true VE of 60% [source of the assumption] and a vaccine:placebo allocation of 1:1, 100 cases provide 74.4% power.",
+   "Success requires at most 31 cases in the vaccine group.",
+   "With a placebo attack rate of 2% over follow-up and 10% of participants not evaluable, approximately 7,937 participants will be enrolled.",
+   "The number of cases was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, base R) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Vaccine efficacy · exact conditional test on cases",
+    "# DISCLAIMER",
+    "# App result: N = 100, power = 0.7444747136",
+    "# Exact conditional binomial test, written in base R independently of the app.",
+    "ve <- 0.6; ve0 <- 0.3; ratio <- 1; alpha <- 0.025",
+    "pi0 <- ratio * (1 - ve0) / (ratio * (1 - ve0) + 1); pi1 <- ratio * (1 - ve) / (ratio * (1 - ve) + 1)",
+    "power_at <- function(T) {",
+    "  c <- qbinom(alpha, T, pi0); if (pbinom(c, T, pi0) > alpha) c <- c - 1",
+    "  if (c < 0) 0 else pbinom(c, T, pi1)",
+    "}",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(100)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")",
+    "",
+    "# Cases to participants (the app's planning step, restated):",
+    "attack <- 0.02; lost <- 0.1",
+    "per_participant <- (ratio * attack * (1 - ve) + attack) / (ratio + 1)",
+    "sf_enrol <- ceiling(ceiling(100 / per_participant - 1e-9) / (1 - lost) - 1e-9)",
+    "cat(\"Participants to enrol:\", sf_enrol, \"\\n\")"
+   ],
+   "analysis": [
+    "# Vaccine efficacy · exact conditional test on cases · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# x_vaccine = cases in the vaccine group; total_cases = cases in both groups.",
+    "pi0 <- 1 * (1 - 0.3) / (1 * (1 - 0.3) + 1)",
+    "test <- binom.test(x_vaccine, total_cases, p = pi0, alternative = \"less\")",
+    "test",
+    "# VE confidence limits from the two-sided 95% Clopper–Pearson interval for the vaccine share:",
+    "ci <- binom.test(x_vaccine, total_cases, conf.level = 0.95)$conf.int",
+    "ve_limits <- 1 - ci / (1 * (1 - ci))   # VE = 1 - pi / (r (1 - pi))",
+    "rev(ve_limits)"
+   ]
+  }
+ },
+ "vaccine-efficacy power-at-size mode=risk": {
+  "result": {"n":100,"total":100,"critical":31,"power":0.7444747136,"size":0.02334715732,"boundaryVE":0.5507246377},
+  "allocations": [["Vaccine cases at most",31],["Placebo cases at least",69]],
+  "parameters": {"ve":0.6,"ve0":0.3,"effect":0.6,"alpha":0.025,"ratio":1,"n":100},
+  "labels": {
+   "unit": "cases",
+   "totalLabel": "TOTAL CASES",
+   "scoreLabel": "REQUIRED CASES",
+   "extraTitle": "FROM CASES TO PARTICIPANTS",
+   "countNote": "Complete, analyzable cases."
+  },
+  "receipt": [
+   ["Input mode","Relative risk (1 − VE)"],
+   ["Expected relative risk · vaccine / placebo","0.4"],
+   ["Null relative risk","0.7"],
+   ["Effect VE",0.6],
+   ["Total cases","100"],
+   ["One-sided alpha","0.025"],
+   ["Allocation · vaccine : placebo","1"],
+   [
+    "Calculation model",
+    "Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T."
+   ]
+  ],
+  "tables": [
+   {
+    "title": "Case boundary",
+    "rows": [
+     ["Success boundary","≤ 31 of 100 cases in the vaccine arm"],
+     ["Observed VE at the boundary","55.1%"],
+     ["Type I error at this size","0.02335"]
+    ]
+   },
+   {
+    "title": "Participants for the case target",
+    "rows": [
+     ["Expected cases per evaluable participant","0.01400"],
+     ["Evaluable participants","7,143"],
+     ["Participants to enrol","7,937"],
+     ["Vaccine / placebo (approx.)","3,969 / 3,968"]
+    ],
+    "note": "Assumes the planned attack rate over the whole follow-up and the planned efficacy. The case total above is the verified number."
+   }
+  ],
+  "protocol": [
+   "Vaccine efficacy (VE) against [primary endpoint] will be tested against the null hypothesis VE ≤ 30% with an exact conditional binomial test (one-sided α = 0.025), conditional on the total number of cases.",
+   "Assuming a true VE of 60% [source of the assumption] and a vaccine:placebo allocation of 1:1, 100 cases provide 74.4% power.",
+   "Success requires at most 31 cases in the vaccine group.",
+   "With a placebo attack rate of 2% over follow-up and 10% of participants not evaluable, approximately 7,937 participants will be enrolled.",
+   "The number of cases was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, base R) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Vaccine efficacy · exact conditional test on cases",
+    "# DISCLAIMER",
+    "# App result: N = 100, power = 0.7444747136",
+    "# Exact conditional binomial test, written in base R independently of the app.",
+    "ve <- 0.6; ve0 <- 0.3; ratio <- 1; alpha <- 0.025",
+    "pi0 <- ratio * (1 - ve0) / (ratio * (1 - ve0) + 1); pi1 <- ratio * (1 - ve) / (ratio * (1 - ve) + 1)",
+    "power_at <- function(T) {",
+    "  c <- qbinom(alpha, T, pi0); if (pbinom(c, T, pi0) > alpha) c <- c - 1",
+    "  if (c < 0) 0 else pbinom(c, T, pi1)",
+    "}",
+    "sf_n <- 100   # the size you entered",
+    "sf_power <- power_at(100)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")",
+    "",
+    "# Cases to participants (the app's planning step, restated):",
+    "attack <- 0.02; lost <- 0.1",
+    "per_participant <- (ratio * attack * (1 - ve) + attack) / (ratio + 1)",
+    "sf_enrol <- ceiling(ceiling(100 / per_participant - 1e-9) / (1 - lost) - 1e-9)",
+    "cat(\"Participants to enrol:\", sf_enrol, \"\\n\")"
+   ],
+   "analysis": [
+    "# Vaccine efficacy · exact conditional test on cases · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# x_vaccine = cases in the vaccine group; total_cases = cases in both groups.",
+    "pi0 <- 1 * (1 - 0.3) / (1 * (1 - 0.3) + 1)",
+    "test <- binom.test(x_vaccine, total_cases, p = pi0, alternative = \"less\")",
+    "test",
+    "# VE confidence limits from the two-sided 95% Clopper–Pearson interval for the vaccine share:",
+    "ci <- binom.test(x_vaccine, total_cases, conf.level = 0.95)$conf.int",
+    "ve_limits <- 1 - ci / (1 * (1 - ci))   # VE = 1 - pi / (r (1 - pi))",
+    "rev(ve_limits)"
+   ]
+  }
+ },
+ "negative-binomial power-at-size mode=ratio": {
+  "result": {"n":250,"n2":250,"total":500,"power":0.6324804565},
+  "allocations": [["Control",250],["Treatment",250]],
+  "parameters": {"rate0":0.8,"rateRatio":0.75,"dispersion":0.5,"followUp":1,"nullRatio":1,"effect":0.75,"alpha":0.025,"ratio":1,"n":250,"n2":250},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Control rate + rate ratio"],
+   ["Dispersion · k","0.5"],
+   ["Follow-up per participant","1"],
+   ["Null rate ratio · RR₀","1"],
+   ["Control event rate","0.8"],
+   ["Expected rate ratio · treatment / control","0.75"],
+   ["Control group size","250"],
+   ["Treatment group size","250"],
+   ["One-sided alpha","0.025"],
+   [
+    "Calculation model",
+    "Wald test on log RR with the variance at the planned rates: Var = (1/(μ₀t) + k)/n₀ + (1/(μ₁t) + k)/n₁ (Zhu and Lakatos 2014, method 1; Keene et al. 2007). One-sided H₀: RR ≥ RR₀. R glm.nb simulations agree to within about one percentage point of power."
+   ],
+   ["Actual n₂ / n₁","1.0000"]
+  ],
+  "tables": [],
+  "protocol": [
+   "The rate of [primary endpoint] will be compared between [test group] and [reference group] with a negative binomial model (one-sided α = 0.025; null hypothesis rate ratio ≥ 1).",
+   "Assuming an event rate of 0.8 per [time unit] in [reference group], a rate ratio of 0.75 [source of the assumption], a dispersion parameter of 0.5 (variance = μ + kμ²) and 1 [time units] of follow-up per participant, 250 participants in [reference group] and 250 in [test group] (500 in total) provide 63.2% power.",
+   "Power uses a Wald approximation on the log rate ratio (Zhu and Lakatos 2014).",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 556 participants will be enrolled (278 + 278).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, MKpower 1.1) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Negative binomial rate ratio · approximate",
+    "# DISCLAIMER",
+    "# install.packages(\"MKpower\")",
+    "# App result: N = 500, power = 0.6324804565",
+    "library(MKpower)",
+    "rate0 <- 0.8; RR <- 0.75; k <- 0.5; t <- 1; alpha <- 0.025",
+    "power_at <- function(n0, n1) power.nb.test(n = n0, mu0 = rate0, RR = RR, theta = 1 / k, duration = t, ssize.ratio = n1 / n0, sig.level = alpha, alternative = \"one.sided\", approach = 2)$power",
+    "sf_n <- 500   # the size you entered",
+    "sf_power <- power_at(250, 250)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Negative binomial rate ratio · approximate · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; events = count, time = follow-up time, group = factor (reference level first).",
+    "library(MASS)",
+    "fit <- glm.nb(events ~ group + offset(log(time)), data = dat)",
+    "summary(fit)",
+    "exp(cbind(rate_ratio = coef(fit), confint.default(fit, level = 0.95)))   # two-sided 95% CI"
+   ]
+  }
+ },
+ "negative-binomial power-at-size mode=rates": {
+  "result": {"n":250,"n2":250,"total":500,"power":0.6324804565},
+  "allocations": [["Control",250],["Treatment",250]],
+  "parameters": {"rate0":0.8,"rateRatio":0.75,"dispersion":0.5,"followUp":1,"nullRatio":1,"effect":0.75,"alpha":0.025,"ratio":1,"n":250,"n2":250},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Two event rates"],
+   ["Dispersion · k","0.5"],
+   ["Follow-up per participant","1"],
+   ["Null rate ratio · RR₀","1"],
+   ["Control event rate","0.8"],
+   ["Treatment event rate","0.6"],
+   ["Effect RR",0.75],
+   ["Control group size","250"],
+   ["Treatment group size","250"],
+   ["One-sided alpha","0.025"],
+   [
+    "Calculation model",
+    "Wald test on log RR with the variance at the planned rates: Var = (1/(μ₀t) + k)/n₀ + (1/(μ₁t) + k)/n₁ (Zhu and Lakatos 2014, method 1; Keene et al. 2007). One-sided H₀: RR ≥ RR₀. R glm.nb simulations agree to within about one percentage point of power."
+   ],
+   ["Actual n₂ / n₁","1.0000"]
+  ],
+  "tables": [],
+  "protocol": [
+   "The rate of [primary endpoint] will be compared between [test group] and [reference group] with a negative binomial model (one-sided α = 0.025; null hypothesis rate ratio ≥ 1).",
+   "Assuming an event rate of 0.8 per [time unit] in [reference group], a rate ratio of 0.75 [source of the assumption], a dispersion parameter of 0.5 (variance = μ + kμ²) and 1 [time units] of follow-up per participant, 250 participants in [reference group] and 250 in [test group] (500 in total) provide 63.2% power.",
+   "Power uses a Wald approximation on the log rate ratio (Zhu and Lakatos 2014).",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 556 participants will be enrolled (278 + 278).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, MKpower 1.1) R gave the same sample size and power. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Negative binomial rate ratio · approximate",
+    "# DISCLAIMER",
+    "# install.packages(\"MKpower\")",
+    "# App result: N = 500, power = 0.6324804565",
+    "library(MKpower)",
+    "rate0 <- 0.8; RR <- 0.75; k <- 0.5; t <- 1; alpha <- 0.025",
+    "power_at <- function(n0, n1) power.nb.test(n = n0, mu0 = rate0, RR = RR, theta = 1 / k, duration = t, ssize.ratio = n1 / n0, sig.level = alpha, alternative = \"one.sided\", approach = 2)$power",
+    "sf_n <- 500   # the size you entered",
+    "sf_power <- power_at(250, 250)",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Negative binomial rate ratio · approximate · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; events = count, time = follow-up time, group = factor (reference level first).",
+    "library(MASS)",
+    "fit <- glm.nb(events ~ group + offset(log(time)), data = dat)",
+    "summary(fit)",
+    "exp(cbind(rate_ratio = coef(fit), confint.default(fit, level = 0.95)))   # two-sided 95% CI"
+   ]
+  }
+ },
+ "gsd-efficacy power-at-size mode=effect": {
+  "result": {
+   "n": 200,
+   "total": 200,
+   "power": 0.938821632,
+   "looks": [100,150,200],
+   "design": {
+    "fractions": [0.5,0.75,1],
+    "efficacy": [2.962588043,2.35901771,2.01408368],
+    "futility": null,
+    "drift": 3.535533906,
+    "fixedDrift": 3.24151555,
+    "inflation": 1.189635168,
+    "alphaSpent": [0.001525322758,0.009649324954,0.025],
+    "betaSpent": null,
+    "stopH1": [0.3218298405,0.4396797974,0.238490362],
+    "stopH0": [0.001525322758,0.008124002196,0.990350675],
+    "expectedH1": 0.7291651304,
+    "expectedH0": 0.9972063381
+   }
+  },
+  "allocations": [["Look 1",100],["Look 2",150],["Final look",200]],
+  "parameters": {
+   "fractions": [0.5,0.75,1],
+   "spending": "obf",
+   "spendingParameter": 0,
+   "futility": false,
+   "effect": 0.5,
+   "alpha": 0.025,
+   "power": 0.9,
+   "input": 0.5,
+   "mode": "effect",
+   "plannedPower": 0.9,
+   "fixedSize": 168.118769,
+   "evenTotal": true,
+   "n": 200
+  },
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "PARTICIPANTS AT THE FINAL LOOK",
+   "scoreLabel": "MAXIMUM SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants or events."
+  },
+  "receipt": [
+   ["Input mode","Effect size d · two groups"],
+   ["Number of looks","3"],
+   ["First interim · information fraction","0.5"],
+   ["Second interim · information fraction","0.75"],
+   ["Efficacy spending function","obf"],
+   ["Standardized effect · d","0.5"],
+   ["Maximum size at the final look","200"],
+   ["One-sided alpha","0.025"],
+   [
+    "Calculation model",
+    "Efficacy bounds from Lan–DeMets alpha spending; power and boundaries by recursive numerical integration over the joint normal distribution of the sequential Z statistics (Jennison and Turnbull, chapter 19). Matches R mvtnorm references to 1e-6."
+   ],
+   ["Unit","participants, two equal groups"]
+  ],
+  "tables": [
+   {
+    "title": "Boundaries per look",
+    "columns": ["Look","Information","Cumulative participants","Efficacy Z ≥","Nominal p","α spent","Stop | H1","Stop | H0"],
+    "rows": [
+     ["1","50.0%","100","2.9626","0.00153","0.00153","32.2%","0.2%"],
+     ["2","75.0%","150","2.3590","0.00916","0.00965","44.0%","0.8%"],
+     ["Final","100.0%","200","2.0141","0.02200","0.02500","23.8%","99.0%"]
+    ]
+   },
+   {
+    "title": "Design summary",
+    "rows": [
+     ["Maximum size","200"],
+     ["Expected size under H1","146"],
+     ["Expected size under H0","199"],
+     ["Efficacy spending","Lan–DeMets O’Brien–Fleming type"]
+    ],
+    "note": "Expected sizes count a stop at an interim as that look’s cumulative size, with futility stops obeyed."
+   }
+  ],
+  "protocol": [
+   "The comparison of [primary endpoint] between [test group] and [reference group] uses a group sequential design with 3 analyses at 50%, 75% and 100% of the maximum information.",
+   "Efficacy boundaries are derived from a Lan–DeMets O’Brien–Fleming type alpha-spending function (one-sided overall α = 0.025).",
+   "Assuming a standardised mean difference of 0.5 [source of the assumption] and two equal groups, a maximum number of participants of 200 gives 93.9% power.",
+   "Analyses are planned after 100, 150 and 200 participants.",
+   "The efficacy boundaries on the Z scale are 2.9626, 2.3590 and 2.0141 (nominal one-sided p-values 0.00153, 0.00916 and 0.02200).",
+   "The expected number of participants is 146 under the alternative and 199 under the null hypothesis.",
+   "If the actual information fractions differ from those planned, boundaries will be recalculated with the same spending function.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 224 participants will be enrolled (112 + 112).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "close",
+   "status": [
+    "In our test cases for this method (DATE, gsDesign 3.11.0) R gave the same design up to small differences. gsDesign uses its own integration grid; in the tested cases its boundaries were within 0.001 of the app’s and the maximum size, after the app’s rounding, within 1. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Group sequential design · efficacy stopping",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "# App result: N = 200, power = 0.938821632",
+    "library(gsDesign)",
+    "alpha <- 0.025; target <- 0.9; timing <- c(0.5, 0.75, 1)",
+    "# Fixed-design size: participants for a two-sample z-test of this standardised effect.",
+    "n_fix <- 168.118769   # for the target above, which only scales the design: the power at your size does not depend on it",
+    "g <- gsDesign(k = 3, test.type = 1, alpha = alpha, beta = 1 - target, timing = timing, n.fix = n_fix, sfu = sfLDOF)",
+    "print(g)",
+    "cat(\"Efficacy bounds (Z):\", round(g$upper$bound, 4), \"\\n\")",
+    "sf_n <- 200   # the size you entered",
+    "N <- 200",
+    "pr <- gsProbability(k = 3, theta = g$delta, n.I = N * timing, a = rep(-20, 3), b = g$upper$bound)",
+    "sf_power <- sum(pr$upper$prob[, 1])",
+    "sf_bounds <- g$upper$bound",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Group sequential design · efficacy stopping · analysis of the study data",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "",
+    "# At each completed look, compute the Z statistic for the treatment effect from the data so far",
+    "# (e.g. a two-sample t or log-rank Z, oriented so that benefit is positive), then call check_looks()",
+    "# with all looks so far. The look that reaches n_max is the final one; set final = TRUE yourself if",
+    "# the trial ends at another size.",
+    "library(gsDesign)",
+    "n_max <- 200   # planned maximum number of participants",
+    "check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max) {",
+    "  stopifnot(length(n_observed) == length(z_observed), all(is.finite(c(n_observed, z_observed))), all(diff(c(0, n_observed)) > 0))",
+    "  if (final && length(n_observed) < 2) stop(\"No interim look was made: use the fixed-design test instead.\")",
+    "  # Boundaries for the information actually reached, with the same spending functions. The final",
+    "  # look is always at information 1; before it, the planned final look is still to come:",
+    "  information <- if (final) n_observed / max(n_observed) else n_observed / n_max",
+    "  timing_actual <- if (final) information else c(information, 1)",
+    "  g_actual <- gsDesign(k = length(timing_actual), test.type = 1, alpha = 0.025, beta = 0.1, timing = timing_actual, n.fix = 168.118769, sfu = sfLDOF)",
+    "  looks <- seq_along(z_observed)",
+    "  data.frame(look = looks, size = n_observed, information = information, z = z_observed,",
+    "    efficacy_bound = g_actual$upper$bound[looks], stop_for_efficacy = z_observed >= g_actual$upper$bound[looks])",
+    "}",
+    "# check_looks(n_observed = c(...), z_observed = c(...))"
+   ]
+  }
+ },
+ "gsd-efficacy power-at-size mode=hazard": {
+  "result": {
+   "n": 200,
+   "total": 200,
+   "power": 0.7041646024,
+   "looks": [100,150,200],
+   "design": {
+    "fractions": [0.5,0.75,1],
+    "efficacy": [2.962588043,2.35901771,2.01408368],
+    "futility": null,
+    "drift": 2.522072715,
+    "fixedDrift": 3.24151555,
+    "inflation": 0.6053673431,
+    "alphaSpent": [0.001525322758,0.009649324954,0.025],
+    "betaSpent": null,
+    "stopH1": [0.1191566211,0.3154112389,0.56543214],
+    "stopH0": [0.001525322758,0.008124002196,0.990350675],
+    "expectedH1": 0.8615688797,
+    "expectedH0": 0.9972063381
+   }
+  },
+  "allocations": [["Look 1",100],["Look 2",150],["Final look",200]],
+  "parameters": {
+   "fractions": [0.5,0.75,1],
+   "spending": "obf",
+   "spendingParameter": 0,
+   "futility": false,
+   "effect": 0.7,
+   "alpha": 0.025,
+   "power": 0.9,
+   "input": 0.7,
+   "mode": "hazard",
+   "plannedPower": 0.9,
+   "fixedSize": 330.377914,
+   "evenTotal": false,
+   "n": 200
+  },
+  "labels": {
+   "unit": "events",
+   "totalLabel": "EVENTS AT THE FINAL LOOK",
+   "scoreLabel": "MAXIMUM EVENT COUNT",
+   "extraTitle": "ENROLMENT · OPTIONAL SECOND STEP",
+   "countNote": "Observed events, not participants. The enrolment step below converts."
+  },
+  "receipt": [
+   ["Input mode","Hazard ratio · events"],
+   ["Number of looks","3"],
+   ["First interim · information fraction","0.5"],
+   ["Second interim · information fraction","0.75"],
+   ["Efficacy spending function","obf"],
+   ["Hazard ratio","0.7"],
+   ["Maximum size at the final look","200"],
+   ["One-sided alpha","0.025"],
+   [
+    "Calculation model",
+    "Efficacy bounds from Lan–DeMets alpha spending; power and boundaries by recursive numerical integration over the joint normal distribution of the sequential Z statistics (Jennison and Turnbull, chapter 19). Matches R mvtnorm references to 1e-6."
+   ],
+   ["Unit","events (observed, not participants)"]
+  ],
+  "tables": [
+   {
+    "title": "Boundaries per look",
+    "columns": ["Look","Information","Cumulative events","Efficacy Z ≥","Nominal p","α spent","Stop | H1","Stop | H0"],
+    "rows": [
+     ["1","50.0%","100","2.9626","0.00153","0.00153","11.9%","0.2%"],
+     ["2","75.0%","150","2.3590","0.00916","0.00965","31.5%","0.8%"],
+     ["Final","100.0%","200","2.0141","0.02200","0.02500","56.5%","99.0%"]
+    ]
+   },
+   {
+    "title": "Design summary",
+    "rows": [
+     ["Maximum events","200"],
+     ["Expected events under H1","172"],
+     ["Expected events under H0","199"],
+     ["Efficacy spending","Lan–DeMets O’Brien–Fleming type"]
+    ],
+    "note": "Expected event counts count a stop at an interim as that look’s cumulative events, with futility stops obeyed."
+   },
+   {
+    "title": "Enrolment from events",
+    "rows": [
+     ["Hazard ratio used · Test / Control",0.7],
+     ["P(event observed) · Test","0.3519"],
+     ["P(event observed) · Control","0.4499"],
+     ["Weighted event probability","0.4009"],
+     ["Participants to enrol","499"],
+     ["Test / Control (approx.)","250 / 249"]
+    ],
+    "note": "Equal allocation; exponential event and loss times; uniform accrual, then additional follow-up for everyone. Enrolling this many makes the expected number of events at the end of follow-up equal to the maximum event count. Looks are triggered by events, not by calendar time or enrolment. A planning approximation; the event counts above are unchanged."
+   }
+  ],
+  "protocol": [
+   "The comparison of [primary endpoint] (time to event) between [test group] and [reference group] uses a group sequential design with 3 analyses at 50%, 75% and 100% of the maximum number of events.",
+   "Efficacy boundaries are derived from a Lan–DeMets O’Brien–Fleming type alpha-spending function (one-sided overall α = 0.025).",
+   "Assuming a hazard ratio of 0.7 ([test group] versus [reference group]) [source of the assumption] under proportional hazards, with 1:1 allocation and a one-sided log-rank test (Schoenfeld approximation), a maximum number of events of 200 gives 70.4% power.",
+   "Analyses are planned when 100, 150 and 200 events have been observed.",
+   "The efficacy boundaries on the Z scale are 2.9626, 2.3590 and 2.0141 (nominal one-sided p-values 0.00153, 0.00916 and 0.02200).",
+   "The expected number of events is 172 under the alternative and 199 under the null hypothesis.",
+   "With a median time to event of 12 [time units] in [reference group], uniform accrual over 12 [time units], 12 [time units] of additional follow-up and 5% loss to follow-up per [time unit], approximately 499 participants need to be enrolled for the expected number of events at the final analysis to reach 200 (exponential model).",
+   "Participants who are lost to follow-up or event-free at an analysis are censored and contribute no events.",
+   "The analyses are triggered by the number of observed events, not by the number of participants enrolled or by calendar time; enrolment should be monitored against the observed number of events.",
+   "If the actual information fractions differ from those planned, boundaries will be recalculated with the same spending function.",
+   "The number of events was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "close",
+   "status": [
+    "In our test cases for this method (DATE, gsDesign 3.11.0) R gave the same design up to small differences. gsDesign uses its own integration grid; in the tested cases its boundaries were within 0.001 of the app’s and the maximum size, after the app’s rounding, within 1. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Group sequential design · efficacy stopping",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "# App result: N = 200, power = 0.7041646024",
+    "library(gsDesign)",
+    "alpha <- 0.025; target <- 0.9; timing <- c(0.5, 0.75, 1)",
+    "# Fixed-design size: Schoenfeld events for this hazard ratio.",
+    "n_fix <- 330.377914   # for the target above, which only scales the design: the power at your size does not depend on it",
+    "g <- gsDesign(k = 3, test.type = 1, alpha = alpha, beta = 1 - target, timing = timing, n.fix = n_fix, sfu = sfLDOF)",
+    "print(g)",
+    "cat(\"Efficacy bounds (Z):\", round(g$upper$bound, 4), \"\\n\")",
+    "sf_n <- 200   # the size you entered",
+    "N <- 200",
+    "pr <- gsProbability(k = 3, theta = g$delta, n.I = N * timing, a = rep(-20, 3), b = g$upper$bound)",
+    "sf_power <- sum(pr$upper$prob[, 1])",
+    "sf_bounds <- g$upper$bound",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")",
+    "",
+    "# Enrolment step: a base R restatement of the app's exponential model, not a package check.",
+    "hr <- 0.7; q <- 0.5   # test / control hazard ratio; equal allocation",
+    "lambda <- c(0.05776226505 * hr, 0.05776226505)   # hazards: test, control",
+    "eta <- -log(1 - 0.05); A <- 12; F <- 12",
+    "p_event <- sapply(lambda, function(l) { h <- l + eta; l / h * (if (A == 0) 1 - exp(-h * F) else 1 - (exp(-h * F) - exp(-h * (A + F))) / (h * A)) })",
+    "sf_enrol <- ceiling(200 / sum(c(q, 1 - q) * p_event) - 1e-9)",
+    "cat(\"Participants to enrol:\", sf_enrol, \"\\n\")"
+   ],
+   "analysis": [
+    "# Group sequential design · efficacy stopping · analysis of the study data",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "",
+    "# At each completed look, compute the Z statistic for the treatment effect from the data so far",
+    "# (e.g. a two-sample t or log-rank Z, oriented so that benefit is positive), then call check_looks()",
+    "# with all looks so far. The look that reaches n_max is the final one; set final = TRUE yourself if",
+    "# the trial ends at another size.",
+    "library(gsDesign)",
+    "n_max <- 200   # planned maximum number of events (not participants)",
+    "check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max) {",
+    "  stopifnot(length(n_observed) == length(z_observed), all(is.finite(c(n_observed, z_observed))), all(diff(c(0, n_observed)) > 0))",
+    "  if (final && length(n_observed) < 2) stop(\"No interim look was made: use the fixed-design test instead.\")",
+    "  # Boundaries for the information actually reached, with the same spending functions. The final",
+    "  # look is always at information 1; before it, the planned final look is still to come:",
+    "  information <- if (final) n_observed / max(n_observed) else n_observed / n_max",
+    "  timing_actual <- if (final) information else c(information, 1)",
+    "  g_actual <- gsDesign(k = length(timing_actual), test.type = 1, alpha = 0.025, beta = 0.1, timing = timing_actual, n.fix = 330.377914, sfu = sfLDOF)",
+    "  looks <- seq_along(z_observed)",
+    "  data.frame(look = looks, size = n_observed, information = information, z = z_observed,",
+    "    efficacy_bound = g_actual$upper$bound[looks], stop_for_efficacy = z_observed >= g_actual$upper$bound[looks])",
+    "}",
+    "# check_looks(n_observed = c(...), z_observed = c(...))"
+   ]
+  }
+ },
+ "gsd-efficacy power-at-size mode=fixed": {
+  "result": {
+   "n": 200,
+   "total": 200,
+   "power": 0.9802706783,
+   "looks": [100,150,200],
+   "design": {
+    "fractions": [0.5,0.75,1],
+    "efficacy": [2.962588043,2.35901771,2.01408368],
+    "futility": null,
+    "drift": 4.051894438,
+    "fixedDrift": 3.24151555,
+    "inflation": 1.5625,
+    "alphaSpent": [0.001525322758,0.009649324954,0.025],
+    "betaSpent": null,
+    "stopH1": [0.4611781632,0.4153191356,0.1235027012],
+    "stopH0": [0.001525322758,0.008124002196,0.990350675],
+    "expectedH1": 0.6655811345,
+    "expectedH0": 0.9972063381
+   }
+  },
+  "allocations": [["Look 1",100],["Look 2",150],["Final look",200]],
+  "parameters": {
+   "fractions": [0.5,0.75,1],
+   "spending": "obf",
+   "spendingParameter": 0,
+   "futility": false,
+   "effect": 128,
+   "alpha": 0.025,
+   "power": 0.9,
+   "input": 128,
+   "mode": "fixed",
+   "plannedPower": 0.9,
+   "fixedSize": 128,
+   "evenTotal": false,
+   "n": 200
+  },
+  "labels": {
+   "unit": "participants or events",
+   "totalLabel": "MAXIMUM SIZE AT THE FINAL LOOK",
+   "scoreLabel": "MAXIMUM SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants or events."
+  },
+  "receipt": [
+   ["Input mode","Fixed-design size from another fighter"],
+   ["Number of looks","3"],
+   ["First interim · information fraction","0.5"],
+   ["Second interim · information fraction","0.75"],
+   ["Efficacy spending function","obf"],
+   ["Fixed-design sample size","128"],
+   ["Maximum size at the final look","200"],
+   ["One-sided alpha","0.025"],
+   ["Power the design was planned for","0.9"],
+   [
+    "Calculation model",
+    "Efficacy bounds from Lan–DeMets alpha spending; power and boundaries by recursive numerical integration over the joint normal distribution of the sequential Z statistics (Jennison and Turnbull, chapter 19). Matches R mvtnorm references to 1e-6."
+   ],
+   ["Unit","as for the fixed design"]
+  ],
+  "tables": [
+   {
+    "title": "Boundaries per look",
+    "columns": ["Look","Information","Cumulative units","Efficacy Z ≥","Nominal p","α spent","Stop | H1","Stop | H0"],
+    "rows": [
+     ["1","50.0%","100","2.9626","0.00153","0.00153","46.1%","0.2%"],
+     ["2","75.0%","150","2.3590","0.00916","0.00965","41.5%","0.8%"],
+     ["Final","100.0%","200","2.0141","0.02200","0.02500","12.4%","99.0%"]
+    ]
+   },
+   {
+    "title": "Design summary",
+    "rows": [
+     ["Fixed-design size",128],
+     ["Maximum size","200"],
+     ["Expected size under H1","133"],
+     ["Expected size under H0","199"],
+     ["Efficacy spending","Lan–DeMets O’Brien–Fleming type"]
+    ],
+    "note": "Expected sizes count a stop at an interim as that look’s cumulative size, with futility stops obeyed."
+   }
+  ],
+  "protocol": [
+   "The comparison of [primary endpoint] between [test group] and [reference group] uses a group sequential design with 3 analyses at 50%, 75% and 100% of the maximum information.",
+   "Efficacy boundaries are derived from a Lan–DeMets O’Brien–Fleming type alpha-spending function (one-sided overall α = 0.025).",
+   "Starting from a fixed-design size of 128 [units] for 90.0% power, a maximum size of 200 gives 98.0% power.",
+   "Analyses are planned after 100, 150 and 200 [units].",
+   "The efficacy boundaries on the Z scale are 2.9626, 2.3590 and 2.0141 (nominal one-sided p-values 0.00153, 0.00916 and 0.02200).",
+   "The expected size is 133 under the alternative and 199 under the null hypothesis.",
+   "If the actual information fractions differ from those planned, boundaries will be recalculated with the same spending function.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 223 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "close",
+   "status": [
+    "In our test cases for this method (DATE, gsDesign 3.11.0) R gave the same design up to small differences. gsDesign uses its own integration grid; in the tested cases its boundaries were within 0.001 of the app’s and the maximum size, after the app’s rounding, within 1. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Group sequential design · efficacy stopping",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "# App result: N = 200, power = 0.9802706783",
+    "library(gsDesign)",
+    "alpha <- 0.025; target <- 0.9; timing <- c(0.5, 0.75, 1)",
+    "# Fixed-design size: as entered.",
+    "n_fix <- 128   # planned for the target power above",
+    "g <- gsDesign(k = 3, test.type = 1, alpha = alpha, beta = 1 - target, timing = timing, n.fix = n_fix, sfu = sfLDOF)",
+    "print(g)",
+    "cat(\"Efficacy bounds (Z):\", round(g$upper$bound, 4), \"\\n\")",
+    "sf_n <- 200   # the size you entered",
+    "N <- 200",
+    "pr <- gsProbability(k = 3, theta = g$delta, n.I = N * timing, a = rep(-20, 3), b = g$upper$bound)",
+    "sf_power <- sum(pr$upper$prob[, 1])",
+    "sf_bounds <- g$upper$bound",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Group sequential design · efficacy stopping · analysis of the study data",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "",
+    "# At each completed look, compute the Z statistic for the treatment effect from the data so far",
+    "# (e.g. a two-sample t or log-rank Z, oriented so that benefit is positive), then call check_looks()",
+    "# with all looks so far. The look that reaches n_max is the final one; set final = TRUE yourself if",
+    "# the trial ends at another size.",
+    "library(gsDesign)",
+    "n_max <- 200   # planned maximum size",
+    "check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max) {",
+    "  stopifnot(length(n_observed) == length(z_observed), all(is.finite(c(n_observed, z_observed))), all(diff(c(0, n_observed)) > 0))",
+    "  if (final && length(n_observed) < 2) stop(\"No interim look was made: use the fixed-design test instead.\")",
+    "  # Boundaries for the information actually reached, with the same spending functions. The final",
+    "  # look is always at information 1; before it, the planned final look is still to come:",
+    "  information <- if (final) n_observed / max(n_observed) else n_observed / n_max",
+    "  timing_actual <- if (final) information else c(information, 1)",
+    "  g_actual <- gsDesign(k = length(timing_actual), test.type = 1, alpha = 0.025, beta = 0.1, timing = timing_actual, n.fix = 128, sfu = sfLDOF)",
+    "  looks <- seq_along(z_observed)",
+    "  data.frame(look = looks, size = n_observed, information = information, z = z_observed,",
+    "    efficacy_bound = g_actual$upper$bound[looks], stop_for_efficacy = z_observed >= g_actual$upper$bound[looks])",
+    "}",
+    "# check_looks(n_observed = c(...), z_observed = c(...))"
+   ]
+  }
+ },
+ "gsd-futility power-at-size mode=effect": {
+  "result": {
+   "n": 200,
+   "total": 200,
+   "power": 0.9249945027,
+   "looks": [100,150,200],
+   "design": {
+    "fractions": [0.5,0.75,1],
+    "efficacy": [2.962588043,2.35901771,2.01408368],
+    "futility": [0.4548477996,1.211171551,2.01408368],
+    "drift": 3.535533906,
+    "fixedDrift": 3.24151555,
+    "inflation": 1.189635168,
+    "alphaSpent": [0.001525322758,0.009649324954,0.025],
+    "betaSpent": [0.02041992764,0.0409258403,0.07500549569],
+    "stopH1": [0.3422497682,0.459762334,0.1979878978],
+    "stopH0": [0.6769159531,0.2285348865,0.09454916041],
+    "expectedH1": 0.7139345324,
+    "expectedH0": 0.6044083018
+   }
+  },
+  "allocations": [["Look 1",100],["Look 2",150],["Final look",200]],
+  "parameters": {
+   "fractions": [0.5,0.75,1],
+   "spending": "obf",
+   "spendingParameter": 0,
+   "futility": true,
+   "futilitySpending": "hsd",
+   "futilityParameter": -2,
+   "effect": 0.5,
+   "alpha": 0.025,
+   "power": 0.9,
+   "input": 0.5,
+   "mode": "effect",
+   "plannedPower": 0.9,
+   "fixedSize": 168.118769,
+   "evenTotal": true,
+   "n": 200
+  },
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "PARTICIPANTS AT THE FINAL LOOK",
+   "scoreLabel": "MAXIMUM SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants or events."
+  },
+  "receipt": [
+   ["Input mode","Effect size d · two groups"],
+   ["Number of looks","3"],
+   ["First interim · information fraction","0.5"],
+   ["Second interim · information fraction","0.75"],
+   ["Efficacy spending function","obf"],
+   ["Futility (beta) spending function","hsd"],
+   ["Futility spending · γ","-2"],
+   ["Standardized effect · d","0.5"],
+   ["Maximum size at the final look","200"],
+   ["One-sided alpha","0.025"],
+   ["Power the design was planned for","0.9"],
+   [
+    "Calculation model",
+    "Efficacy bounds from alpha spending, ignoring futility. Futility bounds from beta spending under the alternative, the final one equal to the final efficacy bound; the drift is chosen so the total type II error with futility obeyed equals β. Recursive numerical integration; matches R mvtnorm references to 1e-6."
+   ],
+   ["Unit","participants, two equal groups"]
+  ],
+  "tables": [
+   {
+    "title": "Boundaries per look",
+    "columns": ["Look","Information","Cumulative participants","Efficacy Z ≥","Nominal p","α spent","Futility Z <","β spent","Stop | H1","Stop | H0"],
+    "rows": [
+     ["1","50.0%","100","2.9626","0.00153","0.00153","0.4548","0.02042","34.2%","67.7%"],
+     ["2","75.0%","150","2.3590","0.00916","0.00965","1.2112","0.04093","46.0%","22.9%"],
+     ["Final","100.0%","200","2.0141","0.02200","0.02500","2.0141","0.07501","19.8%","9.5%"]
+    ]
+   },
+   {
+    "title": "Design summary",
+    "rows": [
+     ["Futility boundaries planned for","90% power"],
+     ["Maximum size","200"],
+     ["Expected size under H1","143"],
+     ["Expected size under H0","121"],
+     ["Efficacy spending","Lan–DeMets O’Brien–Fleming type"],
+     ["Futility spending (non-binding)","Hwang–Shih–DeCani (γ) (-2)"]
+    ],
+    "note": "Expected sizes count a stop at an interim as that look’s cumulative size, with futility stops obeyed."
+   }
+  ],
+  "protocol": [
+   "The comparison of [primary endpoint] between [test group] and [reference group] uses a group sequential design with 3 analyses at 50%, 75% and 100% of the maximum information.",
+   "Efficacy boundaries are derived from a Lan–DeMets O’Brien–Fleming type alpha-spending function (one-sided overall α = 0.025).",
+   "Non-binding futility boundaries are derived from a Hwang–Shih–DeCani (γ = -2) beta-spending function.",
+   "Assuming a standardised mean difference of 0.5 [source of the assumption] and two equal groups, a maximum number of participants of 200 gives 92.5% power.",
+   "The futility boundaries are those of a design planned for 90.0% power.",
+   "Analyses are planned after 100, 150 and 200 participants.",
+   "The efficacy boundaries on the Z scale are 2.9626, 2.3590 and 2.0141 (nominal one-sided p-values 0.00153, 0.00916 and 0.02200); the futility boundaries are 0.4548, 1.2112 and 2.0141.",
+   "The expected number of participants is 143 under the alternative and 121 under the null hypothesis.",
+   "If the actual information fractions differ from those planned, boundaries will be recalculated with the same spending functions.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 224 participants will be enrolled (112 + 112).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "close",
+   "status": [
+    "In our test cases for this method (DATE, gsDesign 3.11.0) R gave the same design up to small differences. gsDesign uses its own integration grid; in the tested cases its boundaries were within 0.001 of the app’s and the maximum size, after the app’s rounding, within 1. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Group sequential design · efficacy and non-binding futility",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "# App result: N = 200, power = 0.9249945027",
+    "library(gsDesign)",
+    "alpha <- 0.025; target <- 0.9; timing <- c(0.5, 0.75, 1)",
+    "# Fixed-design size: participants for a two-sample z-test of this standardised effect.",
+    "n_fix <- 168.118769   # planned for the target power above",
+    "g <- gsDesign(k = 3, test.type = 4, alpha = alpha, beta = 1 - target, timing = timing, n.fix = n_fix, sfu = sfLDOF, sfl = sfHSD, sflpar = -2)",
+    "print(g)",
+    "cat(\"Efficacy bounds (Z):\", round(g$upper$bound, 4), \"\\n\")",
+    "cat(\"Futility bounds (Z):\", round(g$lower$bound, 4), \"\\n\")",
+    "sf_n <- 200   # the size you entered",
+    "N <- 200",
+    "pr <- gsProbability(k = 3, theta = g$delta, n.I = N * timing, a = g$lower$bound, b = g$upper$bound)",
+    "sf_power <- sum(pr$upper$prob[, 1])",
+    "sf_bounds <- g$upper$bound",
+    "sf_futility <- g$lower$bound",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Group sequential design · efficacy and non-binding futility · analysis of the study data",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "",
+    "# At each completed look, compute the Z statistic for the treatment effect from the data so far",
+    "# (e.g. a two-sample t or log-rank Z, oriented so that benefit is positive), then call check_looks()",
+    "# with all looks so far. The look that reaches n_max is the final one; set final = TRUE yourself if",
+    "# the trial ends at another size.",
+    "library(gsDesign)",
+    "n_max <- 200   # planned maximum number of participants",
+    "check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max) {",
+    "  stopifnot(length(n_observed) == length(z_observed), all(is.finite(c(n_observed, z_observed))), all(diff(c(0, n_observed)) > 0))",
+    "  if (final && length(n_observed) < 2) stop(\"No interim look was made: use the fixed-design test instead.\")",
+    "  # Boundaries for the information actually reached, with the same spending functions. The final",
+    "  # look is always at information 1; before it, the planned final look is still to come:",
+    "  information <- if (final) n_observed / max(n_observed) else n_observed / n_max",
+    "  timing_actual <- if (final) information else c(information, 1)",
+    "  g_actual <- gsDesign(k = length(timing_actual), test.type = 4, alpha = 0.025, beta = 0.1, timing = timing_actual, n.fix = 168.118769, sfu = sfLDOF, sfl = sfHSD, sflpar = -2)",
+    "  looks <- seq_along(z_observed)",
+    "  data.frame(look = looks, size = n_observed, information = information, z = z_observed,",
+    "    efficacy_bound = g_actual$upper$bound[looks], stop_for_efficacy = z_observed >= g_actual$upper$bound[looks],",
+    "    futility_bound = g_actual$lower$bound[looks], futility_advised = z_observed < g_actual$lower$bound[looks])",
+    "}",
+    "# check_looks(n_observed = c(...), z_observed = c(...))"
+   ]
+  }
+ },
+ "gsd-futility power-at-size mode=hazard": {
+  "result": {
+   "n": 200,
+   "total": 200,
+   "power": 0.6779909817,
+   "looks": [100,150,200],
+   "design": {
+    "fractions": [0.5,0.75,1],
+    "efficacy": [2.962588043,2.35901771,2.01408368],
+    "futility": [0.4548477996,1.211171551,2.01408368],
+    "drift": 2.522072715,
+    "fixedDrift": 3.24151555,
+    "inflation": 0.6053673431,
+    "alphaSpent": [0.001525322758,0.009649324954,0.025],
+    "betaSpent": [0.09200204821,0.186542521,0.3220090252],
+    "stopH1": [0.2111586693,0.4095061477,0.379335183],
+    "stopH0": [0.6769159531,0.2285348865,0.09454916041],
+    "expectedH1": 0.7920441284,
+    "expectedH0": 0.6044083018
+   }
+  },
+  "allocations": [["Look 1",100],["Look 2",150],["Final look",200]],
+  "parameters": {
+   "fractions": [0.5,0.75,1],
+   "spending": "obf",
+   "spendingParameter": 0,
+   "futility": true,
+   "futilitySpending": "hsd",
+   "futilityParameter": -2,
+   "effect": 0.7,
+   "alpha": 0.025,
+   "power": 0.9,
+   "input": 0.7,
+   "mode": "hazard",
+   "plannedPower": 0.9,
+   "fixedSize": 330.377914,
+   "evenTotal": false,
+   "n": 200
+  },
+  "labels": {
+   "unit": "events",
+   "totalLabel": "EVENTS AT THE FINAL LOOK",
+   "scoreLabel": "MAXIMUM EVENT COUNT",
+   "extraTitle": "ENROLMENT · OPTIONAL SECOND STEP",
+   "countNote": "Observed events, not participants. The enrolment step below converts."
+  },
+  "receipt": [
+   ["Input mode","Hazard ratio · events"],
+   ["Number of looks","3"],
+   ["First interim · information fraction","0.5"],
+   ["Second interim · information fraction","0.75"],
+   ["Efficacy spending function","obf"],
+   ["Futility (beta) spending function","hsd"],
+   ["Futility spending · γ","-2"],
+   ["Hazard ratio","0.7"],
+   ["Maximum size at the final look","200"],
+   ["One-sided alpha","0.025"],
+   ["Power the design was planned for","0.9"],
+   [
+    "Calculation model",
+    "Efficacy bounds from alpha spending, ignoring futility. Futility bounds from beta spending under the alternative, the final one equal to the final efficacy bound; the drift is chosen so the total type II error with futility obeyed equals β. Recursive numerical integration; matches R mvtnorm references to 1e-6."
+   ],
+   ["Unit","events (observed, not participants)"]
+  ],
+  "tables": [
+   {
+    "title": "Boundaries per look",
+    "columns": ["Look","Information","Cumulative events","Efficacy Z ≥","Nominal p","α spent","Futility Z <","β spent","Stop | H1","Stop | H0"],
+    "rows": [
+     ["1","50.0%","100","2.9626","0.00153","0.00153","0.4548","0.09200","21.1%","67.7%"],
+     ["2","75.0%","150","2.3590","0.00916","0.00965","1.2112","0.18654","41.0%","22.9%"],
+     ["Final","100.0%","200","2.0141","0.02200","0.02500","2.0141","0.32201","37.9%","9.5%"]
+    ]
+   },
+   {
+    "title": "Design summary",
+    "rows": [
+     ["Futility boundaries planned for","90% power"],
+     ["Maximum events","200"],
+     ["Expected events under H1","158"],
+     ["Expected events under H0","121"],
+     ["Efficacy spending","Lan–DeMets O’Brien–Fleming type"],
+     ["Futility spending (non-binding)","Hwang–Shih–DeCani (γ) (-2)"]
+    ],
+    "note": "Expected event counts count a stop at an interim as that look’s cumulative events, with futility stops obeyed."
+   },
+   {
+    "title": "Enrolment from events",
+    "rows": [
+     ["Hazard ratio used · Test / Control",0.7],
+     ["P(event observed) · Test","0.3519"],
+     ["P(event observed) · Control","0.4499"],
+     ["Weighted event probability","0.4009"],
+     ["Participants to enrol","499"],
+     ["Test / Control (approx.)","250 / 249"]
+    ],
+    "note": "Equal allocation; exponential event and loss times; uniform accrual, then additional follow-up for everyone. Enrolling this many makes the expected number of events at the end of follow-up equal to the maximum event count. Looks are triggered by events, not by calendar time or enrolment. A planning approximation; the event counts above are unchanged."
+   }
+  ],
+  "protocol": [
+   "The comparison of [primary endpoint] (time to event) between [test group] and [reference group] uses a group sequential design with 3 analyses at 50%, 75% and 100% of the maximum number of events.",
+   "Efficacy boundaries are derived from a Lan–DeMets O’Brien–Fleming type alpha-spending function (one-sided overall α = 0.025).",
+   "Non-binding futility boundaries are derived from a Hwang–Shih–DeCani (γ = -2) beta-spending function.",
+   "Assuming a hazard ratio of 0.7 ([test group] versus [reference group]) [source of the assumption] under proportional hazards, with 1:1 allocation and a one-sided log-rank test (Schoenfeld approximation), a maximum number of events of 200 gives 67.8% power.",
+   "The futility boundaries are those of a design planned for 90.0% power.",
+   "Analyses are planned when 100, 150 and 200 events have been observed.",
+   "The efficacy boundaries on the Z scale are 2.9626, 2.3590 and 2.0141 (nominal one-sided p-values 0.00153, 0.00916 and 0.02200); the futility boundaries are 0.4548, 1.2112 and 2.0141.",
+   "The expected number of events is 158 under the alternative and 121 under the null hypothesis.",
+   "With a median time to event of 12 [time units] in [reference group], uniform accrual over 12 [time units], 12 [time units] of additional follow-up and 5% loss to follow-up per [time unit], approximately 499 participants need to be enrolled for the expected number of events at the final analysis to reach 200 (exponential model).",
+   "Participants who are lost to follow-up or event-free at an analysis are censored and contribute no events.",
+   "The analyses are triggered by the number of observed events, not by the number of participants enrolled or by calendar time; enrolment should be monitored against the observed number of events.",
+   "If the actual information fractions differ from those planned, boundaries will be recalculated with the same spending functions.",
+   "The number of events was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "close",
+   "status": [
+    "In our test cases for this method (DATE, gsDesign 3.11.0) R gave the same design up to small differences. gsDesign uses its own integration grid; in the tested cases its boundaries were within 0.001 of the app’s and the maximum size, after the app’s rounding, within 1. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Group sequential design · efficacy and non-binding futility",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "# App result: N = 200, power = 0.6779909817",
+    "library(gsDesign)",
+    "alpha <- 0.025; target <- 0.9; timing <- c(0.5, 0.75, 1)",
+    "# Fixed-design size: Schoenfeld events for this hazard ratio.",
+    "n_fix <- 330.377914   # planned for the target power above",
+    "g <- gsDesign(k = 3, test.type = 4, alpha = alpha, beta = 1 - target, timing = timing, n.fix = n_fix, sfu = sfLDOF, sfl = sfHSD, sflpar = -2)",
+    "print(g)",
+    "cat(\"Efficacy bounds (Z):\", round(g$upper$bound, 4), \"\\n\")",
+    "cat(\"Futility bounds (Z):\", round(g$lower$bound, 4), \"\\n\")",
+    "sf_n <- 200   # the size you entered",
+    "N <- 200",
+    "pr <- gsProbability(k = 3, theta = g$delta, n.I = N * timing, a = g$lower$bound, b = g$upper$bound)",
+    "sf_power <- sum(pr$upper$prob[, 1])",
+    "sf_bounds <- g$upper$bound",
+    "sf_futility <- g$lower$bound",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")",
+    "",
+    "# Enrolment step: a base R restatement of the app's exponential model, not a package check.",
+    "hr <- 0.7; q <- 0.5   # test / control hazard ratio; equal allocation",
+    "lambda <- c(0.05776226505 * hr, 0.05776226505)   # hazards: test, control",
+    "eta <- -log(1 - 0.05); A <- 12; F <- 12",
+    "p_event <- sapply(lambda, function(l) { h <- l + eta; l / h * (if (A == 0) 1 - exp(-h * F) else 1 - (exp(-h * F) - exp(-h * (A + F))) / (h * A)) })",
+    "sf_enrol <- ceiling(200 / sum(c(q, 1 - q) * p_event) - 1e-9)",
+    "cat(\"Participants to enrol:\", sf_enrol, \"\\n\")"
+   ],
+   "analysis": [
+    "# Group sequential design · efficacy and non-binding futility · analysis of the study data",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "",
+    "# At each completed look, compute the Z statistic for the treatment effect from the data so far",
+    "# (e.g. a two-sample t or log-rank Z, oriented so that benefit is positive), then call check_looks()",
+    "# with all looks so far. The look that reaches n_max is the final one; set final = TRUE yourself if",
+    "# the trial ends at another size.",
+    "library(gsDesign)",
+    "n_max <- 200   # planned maximum number of events (not participants)",
+    "check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max) {",
+    "  stopifnot(length(n_observed) == length(z_observed), all(is.finite(c(n_observed, z_observed))), all(diff(c(0, n_observed)) > 0))",
+    "  if (final && length(n_observed) < 2) stop(\"No interim look was made: use the fixed-design test instead.\")",
+    "  # Boundaries for the information actually reached, with the same spending functions. The final",
+    "  # look is always at information 1; before it, the planned final look is still to come:",
+    "  information <- if (final) n_observed / max(n_observed) else n_observed / n_max",
+    "  timing_actual <- if (final) information else c(information, 1)",
+    "  g_actual <- gsDesign(k = length(timing_actual), test.type = 4, alpha = 0.025, beta = 0.1, timing = timing_actual, n.fix = 330.377914, sfu = sfLDOF, sfl = sfHSD, sflpar = -2)",
+    "  looks <- seq_along(z_observed)",
+    "  data.frame(look = looks, size = n_observed, information = information, z = z_observed,",
+    "    efficacy_bound = g_actual$upper$bound[looks], stop_for_efficacy = z_observed >= g_actual$upper$bound[looks],",
+    "    futility_bound = g_actual$lower$bound[looks], futility_advised = z_observed < g_actual$lower$bound[looks])",
+    "}",
+    "# check_looks(n_observed = c(...), z_observed = c(...))"
+   ]
+  }
+ },
+ "gsd-futility power-at-size mode=fixed": {
+  "result": {
+   "n": 200,
+   "total": 200,
+   "power": 0.9731865826,
+   "looks": [100,150,200],
+   "design": {
+    "fractions": [0.5,0.75,1],
+    "efficacy": [2.962588043,2.35901771,2.01408368],
+    "futility": [0.4548477996,1.211171551,2.01408368],
+    "drift": 4.051894438,
+    "fixedDrift": 3.24151555,
+    "inflation": 1.5625,
+    "alphaSpent": [0.001525322758,0.009649324954,0.025],
+    "betaSpent": [0.00797026684,0.01512054922,0.02681341399],
+    "stopH1": [0.46914843,0.4221591307,0.1086924393],
+    "stopH0": [0.6769159531,0.2285348865,0.09454916041],
+    "expectedH1": 0.6598860023,
+    "expectedH0": 0.6044083018
+   }
+  },
+  "allocations": [["Look 1",100],["Look 2",150],["Final look",200]],
+  "parameters": {
+   "fractions": [0.5,0.75,1],
+   "spending": "obf",
+   "spendingParameter": 0,
+   "futility": true,
+   "futilitySpending": "hsd",
+   "futilityParameter": -2,
+   "effect": 128,
+   "alpha": 0.025,
+   "power": 0.9,
+   "input": 128,
+   "mode": "fixed",
+   "plannedPower": 0.9,
+   "fixedSize": 128,
+   "evenTotal": false,
+   "n": 200
+  },
+  "labels": {
+   "unit": "participants or events",
+   "totalLabel": "MAXIMUM SIZE AT THE FINAL LOOK",
+   "scoreLabel": "MAXIMUM SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants or events."
+  },
+  "receipt": [
+   ["Input mode","Fixed-design size from another fighter"],
+   ["Number of looks","3"],
+   ["First interim · information fraction","0.5"],
+   ["Second interim · information fraction","0.75"],
+   ["Efficacy spending function","obf"],
+   ["Futility (beta) spending function","hsd"],
+   ["Futility spending · γ","-2"],
+   ["Fixed-design sample size","128"],
+   ["Maximum size at the final look","200"],
+   ["One-sided alpha","0.025"],
+   ["Power the design was planned for","0.9"],
+   [
+    "Calculation model",
+    "Efficacy bounds from alpha spending, ignoring futility. Futility bounds from beta spending under the alternative, the final one equal to the final efficacy bound; the drift is chosen so the total type II error with futility obeyed equals β. Recursive numerical integration; matches R mvtnorm references to 1e-6."
+   ],
+   ["Unit","as for the fixed design"]
+  ],
+  "tables": [
+   {
+    "title": "Boundaries per look",
+    "columns": ["Look","Information","Cumulative units","Efficacy Z ≥","Nominal p","α spent","Futility Z <","β spent","Stop | H1","Stop | H0"],
+    "rows": [
+     ["1","50.0%","100","2.9626","0.00153","0.00153","0.4548","0.00797","46.9%","67.7%"],
+     ["2","75.0%","150","2.3590","0.00916","0.00965","1.2112","0.01512","42.2%","22.9%"],
+     ["Final","100.0%","200","2.0141","0.02200","0.02500","2.0141","0.02681","10.9%","9.5%"]
+    ]
+   },
+   {
+    "title": "Design summary",
+    "rows": [
+     ["Fixed-design size",128],
+     ["Futility boundaries planned for","90% power"],
+     ["Maximum size","200"],
+     ["Expected size under H1","132"],
+     ["Expected size under H0","121"],
+     ["Efficacy spending","Lan–DeMets O’Brien–Fleming type"],
+     ["Futility spending (non-binding)","Hwang–Shih–DeCani (γ) (-2)"]
+    ],
+    "note": "Expected sizes count a stop at an interim as that look’s cumulative size, with futility stops obeyed."
+   }
+  ],
+  "protocol": [
+   "The comparison of [primary endpoint] between [test group] and [reference group] uses a group sequential design with 3 analyses at 50%, 75% and 100% of the maximum information.",
+   "Efficacy boundaries are derived from a Lan–DeMets O’Brien–Fleming type alpha-spending function (one-sided overall α = 0.025).",
+   "Non-binding futility boundaries are derived from a Hwang–Shih–DeCani (γ = -2) beta-spending function.",
+   "Starting from a fixed-design size of 128 [units] for 90.0% power, a maximum size of 200 gives 97.3% power.",
+   "Analyses are planned after 100, 150 and 200 [units].",
+   "The efficacy boundaries on the Z scale are 2.9626, 2.3590 and 2.0141 (nominal one-sided p-values 0.00153, 0.00916 and 0.02200); the futility boundaries are 0.4548, 1.2112 and 2.0141.",
+   "The expected size is 132 under the alternative and 121 under the null hypothesis.",
+   "If the actual information fractions differ from those planned, boundaries will be recalculated with the same spending functions.",
+   "The sample size was set in advance [reason, for example feasibility], and the power was calculated for it.",
+   "Allowing for 10% of participants without analysable data, 223 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "close",
+   "status": [
+    "In our test cases for this method (DATE, gsDesign 3.11.0) R gave the same design up to small differences. gsDesign uses its own integration grid; in the tested cases its boundaries were within 0.001 of the app’s and the maximum size, after the app’s rounding, within 1. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Group sequential design · efficacy and non-binding futility",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "# App result: N = 200, power = 0.9731865826",
+    "library(gsDesign)",
+    "alpha <- 0.025; target <- 0.9; timing <- c(0.5, 0.75, 1)",
+    "# Fixed-design size: as entered.",
+    "n_fix <- 128   # planned for the target power above",
+    "g <- gsDesign(k = 3, test.type = 4, alpha = alpha, beta = 1 - target, timing = timing, n.fix = n_fix, sfu = sfLDOF, sfl = sfHSD, sflpar = -2)",
+    "print(g)",
+    "cat(\"Efficacy bounds (Z):\", round(g$upper$bound, 4), \"\\n\")",
+    "cat(\"Futility bounds (Z):\", round(g$lower$bound, 4), \"\\n\")",
+    "sf_n <- 200   # the size you entered",
+    "N <- 200",
+    "pr <- gsProbability(k = 3, theta = g$delta, n.I = N * timing, a = g$lower$bound, b = g$upper$bound)",
+    "sf_power <- sum(pr$upper$prob[, 1])",
+    "sf_bounds <- g$upper$bound",
+    "sf_futility <- g$lower$bound",
+    "cat(\"R check: N =\", sf_n, \"| power at the app's N =\", format(sf_power, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Group sequential design · efficacy and non-binding futility · analysis of the study data",
+    "# DISCLAIMER",
+    "# install.packages(\"gsDesign\")",
+    "",
+    "# At each completed look, compute the Z statistic for the treatment effect from the data so far",
+    "# (e.g. a two-sample t or log-rank Z, oriented so that benefit is positive), then call check_looks()",
+    "# with all looks so far. The look that reaches n_max is the final one; set final = TRUE yourself if",
+    "# the trial ends at another size.",
+    "library(gsDesign)",
+    "n_max <- 200   # planned maximum size",
+    "check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max) {",
+    "  stopifnot(length(n_observed) == length(z_observed), all(is.finite(c(n_observed, z_observed))), all(diff(c(0, n_observed)) > 0))",
+    "  if (final && length(n_observed) < 2) stop(\"No interim look was made: use the fixed-design test instead.\")",
+    "  # Boundaries for the information actually reached, with the same spending functions. The final",
+    "  # look is always at information 1; before it, the planned final look is still to come:",
+    "  information <- if (final) n_observed / max(n_observed) else n_observed / n_max",
+    "  timing_actual <- if (final) information else c(information, 1)",
+    "  g_actual <- gsDesign(k = length(timing_actual), test.type = 4, alpha = 0.025, beta = 0.1, timing = timing_actual, n.fix = 128, sfu = sfLDOF, sfl = sfHSD, sflpar = -2)",
+    "  looks <- seq_along(z_observed)",
+    "  data.frame(look = looks, size = n_observed, information = information, z = z_observed,",
+    "    efficacy_bound = g_actual$upper$bound[looks], stop_for_efficacy = z_observed >= g_actual$upper$bound[looks],",
+    "    futility_bound = g_actual$lower$bound[looks], futility_advised = z_observed < g_actual$lower$bound[looks])",
+    "}",
+    "# check_looks(n_observed = c(...), z_observed = c(...))"
+   ]
+  }
+ },
+ "two-sample power-at-size n1=13 n2=37": {"result":{"n":13,"n2":37,"total":50,"df":48,"power":0.330166018},"allocations":[["Group 1",13],["Group 2",37]]},
+ "two-sample power-at-size mode=welch sd2=20 n1=2 n2=2": {"result":{"n":2,"n2":2,"total":4,"df":1.470588235,"power":0.053560922},"allocations":[["Group 1",2],["Group 2",2]]},
+ "two-sample power-at-size n1=1": {"refused":{"code":"invalid-input","field":"n1","message":"Group 1 size must be a whole number from 2 to 1,000,000."}},
+ "two-sample power-at-size n1=999999 n2=2": {"refused":{"code":"invalid-input","field":"n1","message":"Sample size exceeds the 1,000,000-unit limit."}},
+ "two-sample power-at-size n2=50.5": {"refused":{"code":"invalid-input","field":"n2","message":"Group 2 size must be a whole number from 2 to 1,000,000."}},
+ "regression power-at-size n=4": {
+  "refused": {
+   "code": "invalid-input",
+   "field": "n",
+   "message": "Sample size must exceed the predictor count by at least two and stay within 1,000,000 observations."
+  }
+ },
+ "regression power-at-size n=5": {"result":{"n":5,"total":5,"df1":3,"df2":1,"power":0.05601376524},"allocations":[["Observations",5],["Predictor df",3]]},
+ "ancova power-at-size n1=2 n2=2 covariates=3": {"refused":{"code":"invalid-input","field":"n1","message":"Groups need at least two each and more participants than model parameters."}},
+ "vaccine-efficacy power-at-size n=5": {
+  "refused": {
+   "code": "invalid-input",
+   "field": "n",
+   "message": "With 5 cases this test can never succeed: even no case in the vaccine group is not significant."
+  }
+ },
+ "vaccine-efficacy power-at-size n=30 ratio=2": {
+  "result": {"n":30,"total":30,"critical":11,"power":0.2518530534,"size":0.01369277449,"boundaryVE":0.7105263158},
+  "allocations": [["Vaccine cases at most",11],["Placebo cases at least",19]]
+ },
+ "gsd-efficacy power-at-size n=201": {"refused":{"code":"invalid-input","field":"n","message":"Two equal groups need an even total."}},
+ "gsd-efficacy power-at-size n=10 t1=0.9 t2=0.95": {"refused":{"code":"infeasible","field":null,"message":"The interim looks of this design cannot be told apart after rounding."}},
+ "gsd-futility power-at-size n=60 power=0.8": {
+  "result": {
+   "n": 60,
+   "total": 60,
+   "power": 0.458153929,
+   "looks": [30,45,60],
+   "design": {
+    "fractions": [0.5,0.75,1],
+    "efficacy": [2.962588043,2.35901771,2.01408368],
+    "futility": [0.4487706583,1.193988111,2.01408368],
+    "drift": 1.936491673,
+    "fixedDrift": 2.801585218,
+    "inflation": 0.4777751892,
+    "alphaSpent": [0.001525322758,0.009649324954,0.025],
+    "betaSpent": [0.1786464338,0.3408537366,0.5418460805],
+    "stopH1": [0.2341949445,0.3576017194,0.4082033361],
+    "stopH0": [0.6747267691,0.2278327558,0.09744047506],
+    "expectedH1": 0.7935020979,
+    "expectedH0": 0.6056784265
+   }
+  },
+  "allocations": [["Look 1",30],["Look 2",45],["Final look",60]]
+ },
+ "gsd-futility power-at-size mode=fixed n=151": {
+  "result": {
+   "n": 151,
+   "total": 151,
+   "power": 0.922968952,
+   "looks": [76,114,151],
+   "design": {
+    "fractions": [0.5,0.75,1],
+    "efficacy": [2.962588043,2.35901771,2.01408368],
+    "futility": [0.4548477996,1.211171551,2.01408368],
+    "drift": 3.520720898,
+    "fixedDrift": 3.24151555,
+    "inflation": 1.1796875,
+    "alphaSpent": [0.001525322758,0.009649324954,0.025],
+    "betaSpent": [0.02094165058,0.04201853007,0.07703104642],
+    "stopH1": [0.3390259737,0.4600906309,0.2008833955],
+    "stopH0": [0.6769159531,0.2285348865,0.09454916041],
+    "expectedH1": 0.7154643555,
+    "expectedH0": 0.6044083018
+   }
+  },
+  "allocations": [["Look 1",76],["Look 2",114],["Final look",151]]
  }
 }

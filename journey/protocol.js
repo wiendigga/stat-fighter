@@ -22,7 +22,9 @@
 
   const sided = p => p.alternative === 'two-sided' ? 'two-sided' : 'one-sided';
   const level = p => `a ${sided(p)} significance level of ${num(p.alpha)}`;
-  const provide = (p, r, marginal = false) => `provide at least ${power(p.power)}% ${marginal ? 'marginal ' : ''}power (achieved: ${power(r.power)}%).`;
+  // The size was given and the power calculated, instead of the other way round.
+  const given = p => p.n !== undefined;
+  const provide = (p, r, marginal = false) => given(p) ? `provide ${power(r.power)}% ${marginal ? 'marginal ' : ''}power.` : `provide at least ${power(p.power)}% ${marginal ? 'marginal ' : ''}power (achieved: ${power(r.power)}%).`;
   const twoGroups = (p, r) => `${N(r.n)} participants in [test group] and ${N(r.n2)} in [reference group] (${N(r.total)} in total; allocation 1:${num(p.ratio)})`;
   const perGroup = r => `${N(r.n)} participants per group (${N(r.total)} in total)`;
   const allocated = (m, p, r) => m.allocations(r, p).map(([, v]) => v);
@@ -108,7 +110,7 @@
     'log-rank'(m, raw, p, r) {
       const hr = raw.mode === 'hazard-ratio' ? `a hazard ratio of ${num(raw.hazardRatio)}` : `a hazard ratio of ${num(Math.exp(-p.effect))} (or its reciprocal)`;
       const out = [`[Primary endpoint] (time to event) will be compared between [test group] and [reference group] with a two-sided log-rank test at α = ${num(p.alpha)}.`,
-        `Assuming ${hr} ${SOURCE} under proportional hazards and ${pc(p.allocation)}% of participants allocated to [test group], ${N(r.total)} events are required for ${power(p.power)}% power (achieved: ${power(r.power)}%; Schoenfeld approximation).`];
+        `Assuming ${hr} ${SOURCE} under proportional hazards and ${pc(p.allocation)}% of participants allocated to [test group], ${given(p) ? `${N(r.total)} events give ${power(r.power)}% power (Schoenfeld approximation).` : `${N(r.total)} events are required for ${power(p.power)}% power (achieved: ${power(r.power)}%; Schoenfeld approximation).`}`];
       const enrol = m.details(raw, p, r).enrolment.participants;
       if (enrol !== undefined) out.push(`With a median time to event of ${num(raw.controlMedian)} [time units] in [reference group], uniform accrual over ${num(raw.accrual)} [time units], ${num(raw.followUp)} [time units] of additional follow-up and ${pc(raw.loss)}% loss to follow-up per [time unit], approximately ${N(enrol)} participants need to be enrolled to observe these events (exponential model).`);
       out.push('The event count is the primary planning quantity; enrolment should be monitored against the observed number of events.');
@@ -175,16 +177,16 @@
     const names = Object.fromEntries(m.fields.spending.options.map(o => [o.value, o.label.replace(/ \([ργ]\)$/, '')]));
     const param = (fn, value) => fn === 'power' ? ` (ρ = ${num(value)})` : fn === 'hsd' ? ` (γ = ${num(value)})` : '';
     const d = r.design, x = m.details(raw, p, r), rounded = (values, digits) => list(values.map(v => v.toFixed(digits)));
-    const hazard = raw.mode === 'hazard', effect = raw.mode === 'effect';
+    const hazard = raw.mode === 'hazard', effect = raw.mode === 'effect', fixedMode = raw.mode === 'fixed';
     const what = effect ? 'number of participants' : hazard ? 'number of events' : 'size';
     const fixed = num(p.fixedSize);
     const start = effect ? `Assuming a standardised mean difference of ${num(raw.effect)} ${SOURCE} and two equal groups`
       : hazard ? `Assuming a hazard ratio of ${num(raw.hazardRatio)} ([test group] versus [reference group]) ${SOURCE} under proportional hazards, with 1:1 allocation and a one-sided log-rank test (Schoenfeld approximation)`
-      : `Starting from a fixed-design size of ${fixed} [units]`;
+      : `Starting from a fixed-design size of ${fixed} [units]${given(p) ? ` for ${power(p.power)}% power` : ''}`;
     const out = [`The comparison of [primary endpoint]${hazard ? ' (time to event)' : ''} between [test group] and [reference group] uses a group sequential design with ${p.fractions.length} analyses at ${list(p.fractions.map(f => `${pc(f)}%`))} of the ${hazard ? 'maximum number of events' : 'maximum information'}. Efficacy boundaries are derived from a ${names[p.spending]}${param(p.spending, p.spendingParameter)} alpha-spending function (one-sided overall α = ${num(p.alpha)}).`];
     if (p.futility) out.push(`Non-binding futility boundaries are derived from a ${names[p.futilitySpending]}${param(p.futilitySpending, p.futilityParameter)} beta-spending function.`);
     const bounds = `The efficacy boundaries on the Z scale are ${rounded(d.efficacy, 4)} (nominal one-sided p-values ${rounded(x.nominalP, 5)})${p.futility ? `; the futility boundaries are ${rounded(d.futility, 4)}` : ''}.`;
-    out.push(`${start}, the maximum ${what} is ${N(r.total)} for ${power(p.power)}% power (achieved: ${power(r.power)}%; inflation factor ${d.inflation.toFixed(4)} over the ${hazard ? `${fixed} events of a fixed design` : `fixed design of ${fixed}`}).`,
+    out.push(given(p) ? `${start}, a maximum ${what} of ${N(r.total)} gives ${power(r.power)}% power.${p.futility && !fixedMode ? ` The futility boundaries are those of a design planned for ${power(p.power)}% power.` : ''}` : `${start}, the maximum ${what} is ${N(r.total)} for ${power(p.power)}% power (achieved: ${power(r.power)}%; inflation factor ${d.inflation.toFixed(4)} over the ${hazard ? `${fixed} events of a fixed design` : `fixed design of ${fixed}`}).`,
       hazard ? `Analyses are planned when ${list(r.looks.map(N))} events have been observed. ${bounds}` : `Analyses are planned after ${list(r.looks.map(N))} ${effect ? 'participants' : '[units]'}. ${bounds}`,
       `The expected ${what} is ${N(x.expectedH1)} under the alternative and ${N(x.expectedH0)} under the null hypothesis.`);
     if (hazard) {
@@ -205,6 +207,7 @@
     const template = m.protocol ? (_, ...args) => m.protocol(...args, words) : templates[m.id];
     if (!template) throw new Error(`No protocol template for ${m.id}.`);
     const out = [...template(m, raw, p, r)];
+    if (given(p)) out.push(`The ${{ events: 'number of events', cases: 'number of cases' }[m.describe(p, r).kind] ?? 'sample size'} was set in advance [reason, for example feasibility], and the power was calculated for it.`);
     const d = Number(extras.dropout);
     // Only where the result's mode shows a dropout allowance: never for an event count.
     if (m.shownExtras(raw).includes('dropout') && Number.isFinite(d) && d > 0 && d < 0.9) {
@@ -215,8 +218,8 @@
     return `${out.join(' ')}\n\n${extras.disclaimer}`;
   }
 
-  // Every template here states a sample size for a target power; other questions need their own.
-  const supports = (m, objective) => objective === 'size-for-power' && Boolean(m.protocol ?? templates[m.id]);
+  // Templates cover a size for a target power and the power at a given size; other questions need their own.
+  const supports = (m, objective) => ['size-for-power', 'power-at-size'].includes(objective) && Boolean(m.protocol ?? templates[m.id]);
 
   const protocol = { text, supports, enrolment, templates };
   if (typeof module !== 'undefined') module.exports = protocol;

@@ -44,8 +44,15 @@ p_event <- sapply(lambda, function(l) { h <- l + eta; l / h * (if (A == 0) 1 - e
 sf_enrol <- ceiling(${events} / sum(c(q, 1 - q) * p_event) - 1e-9)
 cat("Participants to enrol:", sf_enrol, "\\n")`;
 
+  // Code that only a search for a size needs. When the size is given (p.n), the target, the search
+  // helper and the search itself are left out; REMOVED marks a line for snippets() to drop.
+  const REMOVED = '\0', given = p => p.n !== undefined;
+  const target = p => given(p) ? '' : `; target <- ${R(p.power)}`;
+  const search = p => given(p) ? REMOVED : searchR;
+  const forSize = (p, r, code) => given(p) ? `sf_n <- ${r.total}   # the size you entered` : code;
+
   // Helpers for code that lives with its method (src/methods/); the other builders are still here.
-  const tools = { R, alt, searchR, report, twoGroupSearch };
+  const tools = { R, alt, target, search, forSize, report, twoGroupSearch };
 
   const builders = {
     paired: (m, raw, p, r) => oneT(p, r, 'paired', `# dat: one row per pair; before and after measured on the same unit.
@@ -56,14 +63,14 @@ t.test(dat$y, mu = ${raw.mode === 'means' ? R(raw.reference) : 'reference_value)
       return {
         packages: ['pwr'], check: 'exact', note: '',
         verify: `library(pwr)
-k <- ${p.groups}; f <- ${R(p.effect)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}
-${searchR}
+k <- ${p.groups}; f <- ${R(p.effect)}; alpha <- ${R(p.alpha)}${target(p)}
+${search(p)}
 power_at <- function(n) pwr.anova.test(k = k, n = n, f = f, sig.level = alpha)$power
-# (a) Package sample size per group:
+${forSize(p, r, `# (a) Package sample size per group:
 print(pwr.anova.test(k = k, f = f, sig.level = alpha, power = target))
 # (b) Smallest whole size per group, and power at the app's size:
 n <- sf_search(power_at, ceiling(pwr.anova.test(k = k, f = f, sig.level = alpha, power = target)$n))
-sf_n <- k * n
+sf_n <- k * n`)}
 sf_power <- power_at(${r.n})
 ${report}`,
         analysis: `# dat: one row per participant; y = outcome, group = factor with ${p.groups} levels.
@@ -76,15 +83,15 @@ anova(lm(y ~ factor(group), data = dat))   # overall F-test`,
         packages: [], check: 'formula',
         note: 'No CRAN package implements this approximation. The code restates the noncentral t formula and adds a 2,000-run lm() simulation; the formula is known to be slightly optimistic in small trials.',
         verify: `# Base R restatement of the app's model, then a simulation with lm().
-d <- ${R(p.effect)}; rho2 <- ${R(p.rSquared)}; q <- ${p.covariates}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}; alt <- "${alt(p.alternative)}"
-${searchR}
+d <- ${R(p.effect)}; rho2 <- ${R(p.rSquared)}; q <- ${p.covariates}; alpha <- ${R(p.alpha)}${target(p)}; alt <- "${alt(p.alternative)}"
+${search(p)}
 power_at <- function(n1, n2) {
   df <- n1 + n2 - 2 - q; ncp <- d / sqrt(1 - rho2) / sqrt(1 / n1 + 1 / n2)
   if (alt == "two.sided") { crit <- qt(1 - alpha / 2, df); pt(crit, df, ncp, lower.tail = FALSE) + pt(-crit, df, ncp) }
   else if (alt == "greater") pt(qt(1 - alpha, df), df, ncp, lower.tail = FALSE) else pt(-qt(1 - alpha, df), df, ncp)
 }
-n_equal <- 2
-${twoGroupSearch(p.ratio, 2)}
+${forSize(p, r, `n_equal <- 2
+${twoGroupSearch(p.ratio, 2)}`)}
 sf_power <- power_at(${r.n}, ${r.n2})
 # Simulation at the app's sizes: q standard normal covariates jointly explaining R² of the outcome.
 set.seed(1989)
@@ -109,11 +116,11 @@ confint(fit)`,
       return {
         packages: ['pwr'], check: 'exact', note: '',
         verify: `library(pwr)
-rho <- ${R(p.effect)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}; alt <- "${alt(p.alternative)}"
-${searchR}
+rho <- ${R(p.effect)}; alpha <- ${R(p.alpha)}${target(p)}; alt <- "${alt(p.alternative)}"
+${search(p)}
 power_at <- function(n) pwr.r.test(n = n, r = rho, sig.level = alpha, alternative = alt)$power
-print(pwr.r.test(r = rho, sig.level = alpha, power = target, alternative = alt))
-sf_n <- sf_search(power_at, ceiling(pwr.r.test(r = rho, sig.level = alpha, power = target, alternative = alt)$n), 4)
+${forSize(p, r, `print(pwr.r.test(r = rho, sig.level = alpha, power = target, alternative = alt))
+sf_n <- sf_search(power_at, ceiling(pwr.r.test(r = rho, sig.level = alpha, power = target, alternative = alt)$n), 4)`)}
 sf_power <- power_at(${r.n})
 ${report}`,
         analysis: `# dat: one row per unit; x and y measured on each.
@@ -125,11 +132,11 @@ cor.test(dat$x, dat$y, method = "pearson")`,
       return {
         packages: ['pwr'], check: 'exact', note: '',
         verify: `library(pwr)
-u <- ${p.predictors}; f2 <- ${R(p.effect)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}
-${searchR}
+u <- ${p.predictors}; f2 <- ${R(p.effect)}; alpha <- ${R(p.alpha)}${target(p)}
+${search(p)}
 power_at <- function(N) pwr.f2.test(u = u, v = N - u - 1, f2 = f2, sig.level = alpha)$power
-print(pwr.f2.test(u = u, f2 = f2, sig.level = alpha, power = target))   # N = ceiling(v) + u + 1
-sf_n <- sf_search(power_at, ceiling(pwr.f2.test(u = u, f2 = f2, sig.level = alpha, power = target)$v) + u + 1, u + 2)
+${forSize(p, r, `print(pwr.f2.test(u = u, f2 = f2, sig.level = alpha, power = target))   # N = ceiling(v) + u + 1
+sf_n <- sf_search(power_at, ceiling(pwr.f2.test(u = u, f2 = f2, sig.level = alpha, power = target)$v) + u + 1, u + 2)`)}
 sf_power <- power_at(${r.n})
 ${report}`,
         analysis: `# dat: one row per observation; y = outcome, every other column a predictor.
@@ -144,12 +151,12 @@ summary(fit)   # the overall F-test is in the last line`,
       return {
         packages: ['pwr'], check: 'exact', note: '',
         verify: `library(pwr)
-h <- ${R(p.effect)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}; alt <- "${alt(p.alternative)}"
-${searchR}
+h <- ${R(p.effect)}; alpha <- ${R(p.alpha)}${target(p)}; alt <- "${alt(p.alternative)}"
+${search(p)}
 power_at <- function(n) pwr.2p.test(h = h, n = n, sig.level = alpha, alternative = alt)$power
-print(pwr.2p.test(h = h, sig.level = alpha, power = target, alternative = alt))
+${forSize(p, r, `print(pwr.2p.test(h = h, sig.level = alpha, power = target, alternative = alt))
 n <- sf_search(power_at, ceiling(pwr.2p.test(h = h, sig.level = alpha, power = target, alternative = alt)$n), 20)
-sf_n <- 2 * n
+sf_n <- 2 * n`)}
 sf_power <- power_at(${r.n})
 ${report}`,
         analysis: `# x1, x2 = participants with the event; n1, n2 = participants per group.
@@ -161,11 +168,11 @@ prop.test(c(x1, x2), c(n1, n2), correct = FALSE)`,
       return {
         packages: ['pwr'], check: 'exact', note: '',
         verify: `library(pwr)
-w <- ${R(p.effect)}; df <- ${p.df}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}
-${searchR}
+w <- ${R(p.effect)}; df <- ${p.df}; alpha <- ${R(p.alpha)}${target(p)}
+${search(p)}
 power_at <- function(N) pwr.chisq.test(w = w, N = N, df = df, sig.level = alpha)$power
-print(pwr.chisq.test(w = w, df = df, sig.level = alpha, power = target))
-sf_n <- sf_search(power_at, ceiling(pwr.chisq.test(w = w, df = df, sig.level = alpha, power = target)$N))
+${forSize(p, r, `print(pwr.chisq.test(w = w, df = df, sig.level = alpha, power = target))
+sf_n <- sf_search(power_at, ceiling(pwr.chisq.test(w = w, df = df, sig.level = alpha, power = target)$N))`)}
 sf_power <- power_at(${r.total})
 ${report}`,
         analysis: `# dat: one row per observation; row and col are the two classifying factors.
@@ -179,13 +186,13 @@ chisq.test(table(dat$row, dat$col), correct = FALSE)`,
       return {
         packages: ['gsDesign'], check: 'exact', note: '',
         verify: `library(gsDesign)
-${flip ? '# Lower proportions are better: compare the proportions WITHOUT the event, so higher is better.\n' : ''}p1 <- ${R(p1)}; p2 <- ${R(p2)}; delta0 <- ${R(d0)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}
-${searchR}
+${flip ? '# Lower proportions are better: compare the proportions WITHOUT the event, so higher is better.\n' : ''}p1 <- ${R(p1)}; p2 <- ${R(p2)}; delta0 <- ${R(d0)}; alpha <- ${R(p.alpha)}${target(p)}
+${search(p)}
 power_at <- function(n1, n2) nBinomial(p1 = p1, p2 = p2, delta0 = delta0, alpha = alpha, ratio = n2 / n1, sided = 1, scale = "Difference", n = n1 + n2)
-# (a) Package total sample size (Farrington–Manning, ratio = reference / test):
+${forSize(p, r, `# (a) Package total sample size (Farrington–Manning, ratio = reference / test):
 print(nBinomial(p1 = p1, p2 = p2, delta0 = delta0, alpha = alpha, beta = 1 - target, ratio = ${R(p.ratio)}, sided = 1, scale = "Difference"))
 n_equal <- ceiling(nBinomial(p1 = p1, p2 = p2, delta0 = delta0, alpha = alpha, beta = 1 - target, ratio = 1, sided = 1, scale = "Difference") / 2)
-${twoGroupSearch(p.ratio)}
+${twoGroupSearch(p.ratio)}`)}
 sf_power <- power_at(${r.n}, ${r.n2})
 ${report}`,
         analysis: `# x1, n1 = events and participants in the test group; x2, n2 in the reference group.
@@ -201,11 +208,11 @@ ciBinomial(x1 = x1, x2 = x2, n1 = n1, n2 = n2, alpha = ${R(2 * p.alpha)})    # t
       return {
         packages: ['gsDesign'], check: 'exact', note: '',
         verify: `library(gsDesign)
-hr <- ${R(hr)}; q <- ${R(q)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}
-${searchR}
+hr <- ${R(hr)}; q <- ${R(q)}; alpha <- ${R(p.alpha)}${target(p)}
+${search(p)}
 power_at <- function(D) nEvents(hr = hr, alpha = alpha, n = D, ratio = q / (1 - q), sided = 2, tbl = TRUE)$Power
-print(nEvents(hr = hr, alpha = alpha, beta = 1 - target, ratio = q / (1 - q), sided = 2))   # Schoenfeld events
-sf_n <- sf_search(power_at, ceiling(nEvents(hr = hr, alpha = alpha, beta = 1 - target, ratio = q / (1 - q), sided = 2)), 10)
+${forSize(p, r, `print(nEvents(hr = hr, alpha = alpha, beta = 1 - target, ratio = q / (1 - q), sided = 2))   # Schoenfeld events
+sf_n <- sf_search(power_at, ceiling(nEvents(hr = hr, alpha = alpha, beta = 1 - target, ratio = q / (1 - q), sided = 2)), 10)`)}
 sf_power <- power_at(${r.total})
 ${report}${enrol}`,
         analysis: `# dat: one row per participant; time = follow-up time, status = 1 for an event, 0 if censored;
@@ -227,15 +234,15 @@ cat("Participants to enrol:", sf_enrol, "\\n")` : '';
       return {
         packages: [], check: 'exact', note: '',
         verify: `# Exact conditional binomial test, written in base R independently of the app.
-ve <- ${R(p.ve)}; ve0 <- ${R(p.ve0)}; ratio <- ${R(p.ratio)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}
+ve <- ${R(p.ve)}; ve0 <- ${R(p.ve0)}; ratio <- ${R(p.ratio)}; alpha <- ${R(p.alpha)}${target(p)}
 pi0 <- ratio * (1 - ve0) / (ratio * (1 - ve0) + 1); pi1 <- ratio * (1 - ve) / (ratio * (1 - ve) + 1)
 power_at <- function(T) {
   c <- qbinom(alpha, T, pi0); if (pbinom(c, T, pi0) > alpha) c <- c - 1
   if (c < 0) 0 else pbinom(c, T, pi1)
 }
-# Smallest total after which power stays at or above the target for the next 100 totals:
+${forSize(p, r, `# Smallest total after which power stays at or above the target for the next 100 totals:
 pw <- sapply(1:(${r.total} + 200), power_at); sf_n <- NA
-for (T in seq_along(pw)) if (T + 100 <= length(pw) && all(pw[T:(T + 100)] >= target)) { sf_n <- T; break }
+for (T in seq_along(pw)) if (T + 100 <= length(pw) && all(pw[T:(T + 100)] >= target)) { sf_n <- T; break }`)}
 sf_power <- power_at(${r.total})
 ${report}${enrol}`,
         analysis: `# x_vaccine = cases in the vaccine group; total_cases = cases in both groups.
@@ -251,25 +258,25 @@ rev(ve_limits)`,
     },
     'negative-binomial'(m, raw, p, r) {
       const viaPackage = p.nullRatio === 1;
-      const common = `rate0 <- ${R(p.rate0)}; RR <- ${R(p.rateRatio)}; k <- ${R(p.dispersion)}; t <- ${R(p.followUp)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}`;
+      const common = `rate0 <- ${R(p.rate0)}; RR <- ${R(p.rateRatio)}; k <- ${R(p.dispersion)}; t <- ${R(p.followUp)}; alpha <- ${R(p.alpha)}${target(p)}`;
       return {
         packages: viaPackage ? ['MKpower'] : ['MASS'], check: viaPackage ? 'exact' : 'formula',
         note: viaPackage ? 'MKpower approach = 2 uses the variance at the planned rates for both terms, as the app does (Zhu and Lakatos method 1).' : 'With a null rate ratio other than 1, no package call matches; the code restates the Wald formula and adds a glm.nb() simulation.',
         verify: viaPackage ? `library(MKpower)
 ${common}
-${searchR}
+${search(p)}
 power_at <- function(n0, n1) power.nb.test(n = n0, mu0 = rate0, RR = RR, theta = 1 / k, duration = t, ssize.ratio = n1 / n0, sig.level = alpha, alternative = "one.sided", approach = 2)$power
-print(power.nb.test(mu0 = rate0, RR = RR, theta = 1 / k, duration = t, ssize.ratio = ${R(p.ratio)}, sig.level = alpha, power = target, alternative = "one.sided", approach = 2))
+${forSize(p, r, `print(power.nb.test(mu0 = rate0, RR = RR, theta = 1 / k, duration = t, ssize.ratio = ${R(p.ratio)}, sig.level = alpha, power = target, alternative = "one.sided", approach = 2))
 n_equal <- ceiling(power.nb.test(mu0 = rate0, RR = RR, theta = 1 / k, duration = t, ssize.ratio = 1, sig.level = alpha, power = target, alternative = "one.sided", approach = 2)$n)
-${twoGroupSearch(p.ratio)}
+${twoGroupSearch(p.ratio)}`)}
 sf_power <- power_at(${r.n}, ${r.n2})
 ${report}` : `# Base R restatement of the app's Wald test on log RR (H0: RR >= RR0), then a glm.nb() simulation.
 library(MASS)
 ${common}; RR0 <- ${R(p.nullRatio)}
-${searchR}
+${search(p)}
 power_at <- function(n0, n1) { V <- (1 / (rate0 * t) + k) / n0 + (1 / (rate0 * RR * t) + k) / n1; pnorm((log(RR0) - log(RR)) / sqrt(V) - qnorm(1 - alpha)) }
-n_equal <- 2
-${twoGroupSearch(p.ratio)}
+${forSize(p, r, `n_equal <- 2
+${twoGroupSearch(p.ratio)}`)}
 sf_power <- power_at(${r.n}, ${r.n2})
 set.seed(1989)
 n0 <- ${r.n}; n1 <- ${r.n2}
@@ -295,12 +302,12 @@ exp(cbind(rate_ratio = coef(fit), confint.default(fit, level = ${R(1 - 2 * p.alp
       return {
         packages: ['pwr'], check: 'exact', note: '',
         verify: `library(pwr)
-d <- ${R(p.effect)}; m <- ${p.comparisons}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}; alt <- "${alt(p.alternative)}"
-${searchR}
+d <- ${R(p.effect)}; m <- ${p.comparisons}; alpha <- ${R(p.alpha)}${target(p)}; alt <- "${alt(p.alternative)}"
+${search(p)}
 power_at <- function(n) pwr.t.test(n = n, d = d, sig.level = alpha / m, type = "two.sample", alternative = alt)$power
-print(pwr.t.test(d = d, sig.level = alpha / m, power = target, type = "two.sample", alternative = alt))
+${forSize(p, r, `print(pwr.t.test(d = d, sig.level = alpha / m, power = target, type = "two.sample", alternative = alt))
 n <- sf_search(power_at, ceiling(pwr.t.test(d = d, sig.level = alpha / m, power = target, type = "two.sample", alternative = alt)$n))
-sf_n <- 2 * n
+sf_n <- 2 * n`)}
 sf_power <- power_at(${r.n})
 ${report}`,
         analysis: `# p_values: the ${p.comparisons} raw p-values of the prespecified comparisons, in a fixed order.
@@ -314,12 +321,12 @@ p.adjust(p_values, method = "bonferroni")   # reject where the adjusted p-value 
         packages: ['PowerTOST'], check: 'exact', note: '',
         verify: `library(PowerTOST)
 # On the SD scale (CV = 1): margin and expected difference in SD units, higher is better.
-margin <- ${R(-p.margin)}; theta0 <- ${R(p.direction * p.effect)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}
-${searchR}
+margin <- ${R(-p.margin)}; theta0 <- ${R(p.direction * p.effect)}; alpha <- ${R(p.alpha)}${target(p)}
+${search(p)}
 power_at <- function(n) power.noninf(alpha = alpha, logscale = FALSE, margin = margin, theta0 = theta0, CV = 1, n = 2 * n, design = "parallel")
-print(sampleN.noninf(alpha = alpha, targetpower = target, logscale = FALSE, margin = margin, theta0 = theta0, CV = 1, design = "parallel", print = FALSE))
+${forSize(p, r, `print(sampleN.noninf(alpha = alpha, targetpower = target, logscale = FALSE, margin = margin, theta0 = theta0, CV = 1, design = "parallel", print = FALSE))
 n <- sf_search(power_at, sampleN.noninf(alpha = alpha, targetpower = target, logscale = FALSE, margin = margin, theta0 = theta0, CV = 1, design = "parallel", print = FALSE)[["Sample size"]] / 2)
-sf_n <- 2 * n
+sf_n <- 2 * n`)}
 sf_power <- power_at(${r.n})
 ${report}`,
         analysis: `# dat: one row per participant; y = outcome, group = factor with levels "reference", "test".
@@ -334,12 +341,12 @@ t.test(y ~ group, data = dat, var.equal = TRUE, mu = ${raw.benefit === 'lower' ?
         packages: ['PowerTOST'], check: 'exact', note: '',
         verify: `library(PowerTOST)
 # On the SD scale (CV = 1): expected difference and bounds in SD units.
-theta0 <- ${R(p.effect)}; theta1 <- ${R(p.lower)}; theta2 <- ${R(p.upper)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}
-${searchR}
+theta0 <- ${R(p.effect)}; theta1 <- ${R(p.lower)}; theta2 <- ${R(p.upper)}; alpha <- ${R(p.alpha)}${target(p)}
+${search(p)}
 power_at <- function(n) power.TOST(alpha = alpha, logscale = FALSE, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = 1, n = 2 * n, design = "parallel")
-print(sampleN.TOST(alpha = alpha, targetpower = target, logscale = FALSE, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = 1, design = "parallel", print = FALSE))
+${forSize(p, r, `print(sampleN.TOST(alpha = alpha, targetpower = target, logscale = FALSE, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = 1, design = "parallel", print = FALSE))
 n <- sf_search(power_at, sampleN.TOST(alpha = alpha, targetpower = target, logscale = FALSE, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = 1, design = "parallel", print = FALSE)[["Sample size"]] / 2)
-sf_n <- 2 * n
+sf_n <- 2 * n`)}
 sf_power <- power_at(${r.n})
 ${report}`,
         analysis: `# dat: one row per participant; y = outcome, group = factor with levels "test", "reference".
@@ -360,11 +367,11 @@ ci[1] > lower && ci[2] < upper`,
     return {
       packages: ['pwr'], check: 'exact', note: '', analysis, simulate,
       verify: `library(pwr)
-d <- ${R(p.effect)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}; alt <- "${alt(p.alternative)}"
-${searchR}
+d <- ${R(p.effect)}; alpha <- ${R(p.alpha)}${target(p)}; alt <- "${alt(p.alternative)}"
+${search(p)}
 power_at <- function(n) pwr.t.test(n = n, d = d, sig.level = alpha, type = "${type}", alternative = alt)$power
-print(pwr.t.test(d = d, sig.level = alpha, power = target, type = "${type}", alternative = alt))
-sf_n <- sf_search(power_at, ceiling(pwr.t.test(d = d, sig.level = alpha, power = target, type = "${type}", alternative = alt)$n))
+${forSize(p, r, `print(pwr.t.test(d = d, sig.level = alpha, power = target, type = "${type}", alternative = alt))
+sf_n <- sf_search(power_at, ceiling(pwr.t.test(d = d, sig.level = alpha, power = target, type = "${type}", alternative = alt)$n))`)}
 sf_power <- power_at(${r.n})
 ${report}`,
     };
@@ -381,14 +388,14 @@ ${report}`,
         ? 'No CRAN package implements Noether’s formula for this effect measure. The code restates it and simulates the exact test under normal paired differences with the same θ.'
         : 'No CRAN package implements Noether’s formula. The code restates it and simulates the test under a normal shift with the same θ; the simulated power is about 3 percentage points higher, so the formula is conservative there.',
       verify: `# Base R restatement of Noether's large-sample formula, then a simulation with wilcox.test().
-theta <- ${R(theta)}; alpha <- ${R(p.alpha)}; target <- ${R(p.power)}; alt <- "${alt(p.alternative)}"
-${searchR}
+theta <- ${R(theta)}; alpha <- ${R(p.alpha)}${target(p)}; alt <- "${alt(p.alternative)}"
+${search(p)}
 power_at <- function(n) {
   shift <- (theta - 0.5) * sqrt(${mult} * n)
   if (alt == "two.sided") pnorm(shift - qnorm(1 - alpha / 2)) + pnorm(-shift - qnorm(1 - alpha / 2))
   else if (alt == "greater") pnorm(shift - qnorm(1 - alpha)) else pnorm(-shift - qnorm(1 - alpha))
 }
-sf_n <- ${paired ? '' : '2 * '}sf_search(power_at, ${lo}, ${lo})
+${forSize(p, r, `sf_n <- ${paired ? '' : '2 * '}sf_search(power_at, ${lo}, ${lo})`)}
 sf_power <- power_at(${r.n})
 # Simulation at the app's size: ${paired ? 'normal paired differences with P(D1 + D2 > 0) = theta' : 'two normal groups with P(X1 > X2) = theta'}.
 set.seed(1989)
@@ -413,12 +420,12 @@ wilcox.test(y ~ group, data = dat)`,
       packages: ['PowerTOST'], check: 'exact', note: '',
       verify: `library(PowerTOST)
 theta0 <- ${R(gmr)}; theta1 <- ${R(lower)}; theta2 <- ${R(upper)}; CV <- ${R(cv)}   # ${crossover ? 'within-subject' : 'total'} CV
-alpha <- ${R(p.alpha)}; target <- ${R(p.power)}
-${searchR}
+alpha <- ${R(p.alpha)}${target(p)}
+${search(p)}
 power_at <- function(n) power.TOST(alpha = alpha, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = CV, n = 2 * n, design = "${design}")
-print(sampleN.TOST(alpha = alpha, targetpower = target, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = CV, design = "${design}", print = FALSE))
+${forSize(p, r, `print(sampleN.TOST(alpha = alpha, targetpower = target, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = CV, design = "${design}", print = FALSE))
 n <- sf_search(power_at, sampleN.TOST(alpha = alpha, targetpower = target, theta0 = theta0, theta1 = theta1, theta2 = theta2, CV = CV, design = "${design}", print = FALSE)[["Sample size"]] / 2)
-sf_n <- 2 * n   # ${crossover ? 'n subjects per sequence' : 'n per group'}
+sf_n <- 2 * n   # ${crossover ? 'n subjects per sequence' : 'n per group'}`)}
 sf_power <- power_at(${r.n})
 ${report}`,
       analysis: crossover
@@ -450,11 +457,11 @@ exp(t.test(log(y) ~ group, data = dat, var.equal = TRUE, conf.level = ${R(1 - 2 
       verify: `library(gsDesign)
 alpha <- ${R(p.alpha)}; target <- ${R(p.power)}; timing <- c(${p.fractions.map(R).join(', ')})
 # Fixed-design size: ${raw.mode === 'effect' ? 'participants for a two-sample z-test of this standardised effect' : raw.mode === 'hazard' ? 'Schoenfeld events for this hazard ratio' : 'as entered'}.
-n_fix <- ${R(p.fixedSize)}
+n_fix <- ${R(p.fixedSize)}${given(p) ? `   # ${futility || raw.mode === 'fixed' ? 'planned for the target power above' : 'for the target above, which only scales the design: the power at your size does not depend on it'}` : ''}
 g <- gsDesign(k = ${k}, test.type = ${futility ? 4 : 1}, alpha = alpha, beta = 1 - target, timing = timing, n.fix = n_fix, ${sfu}${sfl})
 print(g)
 cat("Efficacy bounds (Z):", round(g$upper$bound, 4), "\\n")${futility ? '\ncat("Futility bounds (Z):", round(g$lower$bound, 4), "\\n")' : ''}
-sf_n <- ${p.evenTotal ? '2 * ceiling(g$n.I[' + k + '] / 2 - 1e-9)   # even total for two equal groups' : `ceiling(g$n.I[${k}] - 1e-9)`}
+${forSize(p, r, `sf_n <- ${p.evenTotal ? '2 * ceiling(g$n.I[' + k + '] / 2 - 1e-9)   # even total for two equal groups' : `ceiling(g$n.I[${k}] - 1e-9)`}`)}
 N <- ${r.total}
 pr <- gsProbability(k = ${k}, theta = g$delta, n.I = N * timing, a = ${futility ? 'g$lower$bound' : `rep(-20, ${k})`}, b = g$upper$bound)
 sf_power <- sum(pr$upper$prob[, 1])
@@ -497,6 +504,7 @@ check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max
     const build = m.rcode ? (_, ...args) => m.rcode(...args, tools) : builders[m.id];
     if (!build) throw new Error(`No R code for ${m.id}.`);
     const s = build(m, raw, p, r);
+    s.verify = s.verify.replaceAll(`${REMOVED}\n`, '');
     const installs = s.packages.filter(pkg => !['MASS', 'survival'].includes(pkg));
     const analysisPackages = [...new Set([...s.analysis.matchAll(/library\((\w+)\)/g)].map(x => x[1]))].filter(pkg => !['MASS', 'survival'].includes(pkg));
     const disclaimer = extras.disclaimer ?? '';
@@ -507,8 +515,8 @@ check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max
       simulate: s.simulate, exercise: s.exercise ?? '', simTolerance: s.simTolerance ?? 0.02, packages: s.packages, check: s.check, note: s.note, status: statusText(s, names),
     };
   }
-  // Like the protocol templates: R code exists for sample sizes for a target power.
-  const supports = (m, objective) => objective === 'size-for-power' && Boolean(m.rcode ?? builders[m.id]);
+  // Like the protocol templates: for a target power and for a given size.
+  const supports = (m, objective) => ['size-for-power', 'power-at-size'].includes(objective) && Boolean(m.rcode ?? builders[m.id]);
 
   const rcode = { snippets, supports, checkedOn, versions };
   if (typeof module !== 'undefined') module.exports = rcode;

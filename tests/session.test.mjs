@@ -91,11 +91,7 @@ test('every method gives a full set of reports from its session', () => {
 test('a result offers only the reports that fit its question', () => {
   const { createRegistry } = require('../src/methods/registry.js'), own = createRegistry(), base = methods['one-sample'];
   own.register(require('./fixtures/mean-precision.js')(stats));
-  // The same test, asked the other way round: no target, so nothing to ask "what if" about.
-  own.register({ ...base, version: base.version, solve: null, defaults: { ...base.defaults, n: '20' }, fields: { ...base.fields, n: { label: 'Sample size' } }, objectives: { 'power-at-size': {
-    inputs: raw => [...base.inputFields(raw), 'n', 'alpha', 'alternative'], tuningFields: ['n', 'alpha'],
-    normalize: raw => ({ ...base.normalize(raw), n: Number(raw.n) }), solve: (x, p) => x.tPowerAt('one-sample', p), criterion: (p, r) => ({ achieved: r.power }),
-  } } });
+  own.register(base);
   const s = start({ methods: own.methods });
   s.select('mean-precision'); assert.equal(s.state.objective, 'size-for-precision'); assert.ok(s.calculate().ok);
   let r = s.report();
@@ -103,12 +99,24 @@ test('a result offers only the reports that fit its question', () => {
   assert.deepEqual([r.criterion.label, r.criterion.text, r.criterion.targetText, r.criterion.share], ['INTERVAL WIDTH', '3.98008', 'at most 4', false]);
   assert.match(r.text(), /Achieved interval width: 3\.98008; target: at most 4/); assert.doesNotMatch(r.text(), /power|alpha|undefined|NaN/i);
   assert.deepEqual(s.advice(), []); assert.match(s.link(), /^#arena\?v=2&.*objective=size-for-precision.*run=1$/);
-  s.select('one-sample'); assert.ok(s.calculate().ok); r = s.report();
-  assert.deepEqual(r.offers, { planning: true, curve: true, whatIf: false, protocol: false, rcode: false });
-  assert.equal(r.criterion.targetText, ''); assert.ok(r.curve().length > 5); assert.doesNotMatch(r.text(), /target|undefined|NaN/i);
-  assert.ok(r.receipt().some(([label, value]) => label === 'Sample size' && value === '20'));
+  s.select('one-sample'); s.ask('power-at-size'); s.edit({ n: '20' }); assert.ok(s.calculate().ok); r = s.report();
+  assert.deepEqual(r.offers, { planning: true, curve: true, whatIf: false, protocol: true, rcode: true });
+  assert.equal(r.criterion.targetText, ''); assert.ok(r.curve().length > 5); assert.doesNotMatch(r.text(), /target|undefined|NaN|Required/i);
+  assert.doesNotMatch(r.rcode().verify, /target|undefined|NaN/); assert.match(r.protocol().value, /20 evaluable observations provide 56\.5% power\..*set in advance/);
+  assert.ok(r.receipt().some(([label, value]) => label === 'Number of observations' && value === '20'));
   // Two questions about one method: the answer to one is never shown as an outdated answer to the other.
-  const two = createRegistry(); two.register({ ...base, objectives: { ...base.objectives, 'power-at-size': own.methods['one-sample'].objectives['power-at-size'] }, defaults: own.methods['one-sample'].defaults, fields: own.methods['one-sample'].fields });
-  const both = start({ methods: two.methods }); both.calculate(); both.open(queryOf('#arena?v=2&test=one-sample&objective=power-at-size&n=25'));
-  assert.equal(both.state.outcome, null); assert.equal(both.calculate().record.summary.total, 25);
+  s.open(queryOf('#arena?v=1&test=one-sample&effect=0.5')); assert.equal(s.state.outcome, null); assert.equal(s.state.objective, 'size-for-power');
+});
+
+test('changing the question keeps the assumptions, starts from the size just found, and is remembered', () => {
+  const s = start(); s.select('two-sample'); s.edit({ effect: '0.4', ratio: '2' }); s.calculate();
+  const { n, n2, power } = s.state.outcome.result;
+  s.ask('power-at-size'); assert.equal(s.state.outcome, null); assert.deepEqual([s.state.draft.effect, s.state.draft.n1, s.state.draft.n2], ['0.4', String(n), String(n2)]);
+  assert.equal(s.calculate().record.summary.criterion.achieved, power); assert.match(s.link(), /^#arena\?v=2&.*objective=power-at-size.*n1=\d+&n2=\d+.*run=1$/);
+  assert.doesNotMatch(s.link(), /[?&](power|ratio)=/);
+  s.edit({ n1: '30', n2: '30' }); s.calculate(); assert.ok(s.advice().some(x => /^Power 33\.\d+% misses/.test(x)), s.advice().join());
+  const again = start(); again.restore(JSON.parse(JSON.stringify(s.snapshot()))); assert.equal(again.state.objective, 'power-at-size'); assert.equal(again.stateOf('paired').objective, 'size-for-power');
+  // Sizes that were typed in are not replaced.
+  s.ask('size-for-power'); s.calculate(); s.ask('power-at-size'); assert.equal(s.state.draft.n1, '30');
+  s.ask('size-for-precision'); assert.equal(s.state.objective, 'power-at-size');
 });
