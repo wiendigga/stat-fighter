@@ -51,9 +51,10 @@
     if (p.power < .8) out.push(`Power ${pct(p.power)} misses a real effect more than one time in five.`);
     if (p.ratio !== undefined && (p.ratio > 3 || p.ratio < 1 / 3)) out.push('Allocation beyond 3:1 buys the same power with a lot more total sample.');
     if (!m.marginPlanning && p.alpha > .05) out.push(`Alpha ${p.alpha} is lenient. Check what your field and reviewers accept.`);
-    if (r && !['events', 'units'].includes(kit.state.outcome.summary.kind)) {
-      const smallest = Math.min(r.n, r.n2 || r.n);
-      if (smallest < 10) out.push(`Only ${smallest} per group. Approximations and normality checks get shaky this small.`);
+    const { groups, unit } = r ? kit.state.outcome.summary : { groups: [] };
+    if (groups.length) {
+      const smallest = Math.min(...groups.map(g => g.size));
+      if (smallest < 10) out.push(`Only ${smallest} ${groups.length > 1 ? 'per group' : unit}. Approximations and normality checks get shaky this small.`);
     }
     out.push(...(m.advice?.(p, r) ?? []));
     return out;

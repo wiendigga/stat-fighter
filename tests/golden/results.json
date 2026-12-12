@@ -3436,7 +3436,7 @@
    "The efficacy boundaries on the Z scale are 2.9626, 2.3590 and 2.0141 (nominal one-sided p-values 0.00153, 0.00916 and 0.02200).",
    "The expected number of participants is 131 under the alternative and 172 under the null hypothesis.",
    "If the actual information fractions differ from those planned, boundaries will be recalculated with the same spending function.",
-   "Allowing for 10% of participants without analysable data, 192 participants will be enrolled.",
+   "Allowing for 10% of participants without analysable data, 192 participants will be enrolled (96 + 96).",
    "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
    "",
    "DISCLAIMER"
@@ -4175,7 +4175,7 @@
    "The efficacy boundaries on the Z scale are 2.9626, 2.3590 and 2.0141 (nominal one-sided p-values 0.00153, 0.00916 and 0.02200); the futility boundaries are 0.4548, 1.2112 and 2.0141.",
    "The expected number of participants is 133 under the alternative and 110 under the null hypothesis.",
    "If the actual information fractions differ from those planned, boundaries will be recalculated with the same spending functions.",
-   "Allowing for 10% of participants without analysable data, 203 participants will be enrolled.",
+   "Allowing for 10% of participants without analysable data, 204 participants will be enrolled (102 + 102).",
    "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
    "",
    "DISCLAIMER"
@@ -5720,7 +5720,7 @@
    "The efficacy boundaries on the Z scale are 5.6126, 3.8875 and 0.8417 (nominal one-sided p-values 0.00000, 0.00005 and 0.19998); the futility boundaries are 0.4281, 0.2933 and 0.8417.",
    "The expected number of participants is 62 under the alternative and 33 under the null hypothesis.",
    "If the actual information fractions differ from those planned, boundaries will be recalculated with the same spending functions.",
-   "Allowing for 10% of participants without analysable data, 129 participants will be enrolled.",
+   "Allowing for 10% of participants without analysable data, 130 participants will be enrolled (65 + 65).",
    "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
    "",
    "DISCLAIMER"

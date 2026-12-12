@@ -43,6 +43,18 @@ Title → World → District select → Challenge card → Arena. Tap a district
 
 Portraits come in three sizes: full size in `assets/` (precached for offline use), half size in `assets/web/` (what pages request), and 192 × 288 thumbnails in `assets/thumb/` for tiles and avatars. After adding or replacing a portrait, run `scripts/make-thumbs.sh` (needs ImageMagick) and add the new files to `sw.js`.
 
+The calculation layer is independent of the interface and runs in Node without a page:
+
+| File | What it does |
+| --- | --- |
+| `stats.js` | Numerical engine |
+| `src/application/calculate.js` | The one way from inputs to a result: a request (method, objective, inputs) in, a checked record or a coded error out |
+| `src/application/enrolment.js` | Dropout allowance, and enrolment from events or cases |
+| `src/application/links.js` | Writes and reads arena links |
+| `journey/methods.js` | The methods: fields, input modes, validation and which objectives they answer |
+
+An *objective* is the question asked. All methods answer "which size for this power?" today. The contract also has "which power at this size?" and "which size for this precision?", and the shared code makes no assumption that a design has power. `tests/application.test.mjs` defines a small method for a confidence interval that shows what is needed.
+
 The screens are classic scripts in `journey/screens/`, sharing state through `journey/core.js`; `journey/journey.js` is the router.
 
 Not sure which fighter you need? **Find my fighter** on the title screen opens the Matchmaker: up to three questions (what you want to show, the kind of outcome, the design) lead to a fighter, or to Quick Select when no fighter covers the combination. The rules live in `content.matchmaker` and are tested so that every fighter is reachable.

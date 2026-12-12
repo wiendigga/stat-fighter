@@ -11,6 +11,12 @@ Corrections to the calculations. Opening an older link or hi-score entry recalcu
 - **Towel.** With extreme futility spending the reported design could miss its target power. Example: 102 with power 49.6% for a target of 50% is now 116.
 - **Bell and Towel.** Designs so small that two looks would fall at the same size after rounding are refused. Interims exactly 5% apart (such as 0.90 and 0.95) are accepted.
 
+- **Bell and Towel, dropout allowance.** In effect-size mode the enrolment is rounded up per group, so both groups stay equal. Example: 182 with 10% dropout was 203 and is now 204 (102 + 102). The planned size is unchanged.
+
+### Links
+
+- Links carry only the inputs that count in the chosen mode, so they are shorter and no longer include values typed in other modes. All earlier links still open with the same inputs.
+
 ### Reports
 
 - A result is shown, saved or shared only after a final check of its numbers and power. The what-if table gives the actual reason when a target has no answer.
@@ -18,10 +24,13 @@ Corrections to the calculations. Opening an older link or hi-score entry recalcu
 - An invalid enrolment input is left out of the R code, as it already was in the protocol text.
 - R code: Welch works for ratios below one, and `check_looks()` for Bell and Towel works at the final look.
 - The R status line and the protocol sentence no longer suggest that your own inputs were checked in R.
+- Corner advice about very small samples names what is counted and no longer speaks of groups for designs without groups.
 - The power curve's text description no longer claims that power rises steadily.
 
 ### Development
 
+- `src/application/` holds the single path from inputs to a checked result, the enrolment arithmetic and the link format, independent of the interface. A method states which questions it can answer; a design need not have power.
+- Protocol text and R code read numbers by name, so labels can change freely.
 - `npm run check:r` fails on missing or non-finite R output, also compares futility bounds, and has a `--compare` mode.
 - The R reference for Welch tries every size instead of repeating the app's search.
 - `npm run check` runs the tests, a golden record of 208 cases, a site build and a check of its files; `-- --browser` adds the browser checks in a headless browser. Pull requests run the same checks.

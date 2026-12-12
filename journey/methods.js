@@ -897,7 +897,7 @@
     signed: false,
     distinctModes: true,
     kind: p => ({ hazard: 'events', effect: 'participants' }[p.mode] ?? 'units'),
-    groupSizes: () => [],
+    groupSizes: (p, r) => p.mode === 'effect' ? [['Group 1', r.total / 2], ['Group 2', r.total / 2]] : [],
     unit: 'participants or events',
     totalLabel: 'MAXIMUM SIZE AT THE FINAL LOOK',
     scoreLabel: 'MAXIMUM SAMPLE SIZE',

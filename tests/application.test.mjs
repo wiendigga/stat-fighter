@@ -57,10 +57,11 @@ test('every mode has a structured result whose groups add up', () => {
     assert.equal(s.total, r.total, label); assert.equal(s.unit, m.labelsFor({ ...m.defaults, mode }).unit, label);
     assert.deepEqual(s.criterion, { measure: 'power', relation: 'at-least', target: p.power, achieved: r.power }, label);
     if (s.groups.length) assert.equal(s.groups.reduce((a, g) => a + g.size, 0), s.total, label);
-    if (!s.looks) assert.equal(s.groups.length > 0, ['participants', 'pairs'].includes(s.kind), label);
+    assert.equal(s.groups.length > 0, ['participants', 'pairs'].includes(s.kind), label);
     assert.equal(Boolean(s.looks), m.id.startsWith('gsd-'), label);
   }
   assert.deepEqual(ask('two-sample', { ratio: '2' }).record.summary.groups, [{ label: 'Group 1', size: 48 }, { label: 'Group 2', size: 96 }]);
+  assert.deepEqual(ask('gsd-efficacy').record.summary.groups.map(g => g.size), [86, 86]);
   assert.equal(ask('anova', { groups: '5' }).record.summary.groups.length, 5);
 });
 
