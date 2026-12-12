@@ -40,8 +40,8 @@ test('every method and input mode gives a complete protocol paragraph', () => {
 });
 
 test('the R appendix is mentioned only when the R check reproduces the method', () => {
-  assert.match(make('two-sample', 'effect', {}, true).text, /reproduced with the R code/);
-  assert.doesNotMatch(make('two-sample', 'effect', {}, false).text, /reproduced with the R code/);
+  assert.match(make('two-sample', 'effect', {}, true).text, /R code to check them/);
+  assert.doesNotMatch(make('two-sample', 'effect', {}, false).text, /R code to check them/);
 });
 
 test('dropout sentence uses the arena enrol numbers', () => {
@@ -56,13 +56,13 @@ test('app version in content.js equals package.json', () => {
 });
 
 test('snapshot: Maverick, means mode', () => {
-  assert.equal(make('two-sample', 'means', { dropout: '0.1' }).text, `The primary endpoint, [primary endpoint], will be compared between [test group] and [reference group] using a two-sample t-test with pooled variance at a two-sided significance level of 0.05. Assuming means of 105 and 100 [units] (difference 5) and a common standard deviation of 10 [source of the assumption], corresponding to a standardised effect of d = 0.5, 64 participants in [test group] and 64 in [reference group] (128 in total; allocation 1:1) provide at least 80.0% power (achieved: 80.1%). The calculation uses the noncentral t distribution and assumes normally distributed outcomes. Allowing for 10% of participants without analysable data, 144 participants will be enrolled (72 + 72). Calculations were performed with Stat Fighter ’89 version ${content.version} (engine ${stats.version}, method ${methods['two-sample'].version}) and can be reproduced with the R code in the appendix.
+  assert.equal(make('two-sample', 'means', { dropout: '0.1' }).text, `The primary endpoint, [primary endpoint], will be compared between [test group] and [reference group] using a two-sample t-test with pooled variance at a two-sided significance level of 0.05. Assuming means of 105 and 100 [units] (difference 5) and a common standard deviation of 10 [source of the assumption], corresponding to a standardised effect of d = 0.5, 64 participants in [test group] and 64 in [reference group] (128 in total; allocation 1:1) provide at least 80.0% power (achieved: 80.1%). The calculation uses the noncentral t distribution and assumes normally distributed outcomes. Allowing for 10% of participants without analysable data, 144 participants will be enrolled (72 + 72). Calculations were performed with Stat Fighter ’89 version ${content.version} (engine ${stats.version}, method ${methods['two-sample'].version}); R code to check them is given in the appendix.
 
 ${content.disclaimer.copy}`);
 });
 
 test('snapshot: Switch, defaults', () => {
-  assert.equal(make('tost-crossover', 'effect').text, `Average bioequivalence of [test] and [reference] for [pharmacokinetic parameter] will be assessed in a 2×2 crossover design on the log scale with two one-sided t-tests at α = 0.05, assuming no carry-over; bioequivalence is concluded if the 90% confidence interval for the geometric mean ratio lies within 80–125%. Assuming a true geometric mean ratio of 0.95 and a within-subject coefficient of variation of 30% [source of the assumption], 40 subjects (20 per sequence) provide at least 80.0% power (achieved: 81.6%). The calculation covers one parameter; joint power for several parameters (e.g. AUC and Cmax) is lower. Calculations were performed with Stat Fighter ’89 version ${content.version} (engine ${stats.version}, method ${methods['tost-crossover'].version}) and can be reproduced with the R code in the appendix.
+  assert.equal(make('tost-crossover', 'effect').text, `Average bioequivalence of [test] and [reference] for [pharmacokinetic parameter] will be assessed in a 2×2 crossover design on the log scale with two one-sided t-tests at α = 0.05, assuming no carry-over; bioequivalence is concluded if the 90% confidence interval for the geometric mean ratio lies within 80–125%. Assuming a true geometric mean ratio of 0.95 and a within-subject coefficient of variation of 30% [source of the assumption], 40 subjects (20 per sequence) provide at least 80.0% power (achieved: 81.6%). The calculation covers one parameter; joint power for several parameters (e.g. AUC and Cmax) is lower. Calculations were performed with Stat Fighter ’89 version ${content.version} (engine ${stats.version}, method ${methods['tost-crossover'].version}); R code to check them is given in the appendix.
 
 ${content.disclaimer.copy}`);
 });

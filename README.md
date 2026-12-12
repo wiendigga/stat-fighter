@@ -35,6 +35,8 @@ A future fighter can be marked `artPending: true` in `journey/content.js`: it st
 
 Methods marked *approximate* use explicitly stated large-sample models; each fighter's arena explains its assumptions. Every result can show an optional dropout allowance (for event counts, an enrolment step from accrual, follow-up and loss to follow-up instead), a power curve and the sample size at 80, 90 and 95 percent power; none of these changes the verified number.
 
+A result is shown only if it passes a final check: finite numbers, whole counts, distinct interim looks and power at or above the target. Otherwise the arena says why. Vaccine efficacy is searched up to 50,000 cases; a group sequential design so small that two looks would coincide after rounding is refused. [CHANGELOG.md](CHANGELOG.md) lists corrections that can change earlier results.
+
 ## The interface
 
 Title → World → District select → Challenge card → Arena. Tap a district on the map to read its briefing and tap it again to enter. The select screen works like a fighting-game character select: arrow keys move the cursor, Enter or a second tap picks. Each fighter's challenge card shows the test, five stat bars and The Null, the CPU opponent. In the arena the fighter's bar is power, The Null's bar is the type II error that remains, and the clock shows alpha. Group sequential designs fight one round per look, each with its efficacy boundary, and show a per-look boundary table. The fight sequence is skippable, honours reduced motion and the Effects option, and never delays the result. The hi-score table keeps your last ten plans in this browser only.
@@ -65,7 +67,7 @@ Fields such as an SD, a CV, a hazard ratio or a dispersion carry a `convert ⇄`
 
 After a fight, the arena offers a **protocol text** for the sample size section of a protocol or statistical analysis plan. It restates the hypothesis and test, the assumptions, the per-group and total numbers, target and achieved power, a method-specific caveat, the dropout allowance if one is entered, and the software (Stat Fighter ’89 and its version). Everything the app cannot know is left in [brackets]. Every number in it is one the arena already shows. Templates are in `journey/protocol.js`.
 
-Two more panels give **R code**. *Verify this result* recomputes the sample size and the power at the app's own sizes with an independent CRAN package (pwr, PowerTOST, gsDesign, MKpower or MESS), using the app's rounding rule. *Analyse the data* is the matching analysis for a data frame called `dat`. Each panel states how close the check is. For three fighters (Anchor, Rook, Echo) no package implements the app's model, so the code restates the formula in base R and adds a simulation. The protocol text mentions the R appendix only when a package check reproduces the result. Snippets are in `journey/rcode.js`.
+Two more panels give **R code**. *Check this result* recomputes the sample size and the power at the app's own sizes with an independent CRAN package (pwr, PowerTOST, gsDesign, MKpower or MESS), using the app's rounding rule. *Analyse the data* is the matching analysis for a data frame called `dat`. Each panel states how close the check is. For three fighters (Anchor, Rook, Echo) no package implements the app's model, so the code restates the formula in base R and adds a simulation. The status line reports which test cases agreed with R; your own inputs are checked only when you run the code. The protocol text mentions the R appendix only for methods with a package check. Snippets are in `journey/rcode.js`.
 
 Every snippet is run against R before release:
 
@@ -74,7 +76,7 @@ Rscript -e 'install.packages(c("pwr", "PowerTOST", "gsDesign", "MKpower", "MESS"
 npm run check:r
 ```
 
-`npm run check:r` runs 88 cases (every input mode, alpha 0.01 with 90% power, unequal allocation and direction variants), runs each analysis snippet on simulated data, and writes the table to `tests/reference/rcode-provenance.txt`. It needs a local R installation and is not part of `npm test`.
+`npm run check:r` runs 94 cases (every input mode, alpha 0.01 with 90% power, unequal allocation, direction variants and earlier failures), runs each analysis snippet on simulated data, and writes the table to `tests/reference/rcode-provenance.txt`. Add `-- --compare` to run the checks without rewriting the table. It needs a local R installation and is not part of `npm test`.
 
 ## Run locally
 
@@ -98,7 +100,7 @@ npm test
 
 ### Reference values
 
-The numerical tests compare against fixtures computed independently in R with base `stats` only (no add-on packages). To regenerate them, run the `Rscript tests/reference/generate*.R` scripts from the project root; [`tests/reference/README.md`](tests/reference/README.md) describes each fixture set and its conventions.
+The numerical tests compare against fixtures computed independently in R with base `stats`, plus `mvtnorm` and `MASS` for `generate-sequential.R`. To regenerate them, run the `Rscript tests/reference/generate*.R` scripts from the project root; [`tests/reference/README.md`](tests/reference/README.md) describes each fixture set and its conventions.
 
 ## Publishing
 

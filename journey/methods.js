@@ -17,11 +17,25 @@
   };
   const sdField = (label = 'Population SD', hint = 'Positive population standard deviation.') => numeric(label, hint, { min: 0 });
   const methods = {};
+  // The last gate before a result may be shown, saved, shared or exported. Every method's solve runs
+  // through it, so the form, result links, the what-if table and the R checks share one definition of
+  // success. The tolerance covers rounding in the numerical integration, not the user's target.
+  const powerTolerance = 1e-9;
+  const validCount = value => Number.isInteger(value) && value >= 1;
+  function accept(p, r) {
+    const refuse = (code, message) => { throw Object.assign(new RangeError(message), { code }); };
+    if (!r || !Number.isFinite(r.power) || r.power < 0 || r.power > 1) refuse('numerical', 'The power of this design could not be computed. Check for extreme inputs.');
+    if (!validCount(r.n) || !validCount(r.total) || (r.n2 && (!validCount(r.n2) || r.n + r.n2 !== r.total))) refuse('numerical', 'This design did not give valid whole-number sizes. Check for extreme inputs.');
+    if (r.looks && (r.looks.at(-1) !== r.total || r.looks.some((n, k) => !validCount(n) || (k && n <= r.looks[k - 1])))) refuse('infeasible', 'The interim looks of this design cannot be told apart after rounding.');
+    if (!(r.power >= p.power - powerTolerance)) refuse('below-target', `The best design found reaches ${(100 * r.power).toFixed(2)}% power, below the target of ${(100 * p.power).toFixed(2)}%, so it is not reported as a result.`);
+    return r;
+  }
   function register(spec) {
     const method = {
       version: '1', objectives: ['sample-size'], designFields: [], tuningFields: ['alpha', 'power'],
       ...spec,
       fields: { ...commonFields, ...spec.fields },
+      solve: (stats, parameters, id = spec.id) => accept(parameters, spec.solve(stats, parameters, id)),
       normalize(raw) {
         if (!this.modes.some(mode => mode.id === raw.mode)) fail('mode', 'Choose an input mode.');
         const design = this.design(raw);
@@ -76,7 +90,9 @@
         rows.push([`Effect ${this.effectSymbol} / alpha`, `${parameters.effect} / ${parameters.alpha}`]);
         if (this.signed) rows.push(['Alternative', parameters.alternative]);
         if (this.calculationNote) rows.push(['Calculation model', this.calculationNote]);
-        if (parameters.ratio !== undefined) rows.push(['Requested n₂ / n₁', parameters.ratio], ['Actual n₂ / n₁', (result.n2 / result.n).toFixed(4)]);
+        // A method that plans cases has an allocation but no group sizes, so no actual ratio to report.
+        if (parameters.ratio !== undefined) rows.push([this.ratioLabel ?? 'Requested n₂ / n₁', parameters.ratio]);
+        if (parameters.ratio !== undefined && result.n2) rows.push(['Actual n₂ / n₁', (result.n2 / result.n).toFixed(4)]);
         if (this.additionalReceipt) rows.push(...this.additionalReceipt(raw, parameters, result));
         return rows;
       },
@@ -97,7 +113,7 @@
   };
   const secondGroup = (n, ratio) => Math.max(2, Math.round(n * ratio));
   register({
-    ...tBase, id: 'two-sample', name: 'Two-sample t-test · pooled or Welch', unit: 'participants', totalLabel: 'TOTAL PARTICIPANTS',
+    ...tBase, id: 'two-sample', version: '2', name: 'Two-sample t-test · pooled or Welch', unit: 'participants', totalLabel: 'TOTAL PARTICIPANTS',
     defaults: { ...tDefaults, mean1: '105', mean2: '100', sd: '10', sd1: '10', sd2: '10', ratio: '1' },
     modes: [{ id: 'effect', label: 'Effect size d', fields: ['effect'] }, { id: 'means', label: 'Means + SD', fields: ['mean1', 'mean2', 'sd'] }, { id: 'welch', label: 'Means + two SDs · Welch', fields: ['mean1', 'mean2', 'sd1', 'sd2'] }],
     fields: { ...tBase.fields,
@@ -329,6 +345,7 @@
     const control = Math.LN2 / median, dropoutHazard = -Math.log1p(-loss);
     const p1 = stats.eventProbability({ hazard: hr * control, dropoutHazard, accrual, followUp }), p2 = stats.eventProbability({ hazard: control, dropoutHazard, accrual, followUp });
     const overall = allocation * p1 + (1 - allocation) * p2, total = Math.ceil(events / overall - 1e-9);
+    if (!Number.isSafeInteger(total)) fail('controlMedian', 'Almost no events are expected with these times, so enrolment cannot be calculated.');
     return [[`Hazard ratio used · ${g1} / ${g2}`, Number(hr.toPrecision(6))], [`P(event observed) · ${g1}`, p1.toFixed(4)], [`P(event observed) · ${g2}`, p2.toFixed(4)], ['Weighted event probability', overall.toFixed(4)], ['Participants to enrol', fmtCount(total)], [`${g1} / ${g2} (approx.)`, `${fmtCount(Math.round(total * allocation))} / ${fmtCount(total - Math.round(total * allocation))}`]];
   }
   function enrolmentTable(raw, stats, options, note) {
@@ -663,7 +680,7 @@
   // ---- Last wave: Jab, Scatter, Bell, Towel ----
 
   register({
-    id: 'vaccine-efficacy',
+    id: 'vaccine-efficacy', version: '2',
     name: 'Vaccine efficacy · exact conditional test on cases',
     marginPlanning: true,
     signed: false,
@@ -672,6 +689,7 @@
     scoreLabel: 'REQUIRED CASES',
     missionLabel: 'CASE-DRIVEN MISSION',
     waitingAction: 'Find the case target.',
+    ratioLabel: 'Planned allocation · vaccine : placebo',
     effectSymbol: 'VE',
     defaults: { mode: 'efficacy', ve: '0.6', ve0: '0.3', rr: '0.4', rr0: '0.7', alpha: '0.025', power: '0.9', ratio: '1', attackRate: '0.02', nonEvaluable: '0.1' },
     modes: [
@@ -728,13 +746,14 @@
         if (!(attack > 0 && attack < 1)) fail('attackRate', 'Placebo attack rate must be strictly between 0 and 1.');
         if (lost < 0 || lost >= .9) fail('nonEvaluable', 'Non-evaluable fraction must be from 0 to below 0.9.');
         const perPerson = (p.ratio * attack * (1 - p.ve) + attack) / (1 + p.ratio), evaluable = Math.ceil(r.total / perPerson - 1e-9), enrolled = Math.ceil(evaluable / (1 - lost) - 1e-9);
+        if (!Number.isSafeInteger(enrolled)) fail('attackRate', 'The placebo attack rate is too small to calculate enrolment.');
         const vaccinated = Math.round(enrolled * p.ratio / (1 + p.ratio));
         conversion.push(['Expected cases per evaluable participant', perPerson.toFixed(5)], ['Evaluable participants', fmtCount(evaluable)], ['Participants to enrol', fmtCount(enrolled)], ['Vaccine / placebo (approx.)', `${fmtCount(vaccinated)} / ${fmtCount(enrolled - vaccinated)}`]);
       } catch (error) { conversion.push(['Participants not calculated', error.message]); }
       return [{ title: 'Case boundary', rows }, { title: 'Participants for the case target', rows: conversion, note: 'Assumes the planned attack rate over the whole follow-up and the planned efficacy. The case total above is the verified number.' }];
     },
     calculationNote: `Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T; the answer is the smallest T after which power stays at or above target for the next 100 totals.`,
-    allocationRule: 'Smallest total case count after which exact power stays at or above the target for the next 100 case totals. The plain first crossing is shown separately because exact power can dip again.',
+    allocationRule: 'Smallest total case count after which exact power stays at or above the target for the next 100 case totals, searched up to 50,000 cases. The plain first crossing is shown separately because exact power can dip again.',
     notice: 'CASE-DRIVEN: the answer is a number of cases. Convert to participants in the second step below the result.',
     assumptions: 'Randomized vaccine and placebo arms with a fixed allocation, a common case definition, and cases arising independently, so that conditional on the total number of cases the vaccine-arm count is binomial (Chan and Bohidar 1998). The test is exact for that conditional model. VE₀ = 0.3 gives the usual super-superiority design for regulatory vaccine trials; VE₀ = 0 is plain superiority. Converting cases to participants needs a planned attack rate and follow-up, which carry their own uncertainty. No interim analyses or stratification.',
     help: {
@@ -868,7 +887,7 @@
       if (!['2', '3'].includes(raw.looks)) fail('looks', 'Choose two or three looks.');
       const t1 = number(raw, 't1', 'First interim fraction'), t2 = raw.looks === '3' ? number(raw, 't2', 'Second interim fraction') : NaN;
       if (t1 < .05 || t1 > .95) fail('t1', 'The first interim must be between 5% and 95% of the information.');
-      if (raw.looks === '3' && (t2 < .1 || t2 > .95 || t2 - t1 < .05)) fail('t2', 'The second interim must come at least 5% of the information after the first, and before 95%.');
+      if (raw.looks === '3' && (t2 < .1 || t2 > .95 || t2 - t1 < .05 - 1e-9)) fail('t2', 'The second interim must come at least 5% of the information after the first, and before 95%.');
       // The Lan–DeMets families take no parameter; their (hidden) parameter field is not validated.
       const parameter = (family, key) => { if (!['power', 'hsd'].includes(family)) return 0; const value = number(raw, key, family === 'power' ? 'ρ' : 'γ'); if (family === 'power' && (value < .1 || value > 10)) fail(key, 'The power-family ρ must be from 0.1 to 10.'); if (family === 'hsd' && (value < -40 || value > 40)) fail(key, 'γ must be from −40 to 40.'); return value; };
       if (!spendingNames[raw.spending]) fail('spending', 'Choose an efficacy spending function.');
@@ -940,7 +959,7 @@
       ];
     },
     additionalReceipt: (raw, p) => [[p.mode === 'hazard' ? 'Fixed-design events' : 'Fixed-design size', p.fixedSize], ['Unit', p.mode === 'hazard' ? 'events (observed, not participants)' : p.mode === 'effect' ? 'participants, two equal groups' : 'as for the fixed design']],
-    allocationRule: 'Maximum size = inflation factor × fixed-design size, rounded up (to an even total for two equal groups). Interim sizes are the information fractions of the maximum, rounded up.',
+    allocationRule: 'Maximum size = inflation factor × fixed-design size, rounded up (to an even total for two equal groups). Interim sizes are the information fractions of the maximum, rounded up. Designs so small that two looks would coincide are refused.',
     help: {
       looks: ['Number of looks', 'Two looks is one interim analysis plus the final; three is two interims plus the final. Every extra look inflates the maximum size a little but adds a chance to stop early.'],
       t1: ['Information fraction', 'The share of the final information available at the interim: participants with an outcome for a mean comparison, or events for a survival endpoint. 0.5 means halfway.'],
@@ -962,7 +981,7 @@
   const defaultsSequential = { mode: 'effect', effect: '0.5', hazardRatio: '0.7', fixedSize: '128', looks: '3', t1: '0.5', t2: '0.75', spending: 'obf', spendingParameter: '-4', alpha: '0.025', power: '0.9', controlMedian: '12', accrual: '12', followUp: '12', loss: '0.05' };
   register({
     ...sequentialBase,
-    id: 'gsd-efficacy',
+    id: 'gsd-efficacy', version: '2',
     name: 'Group sequential design · efficacy stopping',
     defaults: defaultsSequential,
     designFields: ['looks', 't1', 't2', 'spending', 'spendingParameter'],
@@ -972,7 +991,7 @@
   });
   register({
     ...sequentialBase,
-    id: 'gsd-futility',
+    id: 'gsd-futility', version: '2',
     name: 'Group sequential design · efficacy and non-binding futility',
     defaults: { ...defaultsSequential, futilitySpending: 'hsd', futilityParameter: '-2' },
     designFields: ['looks', 't1', 't2', 'spending', 'spendingParameter', 'futilitySpending', 'futilityParameter'],

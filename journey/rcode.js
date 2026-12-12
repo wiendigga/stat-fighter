@@ -7,8 +7,8 @@
 {
   const R = x => String(Number(x));
   const alt = a => ({ 'two-sided': 'two.sided', greater: 'greater', less: 'less' }[a] ?? 'two.sided');
-  // Date and versions from tests/reference/rcode-provenance.txt (npm run check:r).
-  const checkedOn = '2026-11-25';
+  // Date and package versions of the last recorded test run: tests/reference/rcode-provenance.txt (npm run check:r).
+  const checkedOn = '2026-12-12';
   const versions = { pwr: '1.3.0', PowerTOST: '1.5.7', gsDesign: '3.11.0', MKpower: '1.1', MESS: '0.6.0', MASS: '7.3.65', survival: '3.8.6' };
 
   // Shared R helpers: the app's "smallest size reaching the target" search, stepping from a guess.
@@ -51,13 +51,29 @@ cat("Participants to enrol:", sf_enrol, "\\n")`;
           verify: `library(MESS)
 delta <- ${R(sign * delta)}; sd1 <- ${R(raw.sd1)}; sd.ratio <- ${R(p.sdRatio)}
 alpha <- ${R(p.alpha)}; target <- ${R(p.power)}; alt <- "${p.alternative === 'two-sided' ? 'two.sided' : 'one.sided'}"
-${searchR}
-power_at <- function(n1, n2) power_t_test(n = n1, delta = delta, sd = sd1, sd.ratio = sd.ratio, ratio = n2 / n1, sig.level = alpha, alternative = alt, df.method = "welch", strict = TRUE)$power
-# (a) Package sample size for Group 1 (Group 2 = ratio × Group 1, not rounded):
-print(power_t_test(delta = delta, sd = sd1, sd.ratio = sd.ratio, ratio = ${R(p.ratio)}, sig.level = alpha, power = target, alternative = alt, df.method = "welch", strict = TRUE))
-n_equal <- 2
-# (b) The app's rounding rule with the package's power, and power at the app's sizes:
-${twoGroupSearch(p.ratio)}
+half_up <- function(x) floor(x + 0.5)
+# The package wants the smaller group first, so the groups (and their SDs) swap when Group 1 is larger:
+welch_test <- function(ratio, ...) {
+  if (ratio >= 1) power_t_test(delta = delta, sd = sd1, sd.ratio = sd.ratio, ratio = ratio, sig.level = alpha, alternative = alt, df.method = "welch", strict = TRUE, ...)
+  else power_t_test(delta = delta, sd = sd1 * sd.ratio, sd.ratio = 1 / sd.ratio, ratio = 1 / ratio, sig.level = alpha, alternative = alt, df.method = "welch", strict = TRUE, ...)
+}
+power_at <- function(n1, n2) welch_test(n2 / n1, n = min(n1, n2))$power
+# (a) Package sample size for the requested allocation, not rounded (very small designs can fail here):
+print(try(welch_test(${R(p.ratio)}, power = target), silent = TRUE))
+# (b) The app's rounding rule with the package's power, and power at the app's sizes. Welch power can
+# dip as Group 1 grows, so every size is tried in turn. A z-test that knows both SDs is at least as
+# powerful, so the search can start at the smallest size that is enough for the z-test:
+ratio <- ${R(p.ratio)}
+n2_of <- function(n1) max(2, half_up(n1 * ratio))
+z_power <- function(n1) {
+  crit <- qnorm(alpha / (if (alt == "two.sided") 2 else 1), lower.tail = FALSE)
+  shift <- delta / sqrt(sd1^2 / n1 + (sd1 * sd.ratio)^2 / n2_of(n1))
+  pnorm(crit, shift, lower.tail = FALSE) + (if (alt == "two.sided") pnorm(-crit, shift) else 0)
+}
+n1 <- 2
+while (z_power(n1) < target - 1e-9) n1 <- n1 + 1
+while (power_at(n1, n2_of(n1)) < target) n1 <- n1 + 1
+sf_n <- n1 + n2_of(n1)
 sf_power <- power_at(${r.n}, ${r.n2})
 ${report}`,
           analysis: `# dat: one row per participant; y = outcome, group = factor with two levels.
@@ -252,7 +268,7 @@ summary(coxph(Surv(time, status) ~ group, data = dat))     # hazard ratio with 9
       };
     },
     'vaccine-efficacy'(m, raw, p, r, x) {
-      const enrol = x.attackRate !== undefined ? `
+      const enrol = x.enrol ? `
 
 # Cases to participants (the app's planning step, restated):
 attack <- ${R(x.attackRate)}; lost <- ${R(x.nonEvaluable)}
@@ -481,7 +497,7 @@ exp(t.test(log(y) ~ group, data = dat, var.equal = TRUE, conf.level = ${R(1 - 2 
     const sfl = futility ? `, sfl = ${spendR[p.futilitySpending]}${['power', 'hsd'].includes(p.futilitySpending) ? `, sflpar = ${R(p.futilityParameter)}` : ''}` : '';
     return {
       packages: ['gsDesign'], check: 'close',
-      note: 'gsDesign uses its own integration grid; boundaries agree with the app to about 1e-6 and the maximum size after the app’s rounding is the same.',
+      note: 'gsDesign uses its own integration grid; in the tested cases its boundaries were within 0.001 of the app’s and the maximum size, after the app’s rounding, within 1.',
       verify: `library(gsDesign)
 alpha <- ${R(p.alpha)}; target <- ${R(p.power)}; timing <- c(${p.fractions.map(R).join(', ')})
 # Fixed-design size: ${raw.mode === 'effect' ? 'participants for a two-sample z-test of this standardised effect' : raw.mode === 'hazard' ? 'Schoenfeld events for this hazard ratio' : 'as entered'}.
@@ -493,31 +509,38 @@ sf_n <- ${p.evenTotal ? '2 * ceiling(g$n.I[' + k + '] / 2 - 1e-9)   # even total
 N <- ${r.total}
 pr <- gsProbability(k = ${k}, theta = g$delta, n.I = N * timing, a = ${futility ? 'g$lower$bound' : `rep(-20, ${k})`}, b = g$upper$bound)
 sf_power <- sum(pr$upper$prob[, 1])
-sf_bounds <- g$upper$bound
+sf_bounds <- g$upper$bound${futility ? '\nsf_futility <- g$lower$bound' : ''}
 ${report}${enrol}`,
       analysis: `# At each completed look, compute the Z statistic for the treatment effect from the data so far
-# (e.g. a two-sample t or log-rank Z, oriented so that benefit is positive), then call check_looks().
+# (e.g. a two-sample t or log-rank Z, oriented so that benefit is positive), then call check_looks()
+# with all looks so far. The look that reaches n_max is the final one; set final = TRUE yourself if
+# the trial ends at another size.
 library(gsDesign)
 n_max <- ${r.total}   # planned maximum ${hazard ? 'number of events (not participants)' : raw.mode === 'effect' ? 'number of participants' : 'size'}
-check_looks <- function(n_observed, z_observed) {
-  # Boundaries for the information actually reached, with the same spending functions:
-  timing_actual <- c(n_observed / n_max, 1)
+check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max) {
+  stopifnot(length(n_observed) == length(z_observed), all(is.finite(c(n_observed, z_observed))), all(diff(c(0, n_observed)) > 0))
+  if (final && length(n_observed) < 2) stop("No interim look was made: use the fixed-design test instead.")
+  # Boundaries for the information actually reached, with the same spending functions. The final
+  # look is always at information 1; before it, the planned final look is still to come:
+  information <- if (final) n_observed / max(n_observed) else n_observed / n_max
+  timing_actual <- if (final) information else c(information, 1)
   g_actual <- gsDesign(k = length(timing_actual), test.type = ${futility ? 4 : 1}, alpha = ${R(p.alpha)}, beta = ${R(1 - p.power)}, timing = timing_actual, n.fix = ${R(p.fixedSize)}, ${sfu}${sfl})
   looks <- seq_along(z_observed)
-  data.frame(look = looks, information = n_observed, z = z_observed,
+  data.frame(look = looks, size = n_observed, information = information, z = z_observed,
     efficacy_bound = g_actual$upper$bound[looks], stop_for_efficacy = z_observed >= g_actual$upper$bound[looks]${futility ? ',\n    futility_bound = g_actual$lower$bound[looks], futility_advised = z_observed < g_actual$lower$bound[looks]' : ''})
 }
 # check_looks(n_observed = c(...), z_observed = c(...))`,
       simulate: '',
-      exercise: `print(check_looks(c(${r.looks.slice(0, -1).map(R).join(', ')}), c(${r.looks.slice(0, -1).map(() => '1.5').join(', ')})))`,
+      // Interim looks only, then every look including the final one.
+      exercise: [r.looks.slice(0, -1), r.looks].map(n => `print(check_looks(c(${n.map(R).join(', ')}), c(${n.map(() => '1.5').join(', ')})))`).join('\n'),
     };
   }
   builders['gsd-efficacy'] = sequential;
   builders['gsd-futility'] = sequential;
 
   const statusText = (s, names) => s.check === 'exact'
-    ? `Checked against ${names} on ${checkedOn}: same sample size and power.`
-    : s.check === 'close' ? `Checked: same model, small differences. ${s.note}`
+    ? `In our test cases for this method (${checkedOn}, ${names}) R gave the same sample size and power. Your own inputs are checked when you run the code.`
+    : s.check === 'close' ? `In our test cases for this method (${checkedOn}, ${names}) R gave the same design up to small differences. ${s.note} Your own inputs are checked when you run the code.`
     : 'No package implements this model. The code restates the formula and adds a simulation.';
 
   // extras: { disclaimer, enrol (log-rank enrolment shown), attackRate, nonEvaluable }

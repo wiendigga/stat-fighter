@@ -1,6 +1,6 @@
 {
   "name": "stat-fighter",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Offline-capable, arcade-themed sample size and power calculator.",
   "private": true,
   "license": "MIT",

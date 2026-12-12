@@ -143,8 +143,17 @@
     return m.resultTables(tableRaw(), p, r, stats);
   }
   const tableHtml = t => `<div class="j-table-wrap" tabindex="0" role="region" aria-label="${escape(t.title)}"><table class="j-table${t.columns ? ' j-wide' : ''}"><caption>${escape(t.title)}</caption>${t.columns ? `<thead><tr>${t.columns.map(c => `<th scope="col">${escape(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${t.rows.map(row => t.columns ? `<tr>${row.map(c => `<td>${escape(c)}</td>`).join('')}</tr>` : `<tr><th scope="row">${escape(row[0])}</th><td>${escape(row[1])}</td></tr>`).join('')}</tbody></table></div>${t.note ? `<p class="j-small">${escape(t.note)}</p>` : ''}`;
+  // A report that cannot be built says so and leaves the result and the other reports alone.
+  function report(name, build) {
+    try { return { ok: true, value: build() }; }
+    catch (error) { console.warn(`${name} failed.`, error); return { ok: false, value: `${name} is not available for this result.` }; }
+  }
   function extrasOut() {
     if (!kit.state.outcome) return '';
+    const out = report('This planning step', extrasHtml);
+    return out.ok ? out.value : `<p class="j-small">${escape(out.value)}</p>`;
+  }
+  function extrasHtml() {
     return `${showsDropout() ? `<p class="j-dropout-out">${escape(dropoutLine())}</p>` : ''}${tables().map(tableHtml).join('')}`;
   }
   // Protocol-ready paragraph: the same numbers as the receipt, the tables and the enrol line.
@@ -154,7 +163,9 @@
     const enrol = tables().some(t => t.rows?.some(row => row[0] === 'Participants to enrol'));
     return rcode.snippets(kit.method, raw, p, r, { disclaimer: content.disclaimer.copy, enrol, attackRate: raw.attackRate, nonEvaluable: raw.nonEvaluable });
   }
-  const reproducible = () => ['exact', 'close'].includes(rSnippets().check);
+  const rReport = () => { const out = report('R code', rSnippets); return out.ok ? { ...out.value, ok: true } : { ok: false, status: out.value, verify: out.value, analysis: out.value }; };
+  const protocolReport = () => report('Protocol text', protocolText);
+  const reproducible = () => { const s = rReport(); return s.ok && ['exact', 'close'].includes(s.check); };
   const rBlock = (id, title, status, code, stale) => `<details class="j-receipt j-rcode"><summary>${title}</summary><p class="j-small">${escape(status)}</p><pre id="j-${id}" tabindex="0">${escape(code)}</pre><button class="j-button" data-copy="${id}" ${stale ? 'disabled' : ''}>COPY R CODE</button></details>`;
   function protocolText() {
     const { parameters: p, result: r } = kit.state.outcome, m = kit.method;
@@ -164,7 +175,7 @@
     const { outcome, stale } = kit.state, m = kit.method;
     if (!outcome) return '';
     const { parameters: p, result: r, raw } = outcome;
-    const extras = shownExtras();
+    const extras = shownExtras(), text = protocolReport();
     return `<section class="j-extras" aria-labelledby="j-extras-title">
         <h3 id="j-extras-title">${escape(m.labelsFor(raw).extraTitle)}</h3>
         <div class="j-fields">${extras.map(id => id === 'dropout' ? dropoutField() : field(id, true)).join('')}</div>
@@ -172,8 +183,8 @@
       </section>
       <section class="j-curve-box" aria-labelledby="j-curve-title"><h3 id="j-curve-title">POWER CURVE / WHAT IF?</h3><div id="j-curve"><p class="j-small">Charging the power curve…</p></div></section>
       <details class="j-receipt"><summary>View the calculation receipt</summary><dl><dt>Method</dt><dd>${m.name}</dd>${m.receipt(raw, p, r).map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(value)}</dd>`).join('')}<dt>Engine / method</dt><dd>${stats.version ?? '1'} / ${m.version}</dd></dl><p>${m.allocationRule}</p></details>
-      <details class="j-receipt j-protocol"><summary>Protocol text · sample size section</summary><p class="j-small">A draft. Replace everything in [brackets] and check every number against your own assumptions. ${escape(content.disclaimer.short)}</p><pre id="j-protocol-text" tabindex="0">${escape(protocolText())}</pre><button class="j-button" data-copy="protocol" ${stale ? 'disabled' : ''}>COPY PROTOCOL TEXT</button></details>
-      ${(() => { const s = rSnippets(); return rBlock('r-verify', 'R code · verify this result', s.status, s.verify, stale) + rBlock('r-analysis', 'R code · analyse the data', 'Runnable R for the matching analysis. Your data go in a data frame called dat, with the columns described in the comments.', s.analysis, stale); })()}
+      <details class="j-receipt j-protocol"><summary>Protocol text · sample size section</summary><p class="j-small">A draft. Replace everything in [brackets] and check every number against your own assumptions. ${escape(content.disclaimer.short)}</p><pre id="j-protocol-text" tabindex="0">${escape(text.value)}</pre><button class="j-button" data-copy="protocol" ${stale || !text.ok ? 'disabled' : ''}>COPY PROTOCOL TEXT</button></details>
+      ${(() => { const s = rReport(), off = stale || !s.ok; return rBlock('r-verify', 'R code · check this result', s.status, s.verify, off) + rBlock('r-analysis', 'R code · analyse the data', 'Runnable R for the matching analysis. Your data go in a data frame called dat, with the columns described in the comments.', s.analysis, off); })()}
       <button class="j-edit-inputs j-text-link" data-edit-inputs type="button">↑ Edit parameters / Rematch</button>
       <div class="j-result-actions"><button class="j-button" data-copy="result" ${stale ? 'disabled' : ''}>COPY RESULT</button><button class="j-button" data-copy="link" ${stale ? 'disabled' : ''}>COPY LINK</button></div>
       <p id="j-copy-status" class="j-small" role="status"></p><textarea id="j-manual-copy" aria-label="Result or link to copy" readonly hidden></textarea>`;
@@ -187,13 +198,15 @@
     const X = x => L + (x - x0) / Math.max(1, x1 - x0) * (W - L - R), Y = y => T + (1 - y) * (H - T - B);
     const path = points.map(([x, y], i) => `${i ? 'H' : 'M'}${X(x).toFixed(1)}${i ? ` V${Y(y).toFixed(1)}` : ` ${Y(y).toFixed(1)}`}`).join(' ');
     const first = points[0], last = points.at(-1);
-    const label = `Power curve. Power rises from ${pct(first[1])} at ${fmt.format(first[0])} to ${pct(last[1])} at ${fmt.format(last[0])} ${kit.method.labelsFor(kit.state.outcome.raw).unit}. The target ${pct(p.power)} is first reached at ${fmt.format(r.total)}.`;
+    // Describe what was drawn. Power can dip between the sampled sizes (exact tests, Welch), so the
+    // text claims neither a steady rise nor a first crossing that was not computed.
+    const label = `Power curve, sampled at ${points.length} sizes from ${fmt.format(first[0])} (power ${pct(first[1])}) to ${fmt.format(last[0])} ${kit.method.labelsFor(kit.state.outcome.raw).unit} (power ${pct(last[1])}). The planned size is ${fmt.format(r.total)}, with power ${pct(r.power)} for a target of ${pct(p.power)}.${r.first && r.first < r.total ? ` Power first reaches the target at ${fmt.format(r.first)} but dips below it again before ${fmt.format(r.total)}.` : ''}`;
     return `<svg class="j-curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escape(label)}" shape-rendering="crispEdges">
       ${[0, .5, 1].map(y => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${L - 4}" y="${Y(y) + 3}" text-anchor="end">${y * 100}%</text>`).join('')}
       <line class="target" x1="${L}" x2="${W - R}" y1="${Y(p.power)}" y2="${Y(p.power)}"/>
       <path class="line" d="${path}"/>
       <rect class="you" x="${X(r.total) - 4}" y="${Y(r.power) - 4}" width="8" height="8"/>
-      ${[x0, r.total, x1].map((x, i) => `<text x="${X(x)}" y="${H - 8}" text-anchor="${['start', 'middle', 'end'][i]}">${fmt.format(x)}</text>`).join('')}
+      ${[x0, r.total, x1].map((x, i) => i !== 1 && Math.abs(X(x) - X(r.total)) < 52 ? '' : `<text x="${X(x)}" y="${H - 8}" text-anchor="${['start', 'middle', 'end'][i]}">${fmt.format(x)}</text>`).join('')}
     </svg>`;
   }
   function drawCurve() {
@@ -207,7 +220,7 @@
     const unique = points.filter((pt, i) => i === 0 || pt[0] !== points[i - 1][0]);
     const rows = [.8, .9, .95].map(t => {
       try { const x = m.solve(stats, { ...p, power: t }, m.id); return `<tr${Math.abs(t - p.power) < 1e-12 ? ' class="current"' : ''}><th scope="row">${pct(t)}</th><td>${fmt.format(x.total)}</td><td>${pct(x.power)}</td></tr>`; }
-      catch { return `<tr><th scope="row">${pct(t)}</th><td colspan="2">Beyond the 1,000,000 limit</td></tr>`; }
+      catch (error) { return `<tr><th scope="row">${pct(t)}</th><td colspan="2">${escape(error.message)}</td></tr>`; }
     }).join('');
     if (kit.state.outcome !== outcome) return;
     target.innerHTML = `${unique.length > 1 ? curveSvg(unique, p, r) : ''}<table class="j-table j-whatif"><caption>What if you wanted more power?</caption><thead><tr><th scope="col">Target</th><th scope="col">${escape(m.labelsFor(outcome.raw).totalLabel.toLowerCase())}</th><th scope="col">Achieved</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -365,8 +378,8 @@
     const out = kit.root.querySelector('#j-extras-out');
     if (out) out.innerHTML = extrasOut();
     const text = kit.root.querySelector('#j-protocol-text');
-    if (text && s.outcome) text.textContent = protocolText();
-    if (s.outcome && kit.root.querySelector('#j-r-verify')) { const r = rSnippets(); kit.root.querySelector('#j-r-verify').textContent = r.verify; kit.root.querySelector('#j-r-analysis').textContent = r.analysis; }
+    if (text && s.outcome) text.textContent = protocolReport().value;
+    if (s.outcome && kit.root.querySelector('#j-r-verify')) { const r = rReport(); kit.root.querySelector('#j-r-verify').textContent = r.verify; kit.root.querySelector('#j-r-analysis').textContent = r.analysis; }
   }
 
   function wireForm() {

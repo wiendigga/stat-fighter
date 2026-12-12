@@ -220,7 +220,7 @@
       const e = enrolment(p, r, d);
       out.push(`Allowing for ${pc(d)}% of participants without analysable data, ${N(e.total)} participants will be enrolled${e.detail ? ` (${e.detail})` : ''}.`);
     }
-    out.push(`Calculations were performed with Stat Fighter ’89 version ${extras.version} (engine ${extras.engine}, method ${m.version})${extras.reproducible ? ' and can be reproduced with the R code in the appendix' : ''}.`);
+    out.push(`Calculations were performed with Stat Fighter ’89 version ${extras.version} (engine ${extras.engine}, method ${m.version})${extras.reproducible ? '; R code to check them is given in the appendix' : ''}.`);
     return `${out.join(' ')}\n\n${extras.disclaimer}`;
   }
 
