@@ -124,13 +124,13 @@ test('an invalid planning step leaves the result alone and is dropped from proto
   ]) {
     const expected = plan(id, base).r.total;
     for (const change of changes) {
-      const { m, raw, p, r } = plan(id, { ...base, ...change }), tables = m.resultTables(raw, p, r, stats), label = `${id} ${JSON.stringify(change)}`;
+      const { m, raw, p, r } = plan(id, { ...base, ...change }), label = `${id} ${JSON.stringify(change)}`;
       assert.equal(r.total, expected, label);
-      const enrol = tables.some(t => t.rows.some(row => row[0] === 'Participants to enrol'));
-      assert.equal(enrol, false, label);
-      const s = rcode.snippets(m, raw, p, r, { enrol, attackRate: raw.attackRate, nonEvaluable: raw.nonEvaluable });
+      const { enrolment } = m.details(raw, p, r);
+      assert.ok(enrolment.problem && enrolment.participants === undefined, label);
+      const s = rcode.snippets(m, raw, p, r);
       assert.doesNotMatch(s.verify, /sf_enrol|NaN|undefined/, label);
-      assert.doesNotMatch(protocol.text(m, raw, p, r, { tables, version: 'x', engine: 'x', disclaimer: '' }), /NaN|undefined|Infinity|approximately/, label);
+      assert.doesNotMatch(protocol.text(m, raw, p, r, { version: 'x', engine: 'x', disclaimer: '' }), /NaN|undefined|Infinity|approximately/, label);
     }
   }
 });

@@ -12,9 +12,7 @@ const rcode = require('../journey/rcode.js');
 function make(id, mode, extra = {}) {
   const m = methods[id], raw = { ...m.defaults, mode, ...extra };
   const p = m.normalize(raw), r = m.solve(stats, p, id);
-  const tables = m.resultTables ? m.resultTables(raw, p, r, stats) : [];
-  const enrol = tables.some(t => t.rows?.some(row => row[0] === 'Participants to enrol'));
-  return { r, s: rcode.snippets(m, raw, p, r, { disclaimer: '[DISCLAIMER]', enrol, attackRate: raw.attackRate, nonEvaluable: raw.nonEvaluable }) };
+  return { r, s: rcode.snippets(m, raw, p, r, { disclaimer: '[DISCLAIMER]' }) };
 }
 
 test('every method and mode has verify and analysis code with an honest status', () => {

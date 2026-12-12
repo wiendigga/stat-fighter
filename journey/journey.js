@@ -3,7 +3,8 @@
 // ids), renders a screen from journey/screens/, and wires shared behaviour.
 {
   const kit = globalThis.StatFighter.kit;
-  const { methods, content, stats, root } = kit;
+  const { methods, content, root } = kit;
+  const { links } = globalThis.StatFighter;
   const stages = ['title', 'world', 'continent', 'select', 'profile', 'arena', 'scores', 'convert', 'match', 'setup', 'results'];
   let current = null;
 
@@ -132,21 +133,19 @@
       raw.mode = legacyMode; kit.replaceUrl(kit.urlFor(raw, stage === 'results')); return render(focus);
     }
     if (stage === 'arena' && search) {
-      if (query.has('v') && query.get('v') !== '1') kit.routeError = 'This arena link uses an unsupported version. Choose a fighter from Quick Select.';
-      const hasInputs = Object.keys(method.defaults).some(key => query.has(key));
-      if (hasInputs || query.has('v')) {
-        state.kept ??= state.draft; state.draft = { ...method.defaults };
-        for (const key of Object.keys(state.draft)) if (query.has(key)) state.draft[key] = query.get(key);
-        if (!method.modes.some(mode => mode.id === state.draft.mode)) { state.draft.mode = method.defaults.mode; kit.routeError = 'Unknown input mode in this link. Choose an input mode and check your values.'; }
-        if (state.outcome) state.stale = JSON.stringify(kit.coreDraft(method, state.draft)) !== JSON.stringify(kit.coreDraft(method, state.outcome.raw));
+      const link = links.read(query, method, state.kept ?? state.draft);
+      if (link) {
+        if (link.error) kit.routeError = link.error;
+        state.kept ??= state.draft; state.draft = link.draft;
+        if (state.outcome) state.stale = !method.sameInputs(state.draft, state.outcome.inputs);
       }
       // Shared results open directly on the result: no fight sequence is replayed.
       if (query.get('run') === '1') {
         state.outcome = null; state.stale = false;
-        if (!kit.routeError) try {
-          const parameters = method.normalize(state.draft);
-          state.outcome = { parameters, result: method.solve(stats, parameters, method.id), raw: kit.coreDraft(method, state.draft) };
-        } catch (error) { kit.routeError = error.message; }
+        if (!kit.routeError) {
+          const answer = kit.calculate(method, state.draft, link?.objective);
+          if (answer.ok) state.outcome = answer.record; else kit.routeError = answer.error.message;
+        }
       }
     }
     paint(stage);

@@ -17,8 +17,7 @@ const count = new Intl.NumberFormat('en-US');
 function make(id, mode, extra = {}, reproducible = true) {
   const m = methods[id], raw = { ...m.defaults, mode, ...extra };
   const p = m.normalize(raw), r = m.solve(stats, p, id);
-  const tables = m.resultTables ? m.resultTables(raw, p, r, stats) : [];
-  return { m, p, r, text: protocol.text(m, raw, p, r, { dropout: raw.dropout, version: content.version, engine: stats.version, tables, disclaimer: content.disclaimer.copy, reproducible }) };
+  return { m, p, r, text: protocol.text(m, raw, p, r, { dropout: raw.dropout, version: content.version, engine: stats.version, disclaimer: content.disclaimer.copy, reproducible }) };
 }
 const placeholders = ['[primary endpoint]', '[Primary endpoint]', '[variable X]', '[pharmacokinetic parameter]'];
 
@@ -45,8 +44,8 @@ test('the R appendix is mentioned only when the R check reproduces the method', 
 });
 
 test('dropout sentence uses the arena enrol numbers', () => {
-  const { p, r, text } = make('two-sample', 'means', { dropout: '0.2' });
-  const e = protocol.enrolment(p, r, 0.2);
+  const { m, p, r, text } = make('two-sample', 'means', { dropout: '0.2' });
+  const e = protocol.enrolment(m, p, r, 0.2);
   assert.equal(e.total, 160);
   assert.ok(text.includes(`${count.format(e.total)} participants will be enrolled (80 + 80)`));
 });
@@ -77,7 +76,7 @@ test('Bell and Towel in hazard mode: events, enrolment and censoring stay apart'
   for (const id of ['gsd-efficacy', 'gsd-futility']) {
     const { r, text } = make(id, 'hazard', { dropout: '0.2' }), m = methods[id];
     const raw = { ...m.defaults, mode: 'hazard' }, p = m.normalize(raw);
-    const enrol = m.resultTables(raw, p, r, stats).flatMap(t => t.rows ?? []).find(row => row[0] === 'Participants to enrol')[1];
+    const enrol = count.format(m.details(raw, p, r).enrolment.participants);
     assert.match(text, new RegExp(`the maximum number of events is ${count.format(r.total)} for`), id);
     assert.match(text, new RegExp(`Analyses are planned when ${r.looks.map(n => count.format(n)).join(', ').replace(/, (?=[^,]*$)/, ' and ')} events have been observed`), id);
     assert.match(text, /The expected number of events is \d/, id);

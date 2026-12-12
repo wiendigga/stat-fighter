@@ -1,7 +1,7 @@
 'use strict';
 // Protocol-ready text for the sample size section of a protocol or SAP. Every number comes from
 // the user's inputs (raw), the method's parameters (p), the verified result (r), the method's own
-// allocations or result tables. Allowed arithmetic: subtracting two inputs, proportion → percent,
+// allocations and details (never a table, whose labels are free to change). Allowed arithmetic: subtracting two inputs, proportion → percent,
 // 1 − 2α. Placeholders in [brackets] are what the app cannot know. No jokes here, ever.
 {
   const count = new Intl.NumberFormat('en-US');
@@ -12,12 +12,12 @@
   const list = items => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
   const SOURCE = '[source of the assumption]';
 
-  // Dropout allowance, shared with the arena's enrol line so both always agree.
-  function enrolment(p, r, d) {
-    const up = v => Math.ceil(v / (1 - d) - 1e-9);
-    if (r.n2) { const a = up(r.n), b = up(r.n2); return { total: a + b, detail: `${N(a)} + ${N(b)}` }; }
-    if (p.groups) { const a = up(r.n); return { total: a * p.groups, detail: `${N(a)} × ${p.groups} groups` }; }
-    return { total: up(r.total), detail: '' };
+  const { withDropout } = typeof module !== 'undefined' ? require('../src/application/enrolment.js') : globalThis.StatFighter.enrolment;
+
+  // Dropout allowance in words, shared with the arena's enrol line so both always agree.
+  function enrolment(m, p, r, d) {
+    const { total, groups } = withDropout(m.describe(p, r), d);
+    return { total, detail: p.groups ? `${N(groups[0])} × ${p.groups} groups` : groups.length > 1 ? groups.map(N).join(' + ') : '' };
   }
 
   const sided = p => p.alternative === 'two-sided' ? 'two-sided' : 'one-sided';
@@ -26,9 +26,6 @@
   const twoGroups = (p, r) => `${N(r.n)} participants in [test group] and ${N(r.n2)} in [reference group] (${N(r.total)} in total; allocation 1:${num(p.ratio)})`;
   const perGroup = r => `${N(r.n)} participants per group (${N(r.total)} in total)`;
   const allocated = (m, p, r) => m.allocations(r, p).map(([, v]) => v);
-  const row = (tables, label) => { for (const t of tables ?? []) for (const x of t.rows ?? []) if (x[0] === label) return x[1]; return undefined; };
-  const table = (tables, title) => (tables ?? []).find(t => t.title === title);
-  const receipt = (m, raw, p, r, label) => m.receipt(raw, p, r).find(([l]) => l === label)?.[1];
   const meansSd = (raw, d) => `Assuming means of ${num(raw.mean1)} and ${num(raw.mean2)} [units] (difference ${num(raw.mean1 - raw.mean2)}) and a common standard deviation of ${num(raw.sd)} ${SOURCE}, corresponding to a standardised effect of d = ${num(d)},`;
   const normalT = 'The calculation uses the noncentral t distribution and assumes normally distributed outcomes.';
   const marginCaveat = 'The margin must be justified clinically and statistically [justification of the margin].';
@@ -114,21 +111,21 @@
         `Assuming true proportions of ${pc(p.p1)}% in [test group] and ${pc(p.p2)}% in [reference group] ${SOURCE}, ${N(nT)} participants in [test group] and ${N(nR)} in [reference group] (${N(r.total)} in total; allocation 1:${num(p.ratio)}) ${provide(p, r)}`,
         marginCaveat];
     },
-    'log-rank'(m, raw, p, r, x) {
+    'log-rank'(m, raw, p, r) {
       const hr = raw.mode === 'hazard-ratio' ? `a hazard ratio of ${num(raw.hazardRatio)}` : `a hazard ratio of ${num(Math.exp(-p.effect))} (or its reciprocal)`;
       const out = [`[Primary endpoint] (time to event) will be compared between [test group] and [reference group] with a two-sided log-rank test at α = ${num(p.alpha)}.`,
         `Assuming ${hr} ${SOURCE} under proportional hazards and ${pc(p.allocation)}% of participants allocated to [test group], ${N(r.total)} events are required for ${power(p.power)}% power (achieved: ${power(r.power)}%; Schoenfeld approximation).`];
-      const enrol = row(x.tables, 'Participants to enrol');
-      if (enrol !== undefined) out.push(`With a median time to event of ${num(raw.controlMedian)} [time units] in [reference group], uniform accrual over ${num(raw.accrual)} [time units], ${num(raw.followUp)} [time units] of additional follow-up and ${pc(raw.loss)}% loss to follow-up per [time unit], approximately ${enrol} participants need to be enrolled to observe these events (exponential model).`);
+      const enrol = m.details(raw, p, r).enrolment.participants;
+      if (enrol !== undefined) out.push(`With a median time to event of ${num(raw.controlMedian)} [time units] in [reference group], uniform accrual over ${num(raw.accrual)} [time units], ${num(raw.followUp)} [time units] of additional follow-up and ${pc(raw.loss)}% loss to follow-up per [time unit], approximately ${N(enrol)} participants need to be enrolled to observe these events (exponential model).`);
       out.push('The event count is the primary planning quantity; enrolment should be monitored against the observed number of events.');
       return out;
     },
-    'vaccine-efficacy'(m, raw, p, r, x) {
+    'vaccine-efficacy'(m, raw, p, r) {
       const out = [`Vaccine efficacy (VE) against [primary endpoint] will be tested against the null hypothesis VE ≤ ${pc(p.ve0)}% with an exact conditional binomial test (one-sided α = ${num(p.alpha)}), conditional on the total number of cases.`,
         `Assuming a true VE of ${pc(p.ve)}% ${SOURCE} and a vaccine:placebo allocation of ${num(p.ratio)}:1, ${N(r.total)} cases ${provide(p, r)}`,
         `Success requires at most ${N(r.critical)} cases in the vaccine group.`];
-      const enrol = row(x.tables, 'Participants to enrol');
-      if (enrol !== undefined) out.push(`With a placebo attack rate of ${pc(raw.attackRate)}% over follow-up and ${pc(raw.nonEvaluable)}% of participants not evaluable, approximately ${enrol} participants will be enrolled.`);
+      const enrol = m.details(raw, p, r).enrolment.participants;
+      if (enrol !== undefined) out.push(`With a placebo attack rate of ${pc(raw.attackRate)}% over follow-up and ${pc(raw.nonEvaluable)}% of participants not evaluable, approximately ${N(enrol)} participants will be enrolled.`);
       return out;
     },
     'negative-binomial'(m, raw, p, r) {
@@ -167,39 +164,39 @@
     },
     'tost-lognormal'(m, raw, p, r) {
       return [`Average bioequivalence of [test] and [reference] for [pharmacokinetic parameter] will be assessed in a parallel-group design on the log scale with two one-sided t-tests at α = ${num(p.alpha)}; bioequivalence is concluded if the ${num(100 * r.confidence)}% confidence interval for the geometric mean ratio lies within ${pc(raw.lowerRatio)}–${pc(raw.upperRatio)}%.`,
-        `Assuming a true geometric mean ratio of ${num(receipt(m, raw, p, r, 'Expected geometric mean ratio'))} and a total (between-subject) coefficient of variation of ${pc(receipt(m, raw, p, r, 'Equivalent total CV'))}% ${SOURCE}, ${perGroup(r)} ${provide(p, r)}`,
+        `Assuming a true geometric mean ratio of ${num(m.details(raw, p).geometricMeanRatio)} and a total (between-subject) coefficient of variation of ${pc(m.details(raw, p).cv)}% ${SOURCE}, ${perGroup(r)} ${provide(p, r)}`,
         'The calculation covers one parameter; joint power for several parameters (e.g. AUC and Cmax) is lower.'];
     },
     'tost-crossover'(m, raw, p, r) {
       return [`Average bioequivalence of [test] and [reference] for [pharmacokinetic parameter] will be assessed in a 2×2 crossover design on the log scale with two one-sided t-tests at α = ${num(p.alpha)}, assuming no carry-over; bioequivalence is concluded if the ${num(100 * r.confidence)}% confidence interval for the geometric mean ratio lies within ${pc(raw.lowerRatio)}–${pc(raw.upperRatio)}%.`,
-        `Assuming a true geometric mean ratio of ${num(receipt(m, raw, p, r, 'Expected geometric mean ratio'))} and a within-subject coefficient of variation of ${pc(receipt(m, raw, p, r, 'Equivalent within-subject CV'))}% ${SOURCE}, ${N(r.total)} subjects (${N(r.n)} per sequence) ${provide(p, r)}`,
+        `Assuming a true geometric mean ratio of ${num(m.details(raw, p).geometricMeanRatio)} and a within-subject coefficient of variation of ${pc(m.details(raw, p).cv)}% ${SOURCE}, ${N(r.total)} subjects (${N(r.n)} per sequence) ${provide(p, r)}`,
         'The calculation covers one parameter; joint power for several parameters (e.g. AUC and Cmax) is lower.'];
     },
   };
 
-  // Bell and Towel share one template; every boundary is read from the method's own tables. In
+  // Bell and Towel share one template; every boundary comes from the
+  // verified design, rounded as in the arena's table. In
   // hazard-ratio mode every count is an event count; participants appear only in the enrolment step.
-  function sequential(m, raw, p, r, x) {
+  function sequential(m, raw, p, r) {
     const names = Object.fromEntries(m.fields.spending.options.map(o => [o.value, o.label.replace(/ \([ργ]\)$/, '')]));
     const param = (fn, value) => fn === 'power' ? ` (ρ = ${num(value)})` : fn === 'hsd' ? ` (γ = ${num(value)})` : '';
-    const looks = table(x.tables, 'Boundaries per look');
-    const col = name => looks.rows.map(rw => rw[looks.columns.indexOf(name)]);
-    const hazard = raw.mode === 'hazard', effect = raw.mode === 'effect', noun = hazard ? 'events' : 'size';
+    const d = r.design, x = m.details(raw, p, r), rounded = (values, digits) => list(values.map(v => v.toFixed(digits)));
+    const hazard = raw.mode === 'hazard', effect = raw.mode === 'effect';
     const what = effect ? 'number of participants' : hazard ? 'number of events' : 'size';
-    const fixed = num(row(x.tables, `Fixed-design ${noun}`));
+    const fixed = num(p.fixedSize);
     const start = effect ? `Assuming a standardised mean difference of ${num(raw.effect)} ${SOURCE} and two equal groups`
       : hazard ? `Assuming a hazard ratio of ${num(raw.hazardRatio)} ([test group] versus [reference group]) ${SOURCE} under proportional hazards, with 1:1 allocation and a one-sided log-rank test (Schoenfeld approximation)`
       : `Starting from a fixed-design size of ${fixed} [units]`;
     const out = [`The comparison of [primary endpoint]${hazard ? ' (time to event)' : ''} between [test group] and [reference group] uses a group sequential design with ${p.fractions.length} analyses at ${list(p.fractions.map(f => `${pc(f)}%`))} of the ${hazard ? 'maximum number of events' : 'maximum information'}. Efficacy boundaries are derived from a ${names[p.spending]}${param(p.spending, p.spendingParameter)} alpha-spending function (one-sided overall α = ${num(p.alpha)}).`];
     if (p.futility) out.push(`Non-binding futility boundaries are derived from a ${names[p.futilitySpending]}${param(p.futilitySpending, p.futilityParameter)} beta-spending function.`);
-    const bounds = `The efficacy boundaries on the Z scale are ${list(col('Efficacy Z ≥'))} (nominal one-sided p-values ${list(col('Nominal p'))})${p.futility ? `; the futility boundaries are ${list(col('Futility Z <'))}` : ''}.`;
-    out.push(`${start}, the maximum ${what} is ${N(r.total)} for ${power(p.power)}% power (achieved: ${power(r.power)}%; inflation factor ${row(x.tables, 'Inflation factor')} over the ${hazard ? `${fixed} events of a fixed design` : `fixed design of ${fixed}`}).`,
+    const bounds = `The efficacy boundaries on the Z scale are ${rounded(d.efficacy, 4)} (nominal one-sided p-values ${rounded(x.nominalP, 5)})${p.futility ? `; the futility boundaries are ${rounded(d.futility, 4)}` : ''}.`;
+    out.push(`${start}, the maximum ${what} is ${N(r.total)} for ${power(p.power)}% power (achieved: ${power(r.power)}%; inflation factor ${d.inflation.toFixed(4)} over the ${hazard ? `${fixed} events of a fixed design` : `fixed design of ${fixed}`}).`,
       hazard ? `Analyses are planned when ${list(r.looks.map(N))} events have been observed. ${bounds}` : `Analyses are planned after ${list(r.looks.map(N))} ${effect ? 'participants' : '[units]'}. ${bounds}`,
-      `The expected ${what} is ${row(x.tables, `Expected ${noun} under H1`)} under the alternative and ${row(x.tables, `Expected ${noun} under H0`)} under the null hypothesis.`);
+      `The expected ${what} is ${N(x.expectedH1)} under the alternative and ${N(x.expectedH0)} under the null hypothesis.`);
     if (hazard) {
-      const enrol = row(x.tables, 'Participants to enrol');
+      const enrol = x.enrolment.participants;
       out.push(enrol !== undefined
-        ? `With a median time to event of ${num(raw.controlMedian)} [time units] in [reference group], uniform accrual over ${num(raw.accrual)} [time units], ${num(raw.followUp)} [time units] of additional follow-up and ${pc(raw.loss)}% loss to follow-up per [time unit], approximately ${enrol} participants need to be enrolled for the expected number of events at the final analysis to reach ${N(r.total)} (exponential model).`
+        ? `With a median time to event of ${num(raw.controlMedian)} [time units] in [reference group], uniform accrual over ${num(raw.accrual)} [time units], ${num(raw.followUp)} [time units] of additional follow-up and ${pc(raw.loss)}% loss to follow-up per [time unit], approximately ${N(enrol)} participants need to be enrolled for the expected number of events at the final analysis to reach ${N(r.total)} (exponential model).`
         : 'The number of participants to enrol [number of participants] follows from the accrual, follow-up and loss-to-follow-up assumptions [enrolment assumptions].',
         'Participants who are lost to follow-up or event-free at an analysis are censored and contribute no events. The analyses are triggered by the number of observed events, not by the number of participants enrolled or by calendar time; enrolment should be monitored against the observed number of events.');
     }
@@ -209,15 +206,15 @@
   templates['gsd-efficacy'] = sequential;
   templates['gsd-futility'] = sequential;
 
-  // extras: { dropout, version, engine, tables, disclaimer, reproducible }
+  // raw: the inputs, planning extras included. extras: { dropout, version, engine, disclaimer, reproducible }
   function text(m, raw, p, r, extras = {}) {
     const template = templates[m.id];
     if (!template) throw new Error(`No protocol template for ${m.id}.`);
-    const out = [...template(m, raw, p, r, extras)];
+    const out = [...template(m, raw, p, r)];
     const d = Number(extras.dropout);
     // Only where the result's mode shows a dropout allowance: never for an event count.
     if (m.shownExtras(raw).includes('dropout') && Number.isFinite(d) && d > 0 && d < 0.9) {
-      const e = enrolment(p, r, d);
+      const e = enrolment(m, p, r, d);
       out.push(`Allowing for ${pc(d)}% of participants without analysable data, ${N(e.total)} participants will be enrolled${e.detail ? ` (${e.detail})` : ''}.`);
     }
     out.push(`Calculations were performed with Stat Fighter ’89 version ${extras.version} (engine ${extras.engine}, method ${m.version})${extras.reproducible ? '; R code to check them is given in the appendix' : ''}.`);

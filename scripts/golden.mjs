@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const stats = require('../stats.js');
+const { calculate } = require('../src/application/calculate.js');
 const methods = require('../journey/methods.js');
 const protocol = require('../journey/protocol.js');
 const rcode = require('../journey/rcode.js');
@@ -47,24 +48,19 @@ function tidy(value) {
 const lines = text => text.replaceAll(rcode.checkedOn, 'DATE').split('\n');
 
 function run(m, change, reports) {
-  const raw = { ...m.defaults, ...change };
-  try {
-    const p = m.normalize(raw), r = m.solve(stats, p, m.id), tables = m.resultTables?.(raw, p, r, stats) ?? [];
-    const out = { result: r, allocations: m.allocations(r, p) };
-    if (reports) {
-      const enrol = tables.some(t => t.rows?.some(row => row[0] === 'Participants to enrol'));
-      const s = rcode.snippets(m, raw, p, r, { disclaimer: 'DISCLAIMER', enrol, attackRate: raw.attackRate, nonEvaluable: raw.nonEvaluable });
-      Object.assign(out, {
-        parameters: p, labels: m.labelsFor(raw), receipt: m.receipt(raw, p, r), tables,
-        protocol: lines(protocol.text(m, raw, p, r, { dropout: '0.1', version: 'VERSION', engine: 'ENGINE', tables, disclaimer: 'DISCLAIMER', reproducible: true }).replaceAll('. ', '.\n')),
-        r: { check: s.check, status: lines(s.status), verify: lines(s.verify), analysis: lines(s.analysis) },
-      });
-    }
-    return tidy(out);
-  } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
-    return { refused: { code: error.code ?? null, field: error.field ?? null, message: error.message } };
+  const raw = { ...m.defaults, ...change }, answer = calculate({ method: m.id, inputs: raw }, { methods, stats });
+  if (answer.error?.cause) throw answer.error.cause;
+  if (!answer.ok) { const { code, field, message } = answer.error; return { refused: { code, field, message } }; }
+  const { parameters: p, result: r } = answer.record, out = { result: r, allocations: m.allocations(r, p) };
+  if (reports) {
+    const s = rcode.snippets(m, raw, p, r, { disclaimer: 'DISCLAIMER' });
+    Object.assign(out, {
+      parameters: p, labels: m.labelsFor(raw), receipt: m.receipt(raw, p, r), tables: m.resultTables?.(raw, p, r) ?? [],
+      protocol: lines(protocol.text(m, raw, p, r, { dropout: '0.1', version: 'VERSION', engine: 'ENGINE', disclaimer: 'DISCLAIMER', reproducible: true }).replaceAll('. ', '.\n')),
+      r: { check: s.check, status: lines(s.status), verify: lines(s.verify), analysis: lines(s.analysis) },
+    });
   }
+  return tidy(out);
 }
 export function build() {
   const record = {};

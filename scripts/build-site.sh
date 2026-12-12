@@ -9,7 +9,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 
 rm -rf "$out"
 mkdir -p "$out"
-for item in index.html style.css app.js stats.js sw.js manifest.webmanifest .nojekyll journey assets; do
+for item in index.html style.css app.js stats.js sw.js manifest.webmanifest .nojekyll src journey assets; do
   cp -R "$root/$item" "$out/"
 done
 find "$out" -name '.DS_Store' -delete

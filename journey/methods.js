@@ -1,5 +1,9 @@
 'use strict';
 {
+  const node = typeof module !== 'undefined';
+  const engine = node ? require('../stats.js') : globalThis.StatFighter.stats;
+  const service = node ? require('../src/application/calculate.js') : globalThis.StatFighter.calculate;
+  const enrolment = node ? require('../src/application/enrolment.js') : globalThis.StatFighter.enrolment;
   const fail = (field, message) => { const error = new RangeError(message); error.field = field; throw error; };
   const number = (raw, key, label) => {
     if (raw[key] == null || !String(raw[key]).trim() || !Number.isFinite(Number(raw[key]))) fail(key, `Enter a finite number for ${label}.`);
@@ -17,25 +21,47 @@
   };
   const sdField = (label = 'Population SD', hint = 'Positive population standard deviation.') => numeric(label, hint, { min: 0 });
   const methods = {};
-  // The last gate before a result may be shown, saved, shared or exported. Every method's solve runs
-  // through it, so the form, result links, the what-if table and the R checks share one definition of
-  // success. The tolerance covers rounding in the numerical integration, not the user's target.
-  const powerTolerance = 1e-9;
-  const validCount = value => Number.isInteger(value) && value >= 1;
-  function accept(p, r) {
-    const refuse = (code, message) => { throw Object.assign(new RangeError(message), { code }); };
-    if (!r || !Number.isFinite(r.power) || r.power < 0 || r.power > 1) refuse('numerical', 'The power of this design could not be computed. Check for extreme inputs.');
-    if (!validCount(r.n) || !validCount(r.total) || (r.n2 && (!validCount(r.n2) || r.n + r.n2 !== r.total))) refuse('numerical', 'This design did not give valid whole-number sizes. Check for extreme inputs.');
-    if (r.looks && (r.looks.at(-1) !== r.total || r.looks.some((n, k) => !validCount(n) || (k && n <= r.looks[k - 1])))) refuse('infeasible', 'The interim looks of this design cannot be told apart after rounding.');
-    if (!(r.power >= p.power - powerTolerance)) refuse('below-target', `The best design found reaches ${(100 * r.power).toFixed(2)}% power, below the target of ${(100 * p.power).toFixed(2)}%, so it is not reported as a result.`);
-    return r;
-  }
-  function register(spec) {
+  // Builds a method from its description, without listing it. Every method answers at least one
+  // question. One with a `solve` answers "which size for this power?", derived here from its fields;
+  // further objectives are given in full under `objectives` (see src/application/calculate.js).
+  function define(spec) {
+    const objectives = {
+      ...(spec.solve ? { [service.defaultObjective]: {
+        inputs: raw => [...method.shownDesignFields(raw), ...method.inputFields(raw), ...method.tuningFields, ...(method.signed ? ['alternative'] : [])],
+        normalize: raw => method.normalize(raw),
+        solve: (stats, p) => spec.solve(stats, p, spec.id),
+        criterion: (p, r) => ({ achieved: r.power, target: p.power }),
+      } } : {}),
+      ...spec.objectives,
+    };
+    if (!Object.keys(objectives).length) throw new Error(`${spec.id}: a method needs at least one objective.`);
+    for (const [id, objective] of Object.entries(objectives)) {
+      if (!service.objectives[id]) throw new Error(`${spec.id}: unknown objective ${id}.`);
+      for (const part of ['inputs', 'normalize', 'solve', 'criterion']) if (typeof objective[part] !== 'function') throw new Error(`${spec.id}: objective ${id} lacks ${part}().`);
+    }
     const method = {
-      version: '1', objectives: ['sample-size'], designFields: [], tuningFields: ['alpha', 'power'],
+      version: '1', designFields: [], tuningFields: ['alpha', 'power'], kind: 'participants',
       ...spec,
+      objectives,
       fields: { ...commonFields, ...spec.fields },
-      solve: (stats, parameters, id = spec.id) => accept(parameters, spec.solve(stats, parameters, id)),
+      // The ids of the inputs that count in the chosen mode, with their values as typed. Values kept
+      // for other modes are left out. Links, the record and the stale check all use this list.
+      activeInputs(raw, objective = service.defaultObjective) {
+        return Object.fromEntries(['mode', ...this.objectives[objective].inputs(raw)].filter(id => raw[id] !== undefined).map(id => [id, raw[id]]));
+      },
+      sameInputs(a, b, objective) { return JSON.stringify(this.activeInputs(a, objective)) === JSON.stringify(this.activeInputs(b, objective)); },
+      // What a result counts, for anything that must not guess it from labels: kind (see
+      // service.kinds), unit, total and the groups that add up to it. Groups are empty when the size
+      // is not a sum of planned groups: events and cases fall as they may.
+      describe(p, r) {
+        const kind = typeof this.kind === 'function' ? this.kind(p) : this.kind;
+        const groups = this.groupSizes ? this.groupSizes(p, r) : ['participants', 'pairs'].includes(kind) ? this.allocations(r, p).slice(0, r.n2 ? 2 : 1) : [];
+        return { kind, unit: this.labelsFor(p).unit, total: r.total, groups: groups.map(([label, size]) => ({ label, size })), ...(r.looks ? { looks: r.looks } : {}) };
+      },
+      // Further numbers that tables, protocol text and R code share, by stable name. Labels are
+      // for readers only: nothing looks a number up by its label.
+      details: () => ({}),
+      ...(spec.details ? { details: spec.details } : {}),
       normalize(raw) {
         if (!this.modes.some(mode => mode.id === raw.mode)) fail('mode', 'Choose an input mode.');
         const design = this.design(raw);
@@ -80,7 +106,7 @@
       shownDesignFields(raw) { return this.designFields.filter(id => !this.fieldView(id, raw).hidden); },
       // Extras shown after a result. A method may choose them per input mode (extrasFor: Bell and
       // Towel show the dropout allowance for participants, the enrolment step for events). Every
-      // extra key stays a non-core draft key (kit.extraKeys), so editing one never stales a result.
+      // extra key stays out of activeInputs, so editing one never stales a result.
       shownExtras(raw) { return this.extrasFor?.(raw) ?? [...(this.dropout === false ? [] : ['dropout']), ...(this.extraFields ?? [])]; },
       // Result labels and unit; a method whose unit depends on the input mode overrides them (labels).
       labelsFor(raw) { return { unit: this.unit, totalLabel: this.totalLabel, scoreLabel: this.scoreLabel ?? 'REQUIRED SAMPLE SIZE', extraTitle: this.extraTitle ?? 'PLANNING EXTRAS', countNote: `Complete, analyzable ${this.unit}.`, ...(this.labels?.(raw) ?? {}) }; },
@@ -97,12 +123,15 @@
         return rows;
       },
     };
+    // For callers that hold a method and only want its sample size. Throws when there is none.
+    if (spec.solve) method.solve = (stats, parameters) => service.solve(method, service.defaultObjective, parameters, stats).result;
     if (spec.derive) method.derive = spec.derive;
     if (spec.receipt) method.receipt = spec.receipt;
     // Dropout allowance is an optional display-only line on the result; the verified number never changes.
     if (method.dropout !== false) method.defaults = { ...method.defaults, dropout: '0' };
-    methods[method.id] = method;
+    return method;
   }
+  const register = spec => { methods[spec.id] = define(spec); };
   const tDefaults = { mode: 'effect', effect: '0.5', alpha: '0.05', power: '0.8', alternative: 'two-sided' };
   const tBase = {
     signed: true, effectSymbol: 'd', design: () => ({}),
@@ -162,13 +191,14 @@
     },
     formula: 'population SD of group means / within-group SD', effectHint: 'Omnibus F-test. Equal group sizes; no direction or pairwise comparison is implied.', effectErrorField: 'groupMean1',
     allocations: (r, p) => [['Per group', r.n], ['Groups', p.groups]],
+    groupSizes: (p, r) => Array.from({ length: p.groups }, (_, i) => [`Group ${i + 1}`, r.n]),
     solve: (stats, parameters) => stats.anovaSampleSize(parameters),
     powerAt: (stats, parameters, n) => stats.anovaPowerAt({ ...parameters, n }),
     allocationRule: 'Smallest whole sample size per group that reaches target power. Every group receives the same number of participants.',
     assumptions: 'Independent observations, normally distributed outcomes within groups, a common within-group population SD, and equal group sizes. Power applies to the overall F-test, not every pairwise comparison. Means use equal weights and a population divisor of k, not k−1. Results count complete, analyzable participants; dropout is not included.',
   });
   register({
-    ...tBase, effectSymbol: 'dᶻ', id: 'paired', name: 'Paired t-test', unit: 'pairs', totalLabel: 'COMPLETE PAIRS',
+    ...tBase, effectSymbol: 'dᶻ', kind: 'pairs', id: 'paired', name: 'Paired t-test', unit: 'pairs', totalLabel: 'COMPLETE PAIRS',
     defaults: { ...tDefaults, difference: '5', sdDifference: '10' },
     modes: [{ id: 'effect', label: 'Effect size dᶻ', fields: ['effect'] }, { id: 'differences', label: 'Difference + SD', fields: ['difference', 'sdDifference'] }],
     fields: { ...tBase.fields, effect: numeric('Effect size · dᶻ', 'Mean paired difference ÷ SD of paired differences.', { min: -5, max: 5 }), difference: numeric('Mean paired difference', 'Expected after minus before, or your predefined pair order.'), sdDifference: sdField('SD of paired differences', 'SD of the within-pair differences, not a marginal SD or standard error.') },
@@ -242,7 +272,6 @@
       effect: ['Cohen’s f² for the whole model', 'For the overall test versus an intercept-only model, f² = R² / (1 − R²). This is not Cohen’s f and is not incremental ΔR². Supported f²: 0.001–5. Choose an anticipated effect supported by your study context.'],
     },
   });
-  const engine = typeof module !== 'undefined' ? require('../stats.js') : globalThis.StatFighter.stats;
   const fmtCount = value => new Intl.NumberFormat('en-US').format(value);
   const whole = (raw, id, label, min, max) => {
     const value = number(raw, id, label);
@@ -283,7 +312,7 @@
     help: { effect: ['Centered superiority probability', 'θ = P(X₁ > X₂). The effect entered here is θ−0.5. Positive means Group 1 tends to be larger. For θ=0.7, enter 0.2. Continuous outcomes, no ties; approximate planning only.'], probability: ['Probability of superiority', 'Compare independently drawn observations: θ=P(X₁>X₂). This is not the fraction above a fixed cutpoint. Supported θ 0.01–0.99 excluding a 0.001 neighborhood of 0.5.'], alternative: ['Direction of superiority', 'Greater means θ>0.5; less means θ<0.5. Two-sided counts either departure from half. The sign of θ−0.5 must agree.'] },
   });
   register({
-    ...rankBase, id: 'signed-rank', name: 'Wilcoxon signed-rank · Noether approximation', unit: 'complete pairs', totalLabel: 'COMPLETE PAIRS',
+    ...rankBase, id: 'signed-rank', name: 'Wilcoxon signed-rank · Noether approximation', kind: 'pairs', unit: 'complete pairs', totalLabel: 'COMPLETE PAIRS',
     defaults: { ...rankBase.defaults, difference: '0.37080715859355795', sdDifference: '1' },
     modes: [{ id: 'effect', label: 'Centered Walsh probability', fields: ['effect'] }, { id: 'normal-shift', label: 'Normal difference model', fields: ['difference', 'sdDifference'] }],
     fields: { ...rankFields, effect: numeric('Walsh probability · θ − 0.5', 'θ = P(D₁ + D₂ > 0) for independent paired differences; not P(D > 0).', { min: -.49, max: .49 }), difference: numeric('Mean paired difference', 'Normal-location model: expected difference, in measurement units.'), sdDifference: sdField('SD of paired differences') },
@@ -332,35 +361,31 @@
     assumptions: 'Independent multinomial observations, fixed categories and an adequately large expected count in every cell. Specify correct df: k−1−estimated parameters for goodness of fit, or (rows−1)(columns−1) for independence. The table mode tests independence using alternative margins; it does not accept raw counts. With sparse cells use an appropriate exact or simulation method. The noncentral χ² approximation does not provide exact finite-sample power.',
     help: { effect: ['Cohen’s w', 'w² is the sum of (alternative probability − null probability)² / null probability. Supply all scientific assumptions externally in direct-w mode.'], df: ['Degrees of freedom', 'For independence use (rows−1)(columns−1). For goodness of fit subtract estimated null parameters from k−1. For the 2 × 2 probability editor set df=1.'], ...Object.fromEntries(cells.map(id=>[id,['Joint cell probabilities','Enter positive population probabilities, not counts or row percentages. All four sum to one. Row and column margins define the independence null; w is derived from the departures.']])) },
   });
-  // Enrolment from events, for Harbor and for Bell and Towel in hazard-ratio mode: exponential event
-  // and loss times, uniform accrual over the accrual period, then additional follow-up for everyone.
-  // Enrol enough that the expected number of observed events at the end of follow-up is the target.
+  // Enrolment from events, for Harbor and for Bell and Towel in hazard-ratio mode. An optional
+  // second step: inputs that do not work out leave a problem to show, never a failed result.
   const enrolmentIds = ['controlMedian', 'accrual', 'followUp', 'loss'];
-  function enrolmentRows(raw, stats, { hr, allocation, events, groups }) {
-    const [g1, g2] = groups;
-    const median = number(raw, 'controlMedian', `${g2} median time`), accrual = number(raw, 'accrual', 'Accrual period'), followUp = number(raw, 'followUp', 'Additional follow-up'), loss = number(raw, 'loss', 'Loss to follow-up');
-    if (median <= 0) fail('controlMedian', `${g2} median time must be positive.`);
+  const orProblem = build => { try { return build(); } catch (error) { if (!(error instanceof RangeError)) throw error; return { problem: error.message }; } };
+  const eventEnrolment = (raw, { hr, allocation, events, groups }) => orProblem(() => {
+    const comparator = groups[1];
+    const controlMedian = number(raw, 'controlMedian', `${comparator} median time`), accrual = number(raw, 'accrual', 'Accrual period'), followUp = number(raw, 'followUp', 'Additional follow-up'), loss = number(raw, 'loss', 'Loss to follow-up');
+    if (controlMedian <= 0) fail('controlMedian', `${comparator} median time must be positive.`);
     if (accrual < 0 || followUp < 0 || accrual + followUp <= 0) fail('accrual', 'Accrual and follow-up must be non-negative, with some follow-up time.');
     if (loss < 0 || loss >= 1) fail('loss', 'Loss to follow-up per time unit must be from 0 to below 1.');
-    const control = Math.LN2 / median, dropoutHazard = -Math.log1p(-loss);
-    const p1 = stats.eventProbability({ hazard: hr * control, dropoutHazard, accrual, followUp }), p2 = stats.eventProbability({ hazard: control, dropoutHazard, accrual, followUp });
-    const overall = allocation * p1 + (1 - allocation) * p2, total = Math.ceil(events / overall - 1e-9);
-    if (!Number.isSafeInteger(total)) fail('controlMedian', 'Almost no events are expected with these times, so enrolment cannot be calculated.');
-    return [[`Hazard ratio used · ${g1} / ${g2}`, Number(hr.toPrecision(6))], [`P(event observed) · ${g1}`, p1.toFixed(4)], [`P(event observed) · ${g2}`, p2.toFixed(4)], ['Weighted event probability', overall.toFixed(4)], ['Participants to enrol', fmtCount(total)], [`${g1} / ${g2} (approx.)`, `${fmtCount(Math.round(total * allocation))} / ${fmtCount(total - Math.round(total * allocation))}`]];
-  }
-  function enrolmentTable(raw, stats, options, note) {
-    let rows;
-    try { rows = enrolmentRows(raw, stats, options); } catch (error) { rows = [['Enrolment not calculated', error.message]]; }
+    return { hr, ...enrolment.fromEvents({ events, hr, allocation, controlMedian, accrual, followUp, loss }, engine) };
+  });
+  function enrolmentTable(e, [g1, g2], note) {
+    const rows = e.problem ? [['Enrolment not calculated', e.problem]]
+      : [[`Hazard ratio used · ${g1} / ${g2}`, Number(e.hr.toPrecision(6))], [`P(event observed) · ${g1}`, e.eventProbability[0].toFixed(4)], [`P(event observed) · ${g2}`, e.eventProbability[1].toFixed(4)], ['Weighted event probability', e.overall.toFixed(4)], ['Participants to enrol', fmtCount(e.participants)], [`${g1} / ${g2} (approx.)`, e.groups.map(fmtCount).join(' / ')]];
     return { title: 'Enrolment from events', rows, note };
   }
   register({
-    ...expansionBase, id: 'log-rank', name: 'Log-rank · Schoenfeld event approximation', signed: false, effectSymbol: '|log HR|', unit: 'observed events', totalLabel: 'OBSERVED EVENTS', scoreLabel: 'REQUIRED EVENT COUNT', missionLabel: 'EVENT PLANNING MISSION', waitingAction: 'Find the event target.',
+    ...expansionBase, id: 'log-rank', name: 'Log-rank · Schoenfeld event approximation', signed: false, effectSymbol: '|log HR|', kind: 'events', unit: 'observed events', totalLabel: 'OBSERVED EVENTS', scoreLabel: 'REQUIRED EVENT COUNT', missionLabel: 'EVENT PLANNING MISSION', waitingAction: 'Find the event target.',
     defaults: { mode: 'effect', effect: String(Math.abs(Math.log(.7))), hazardRatio: '0.7', allocation: '0.5', alpha: '0.05', power: '0.8', controlMedian: '12', accrual: '12', followUp: '12', loss: '0.05' },
     // Events are the verified answer. Enrolment is an optional, separately labelled second step.
     dropout: false, extraTitle: 'ENROLMENT · OPTIONAL SECOND STEP', extraFields: enrolmentIds,
-    resultTables(raw, p, r, stats) {
-      const hr = raw.mode === 'hazard-ratio' ? Number(raw.hazardRatio) : Math.exp(-p.effect);
-      return [enrolmentTable(raw, stats, { hr, allocation: p.allocation, events: r.total, groups: ['Group 1', 'Group 2'] }, 'Exponential event and loss times, uniform accrual, then additional follow-up for everyone. Effect-size mode assumes Group 1 has the lower hazard. A planning approximation; the event count above is unchanged.')];
+    details: (raw, p, r) => ({ enrolment: eventEnrolment(raw, { hr: raw.mode === 'hazard-ratio' ? Number(raw.hazardRatio) : Math.exp(-p.effect), allocation: p.allocation, events: r.total, groups: ['Group 1', 'Group 2'] }) }),
+    resultTables(raw, p, r) {
+      return [enrolmentTable(this.details(raw, p, r).enrolment, ['Group 1', 'Group 2'], 'Exponential event and loss times, uniform accrual, then additional follow-up for everyone. Effect-size mode assumes Group 1 has the lower hazard. A planning approximation; the event count above is unchanged.')];
     },
     modes: [{ id: 'effect', label: 'Absolute log hazard ratio', fields: ['effect'] }, { id: 'hazard-ratio', label: 'Hazard ratio', fields: ['hazardRatio'] }],
     designFields: ['allocation'], fields: { effect: numeric('Absolute log hazard ratio', 'Magnitude of natural log(HR), not HR itself.', { min: .001, max: Math.log(10) }), hazardRatio: numeric('Hazard ratio · Group 1 / Group 2', 'Constant proportional-hazards ratio, 0.1–10 excluding 1.', { min: .1, max: 10 }), allocation: numeric('Group 1 allocation proportion', 'Fraction randomized to Group 1; 0.5 means equal allocation.', { min: .1, max: .9 }), controlMedian: numeric('Group 2 median time to event', 'In your chosen time unit, e.g. months.', { min: 0 }), accrual: numeric('Accrual period', 'Time to recruit everyone, same unit.', { min: 0 }), followUp: numeric('Additional follow-up', 'Time after the last enrolment, same unit.', { min: 0 }), loss: numeric('Loss to follow-up per time unit', 'Decimal: 0.05 means 5% lost per unit.', { min: 0, max: .99 }) },
@@ -456,7 +481,8 @@
     notice:'PARALLEL groups: use total between-subject CV. The default 0.80–1.25 ratio limits are editable planning examples. This is one endpoint’s average-bioequivalence power.',
     calculationNote:'Natural-log pooled TOST with joint conditional-normal / chi-square integration; σlog=√ln(1+CV²), δ=ln(GMR), L=ln(lower ratio), U=ln(upper ratio), df=2n−2. Equal independent parallel groups.',
     assumptions:'Positive log-normal outcomes, independent parallel Test and Reference groups of equal size, and a common total between-subject log-scale variance. CV is entered as a decimal and converted using sigmaLog=sqrt(ln(1+CV²)). T/R is a ratio of geometric means; exponentiating the 1−2alpha confidence interval for the log mean difference gives the ratio interval. Both one-sided tests must pass within prespecified limits. This plans average bioequivalence for one endpoint; it does not determine joint AUC/Cmax power or a regulatory conclusion. No crossover, replicate design, within-subject CV, reference scaling, unequal variances, interim analyses or dropout adjustment.',
-    receipt(raw,p,r){return [...marginBase.receipt.call(this,raw,p,r),['Analysis design','Two independent parallel groups, equal allocation'],['Expected geometric mean ratio',Math.exp(p.effect*p.sigma)],['Common natural-log SD',p.sigma],['Equivalent total CV',Math.sqrt(Math.expm1(p.sigma*p.sigma))]];},
+    details: (raw, p) => ({ geometricMeanRatio: Math.exp(p.effect * p.sigma), cv: Math.sqrt(Math.expm1(p.sigma * p.sigma)) }),
+    receipt(raw,p,r){return [...marginBase.receipt.call(this,raw,p,r),['Analysis design','Two independent parallel groups, equal allocation'],['Expected geometric mean ratio',this.details(raw,p).geometricMeanRatio],['Common natural-log SD',p.sigma],['Equivalent total CV',this.details(raw,p).cv]];},
     help:{gmr:['Expected Test/Reference geometric mean ratio','Enter a ratio such as 0.95, not 95 or a 5% difference. It is exp(mean ln(Test)−mean ln(Reference)), not generally the ratio of arithmetic means. It must lie inside both prespecified limits.'],cv:['Total CV for a parallel trial','Enter a decimal: 0.30 means 30%. Use common total between-subject variability. Crossover within-subject CV is not interchangeable. Conversion: sigmaLog=sqrt(ln(1+CV²)). Supported total CV 0.01–2.'],lowerRatio:['Prespecified ratio limits','Limits apply to the geometric mean Test/Reference ratio. Default 0.80 and 1.25 illustrate conventional average-bioequivalence planning; they are editable and are not automatically suitable for every drug, endpoint or jurisdiction.'],upperRatio:['Upper Test/Reference ratio limit','Use a positive ratio above the lower limit and expected ratio. Natural logs are used internally. Bounds need not be reciprocal.'],logDifference:['Natural-log expected difference','Enter mean ln(Test)−mean ln(Reference), equal to ln(GMR). Do not use log10. The default ratio 0.95 gives about −0.0512933.'],logSD:['Natural-log population SD','Common between-subject SD of the log-transformed outcome. CV and log-SD modes have separate drafts. It is sqrt(ln(1+CV²)), not ln(CV).'],alpha:['TOST one-sided alpha','Both tests use alpha. At 0.05 the corresponding two-sided confidence interval is 90%, and it must be wholly within the ratio limits. No extra division by two is applied.']},
   });
 
@@ -575,7 +601,8 @@
     notice: 'CROSSOVER: use the within-subject CV from a previous crossover, not total CV. Each subject receives both Test and Reference.',
     calculationNote: 'Exact joint TOST power for the 2×2×2 crossover on the log scale (conditional-normal / chi-square integration, equivalent to Owen’s Q): se = σw√(2/N), df = N − 2, σw = √ln(1 + CVw²). Matches PowerTOST’s published 2×2 example (CV 0.30, GMR 0.95 → N 40).',
     assumptions: 'A balanced two-sequence, two-period crossover with log-normal pharmacokinetic outcomes, no carry-over and no sequence effect, a common within-subject log-scale variance for Test and Reference, and complete data for every subject. T/R is a ratio of geometric means; both one-sided tests use the entered alpha and the 1 − 2α confidence interval must lie inside the prespecified limits. This plans average bioequivalence for one endpoint; it is not a replicate design, reference-scaled limits, or joint AUC/Cmax power, and the default limits do not establish regulatory suitability.',
-    receipt(raw, p, r) { return [...marginBase.receipt.call(this, raw, p, r), ['Analysis design', '2×2 crossover, balanced sequences'], ['Expected geometric mean ratio', Math.exp(p.effect * p.sigma)], ['Within-subject natural-log SD', p.sigma], ['Equivalent within-subject CV', Math.sqrt(Math.expm1(p.sigma * p.sigma))], ['Error df', r.df]]; },
+    details: (raw, p) => ({ geometricMeanRatio: Math.exp(p.effect * p.sigma), cv: Math.sqrt(Math.expm1(p.sigma * p.sigma)) }),
+    receipt(raw, p, r) { return [...marginBase.receipt.call(this, raw, p, r), ['Analysis design', '2×2 crossover, balanced sequences'], ['Expected geometric mean ratio', this.details(raw, p).geometricMeanRatio], ['Within-subject natural-log SD', p.sigma], ['Equivalent within-subject CV', this.details(raw, p).cv], ['Error df', r.df]]; },
     advice: p => Math.sqrt(Math.expm1(p.sigma * p.sigma)) > .5 ? ['Within-subject CV above 50% makes this a highly variable drug. Reference-scaled limits or a replicate design may be the honest route.'] : [],
     help: {
       gmr: ['Expected geometric mean ratio', 'Enter a ratio such as 0.95, not 95. It is exp(mean ln(Test) − mean ln(Reference)). It must lie inside both prespecified limits; a ratio exactly at 1 is optimistic.'],
@@ -684,6 +711,7 @@
     name: 'Vaccine efficacy · exact conditional test on cases',
     marginPlanning: true,
     signed: false,
+    kind: 'cases',
     unit: 'cases',
     totalLabel: 'TOTAL CASES',
     scoreLabel: 'REQUIRED CASES',
@@ -733,6 +761,12 @@
     dropout: false,
     extraTitle: 'FROM CASES TO PARTICIPANTS',
     extraFields: ['attackRate', 'nonEvaluable'],
+    details: (raw, p, r) => ({ enrolment: orProblem(() => {
+      const attackRate = number(raw, 'attackRate', 'Placebo attack rate'), nonEvaluable = number(raw, 'nonEvaluable', 'Non-evaluable fraction');
+      if (!(attackRate > 0 && attackRate < 1)) fail('attackRate', 'Placebo attack rate must be strictly between 0 and 1.');
+      if (nonEvaluable < 0 || nonEvaluable >= .9) fail('nonEvaluable', 'Non-evaluable fraction must be from 0 to below 0.9.');
+      return enrolment.fromCases({ cases: r.total, ve: p.ve, ratio: p.ratio, attackRate, nonEvaluable });
+    }) }),
     resultTables(raw, p, r) {
       const rows = [
         ['Success boundary', `≤ ${r.critical} of ${r.total} cases in the vaccine arm`],
@@ -740,16 +774,9 @@
         ['Type I error at this size', r.size.toFixed(5)],
         ['Smallest total reaching the target', r.first === r.total ? `${r.first} (power stays above target)` : `${r.first} (${(r.firstPower * 100).toFixed(2)}%), but power dips below target again before ${r.total}`],
       ];
-      const conversion = [];
-      try {
-        const attack = number(raw, 'attackRate', 'Placebo attack rate'), lost = number(raw, 'nonEvaluable', 'Non-evaluable fraction');
-        if (!(attack > 0 && attack < 1)) fail('attackRate', 'Placebo attack rate must be strictly between 0 and 1.');
-        if (lost < 0 || lost >= .9) fail('nonEvaluable', 'Non-evaluable fraction must be from 0 to below 0.9.');
-        const perPerson = (p.ratio * attack * (1 - p.ve) + attack) / (1 + p.ratio), evaluable = Math.ceil(r.total / perPerson - 1e-9), enrolled = Math.ceil(evaluable / (1 - lost) - 1e-9);
-        if (!Number.isSafeInteger(enrolled)) fail('attackRate', 'The placebo attack rate is too small to calculate enrolment.');
-        const vaccinated = Math.round(enrolled * p.ratio / (1 + p.ratio));
-        conversion.push(['Expected cases per evaluable participant', perPerson.toFixed(5)], ['Evaluable participants', fmtCount(evaluable)], ['Participants to enrol', fmtCount(enrolled)], ['Vaccine / placebo (approx.)', `${fmtCount(vaccinated)} / ${fmtCount(enrolled - vaccinated)}`]);
-      } catch (error) { conversion.push(['Participants not calculated', error.message]); }
+      const e = this.details(raw, p, r).enrolment;
+      const conversion = e.problem ? [['Participants not calculated', e.problem]]
+        : [['Expected cases per evaluable participant', e.perPerson.toFixed(5)], ['Evaluable participants', fmtCount(e.evaluable)], ['Participants to enrol', fmtCount(e.participants)], ['Vaccine / placebo (approx.)', e.groups.map(fmtCount).join(' / ')]];
       return [{ title: 'Case boundary', rows }, { title: 'Participants for the case target', rows: conversion, note: 'Assumes the planned attack rate over the whole follow-up and the planned efficacy. The case total above is the verified number.' }];
     },
     calculationNote: `Exact binomial: given T cases the vaccine-arm count is Bin(T, π), π = r(1 − VE)/(r(1 − VE) + 1). Reject H₀: VE ≤ VE₀ when vaccine cases ≤ c, c the largest count with P(X ≤ c | VE₀) ≤ α. Power is saw-toothed in T; the answer is the smallest T after which power stays at or above target for the next 100 totals.`,
@@ -869,6 +896,8 @@
     marginPlanning: true,
     signed: false,
     distinctModes: true,
+    kind: p => ({ hazard: 'events', effect: 'participants' }[p.mode] ?? 'units'),
+    groupSizes: () => [],
     unit: 'participants or events',
     totalLabel: 'MAXIMUM SIZE AT THE FINAL LOOK',
     scoreLabel: 'MAXIMUM SAMPLE SIZE',
@@ -948,14 +977,19 @@
     },
     extrasFor: raw => raw.mode === 'hazard' ? enrolmentIds : ['dropout'],
     extraFields: enrolmentIds,
-    resultTables(raw, p, r, stats) {
-      const d = r.design, K = d.fractions.length, futility = Boolean(d.futility), hazard = p.mode === 'hazard';
-      const rows = d.fractions.map((t, k) => [k === K - 1 ? 'Final' : `${k + 1}`, `${(t * 100).toFixed(1)}%`, fmtCount(r.looks[k]), d.efficacy[k].toFixed(4), engine.normalCdf(-d.efficacy[k]).toFixed(5), d.alphaSpent[k].toFixed(5), ...(futility ? [d.futility[k].toFixed(4), d.betaSpent[k].toFixed(5)] : []), `${(d.stopH1[k] * 100).toFixed(1)}%`, `${(d.stopH0[k] * 100).toFixed(1)}%`]);
+    details: (raw, p, r) => ({
+      nominalP: r.design.efficacy.map(z => engine.normalCdf(-z)),
+      expectedH1: Math.round(r.design.expectedH1 * r.total), expectedH0: Math.round(r.design.expectedH0 * r.total),
+      ...(p.mode === 'hazard' ? { enrolment: eventEnrolment(raw, { hr: p.effect, allocation: .5, events: r.total, groups: ['Test', 'Control'] }) } : {}),
+    }),
+    resultTables(raw, p, r) {
+      const x = this.details(raw, p, r), d = r.design, K = d.fractions.length, futility = Boolean(d.futility), hazard = p.mode === 'hazard';
+      const rows = d.fractions.map((t, k) => [k === K - 1 ? 'Final' : `${k + 1}`, `${(t * 100).toFixed(1)}%`, fmtCount(r.looks[k]), d.efficacy[k].toFixed(4), x.nominalP[k].toFixed(5), d.alphaSpent[k].toFixed(5), ...(futility ? [d.futility[k].toFixed(4), d.betaSpent[k].toFixed(5)] : []), `${(d.stopH1[k] * 100).toFixed(1)}%`, `${(d.stopH0[k] * 100).toFixed(1)}%`]);
       const unit = hazard ? 'events' : p.mode === 'effect' ? 'participants' : 'units', noun = hazard ? 'events' : 'size';
       return [
         { title: 'Boundaries per look', columns: ['Look', 'Information', `Cumulative ${unit}`, 'Efficacy Z ≥', 'Nominal p', 'α spent', ...(futility ? ['Futility Z <', 'β spent'] : []), 'Stop | H1', 'Stop | H0'], rows },
-        { title: 'Design summary', rows: [[`Fixed-design ${noun}`, Number(p.fixedSize.toPrecision(7))], ['Inflation factor', d.inflation.toFixed(4)], [`Maximum ${noun}`, fmtCount(r.total)], [`Expected ${noun} under H1`, fmtCount(Math.round(d.expectedH1 * r.total))], [`Expected ${noun} under H0`, fmtCount(Math.round(d.expectedH0 * r.total))], ['Efficacy spending', `${spendingNames[p.spending]}${['power', 'hsd'].includes(p.spending) ? ` (${p.spendingParameter})` : ''}`], ...(futility ? [['Futility spending (non-binding)', `${spendingNames[p.futilitySpending]}${['power', 'hsd'].includes(p.futilitySpending) ? ` (${p.futilityParameter})` : ''}`]] : [])], note: `Expected ${hazard ? 'event counts' : 'sizes'} count a stop at an interim as that look’s cumulative ${hazard ? 'events' : 'size'}, with futility stops obeyed.` },
-        ...(hazard ? [enrolmentTable(raw, stats, { hr: p.effect, allocation: .5, events: r.total, groups: ['Test', 'Control'] }, 'Equal allocation; exponential event and loss times; uniform accrual, then additional follow-up for everyone. Enrolling this many makes the expected number of events at the end of follow-up equal to the maximum event count. Looks are triggered by events, not by calendar time or enrolment. A planning approximation; the event counts above are unchanged.')] : []),
+        { title: 'Design summary', rows: [[`Fixed-design ${noun}`, Number(p.fixedSize.toPrecision(7))], ['Inflation factor', d.inflation.toFixed(4)], [`Maximum ${noun}`, fmtCount(r.total)], [`Expected ${noun} under H1`, fmtCount(x.expectedH1)], [`Expected ${noun} under H0`, fmtCount(x.expectedH0)], ['Efficacy spending', `${spendingNames[p.spending]}${['power', 'hsd'].includes(p.spending) ? ` (${p.spendingParameter})` : ''}`], ...(futility ? [['Futility spending (non-binding)', `${spendingNames[p.futilitySpending]}${['power', 'hsd'].includes(p.futilitySpending) ? ` (${p.futilityParameter})` : ''}`]] : [])], note: `Expected ${hazard ? 'event counts' : 'sizes'} count a stop at an interim as that look’s cumulative ${hazard ? 'events' : 'size'}, with futility stops obeyed.` },
+        ...(hazard ? [enrolmentTable(x.enrolment, ['Test', 'Control'], 'Equal allocation; exponential event and loss times; uniform accrual, then additional follow-up for everyone. Enrolling this many makes the expected number of events at the end of follow-up equal to the maximum event count. Looks are triggered by events, not by calendar time or enrolment. A planning approximation; the event counts above are unchanged.')] : []),
       ];
     },
     additionalReceipt: (raw, p) => [[p.mode === 'hazard' ? 'Fixed-design events' : 'Fixed-design size', p.fixedSize], ['Unit', p.mode === 'hazard' ? 'events (observed, not participants)' : p.mode === 'effect' ? 'participants, two equal groups' : 'as for the fixed design']],
@@ -1041,7 +1075,8 @@
     return next === v ? null : next;
   }
   Object.defineProperty(methods, 'stepValue', { value: stepValue, enumerable: false });
+  Object.defineProperty(methods, 'define', { value: define, enumerable: false });
 
-  if (typeof module !== 'undefined') module.exports = methods;
+  if (node) module.exports = methods;
   else globalThis.StatFighter.methods = methods;
 }

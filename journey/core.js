@@ -2,7 +2,7 @@
 // Shared state and helpers for the journey screens. Classic script: every screen file reads
 // globalThis.StatFighter.kit, so the app still runs from file:// without modules or a build step.
 {
-  const { methods, content, stats } = globalThis.StatFighter;
+  const { methods, content, stats, calculate, links } = globalThis.StatFighter;
   const kit = { methods, content, stats, screens: {} };
   globalThis.StatFighter.kit = kit;
 
@@ -44,9 +44,14 @@
   kit.states = states;
   kit.settings = settings;
 
-  // Draft keys that never change the verified number (dropout allowance, enrolment step).
+  // Planning extras (dropout allowance, enrolment step) never change the verified number.
   kit.extraKeys = m => [...(m.dropout === false ? [] : ['dropout']), ...(m.extraFields ?? [])];
-  kit.coreDraft = (m, raw) => Object.fromEntries(Object.entries(raw).filter(([key]) => !kit.extraKeys(m).includes(key)));
+  // The form and shared links calculate here and nowhere else.
+  kit.calculate = (m, inputs, objective) => {
+    const answer = calculate.calculate({ method: m.id, objective, inputs }, { methods, stats });
+    if (answer.error?.cause) console.warn('Calculation failed.', answer.error.cause);
+    return answer;
+  };
 
   // Rotating lines: one stable pick per fighter until the next successful calculation. The seed
   // is never re-rolled on input events and is not saved.
@@ -85,7 +90,7 @@
   // ---- Paths ----
   kit.path = (stage, id = kit.activeId) => `#${stage}?test=${encodeURIComponent(id)}`;
   kit.regionPath = (id = kit.regionId) => `#continent?region=${encodeURIComponent(id)}`;
-  kit.urlFor = (raw, run = false) => '#arena?' + new URLSearchParams({ v: '1', test: kit.activeId, ...raw, ...(run ? { run: '1' } : {}) }).toString();
+  kit.urlFor = (raw, run = false) => links.write(kit.method, raw, { run });
   // Keep the address bar in step with the draft. Safari throws a SecurityError when replaceState is
   // called too often (holding ▲ on a number field), so a refused update is retried once things settle.
   let urlTimer = 0;

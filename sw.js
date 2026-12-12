@@ -1,10 +1,11 @@
-const version = 'v25';
+const version = 'v26';
 const cachePrefix = `stat-fighter-${self.registration.scope}-`;
 const cacheName = `${cachePrefix}${version}`;
 // Pages request the half-size copies in assets/web/. Only the full-size originals in assets/ are
 // precached; once they are, every assets/web/<file> request is answered with assets/<file>.
 const webTier = new URL('assets/web/', self.registration.scope);
 const files = [
+  './src/application/calculate.js', './src/application/enrolment.js', './src/application/links.js',
   './journey/methods.js', './journey/convert.js', './journey/protocol.js', './journey/rcode.js', './journey/content.js', './journey/core.js', './journey/journey.js', './journey/journey.css', './journey/arcade.css',
   './journey/screens/title.js', './journey/screens/world.js', './journey/screens/select.js', './journey/screens/card.js', './journey/screens/arena.js', './journey/screens/scores.js', './journey/screens/convert.js', './journey/screens/match.js',
   './assets/fonts/PressStart2P-Regular.ttf', './assets/maverick-arcade-v2.webp', './assets/earth-world-v1.webp', './assets/sunset-airfield-v1.webp',

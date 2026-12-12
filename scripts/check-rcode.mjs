@@ -13,6 +13,7 @@ import vm from 'node:vm';
 const require = createRequire(import.meta.url);
 const methods = require('../journey/methods.js');
 const stats = require('../stats.js');
+const { calculate } = require('../src/application/calculate.js');
 const rcode = require('../journey/rcode.js');
 const context = { StatFighter: {} };
 context.globalThis = context;
@@ -59,11 +60,10 @@ const rows = [], failures = [];
 const fmt = x => x === undefined || Number.isNaN(x) ? '—' : String(Number(Number(x).toPrecision(6)));
 for (const [id, change] of cases) {
   const m = methods[id], raw = { ...m.defaults, ...change };
-  let p, r;
-  try { p = m.normalize(raw); r = m.solve(stats, p, id); } catch (error) { failures.push(`${id} ${JSON.stringify(change)}: app rejected the case (${error.message})`); continue; }
-  const tables = m.resultTables ? m.resultTables(raw, p, r, stats) : [];
-  const appEnrol = tables.flatMap(t => t.rows ?? []).find(row => row[0] === 'Participants to enrol')?.[1];
-  const s = rcode.snippets(m, raw, p, r, { disclaimer, enrol: appEnrol !== undefined, attackRate: raw.attackRate, nonEvaluable: raw.nonEvaluable });
+  const answer = calculate({ method: id, inputs: raw }, { methods, stats });
+  if (!answer.ok) { failures.push(`${id} ${JSON.stringify(change)}: app rejected the case (${answer.error.message})`); continue; }
+  const { parameters: p, result: r } = answer.record, appEnrol = m.details(raw, p, r).enrolment?.participants;
+  const s = rcode.snippets(m, raw, p, r, { disclaimer });
   const label = `${id} ${Object.entries(change).map(([k, v]) => `${k}=${v}`).join(' ')}`;
   let out;
   const t0 = Date.now();
@@ -83,7 +83,7 @@ for (const [id, change] of cases) {
   compareBounds(problems, 'futility bounds', futilityR, r.design?.futility ?? []);
   // Enrolment must be in both or in neither: an invalid planning input drops it from the R code too.
   if ((enrolR === 'NA') !== (appEnrol === undefined)) problems.push(`enrol ${enrolR} vs ${appEnrol ?? 'none'}`);
-  else if (appEnrol !== undefined && Number(enrolR) !== Number(String(appEnrol).replace(/,/g, ''))) problems.push(`enrol ${enrolR} vs ${appEnrol}`);
+  else if (appEnrol !== undefined && Number(enrolR) !== appEnrol) problems.push(`enrol ${enrolR} vs ${appEnrol}`);
   // The analysis code must parse and run on simulated data.
   try { runR(`set.seed(1)\nsuppressMessages({\n${s.simulate}\n${s.analysis}\n${s.exercise}\n})\ninvisible(NULL)\n`); } catch (error) { problems.push(`analysis failed: ${String(error.stderr).split('\n').filter(Boolean).slice(-2).join(' ')}`); }
   rows.push([label, s.check, r.total, nR, fmt(r.power), fmt(powerR), Number.isNaN(sim) ? '—' : fmt(sim), problems.length ? 'FAIL' : 'ok']);

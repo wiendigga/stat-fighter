@@ -33,6 +33,8 @@ n1 <- sf_search(function(n1) power_at(n1, n2_of(n1)), floor(n_equal * (1 + 1 / r
 sf_n <- n1 + n2_of(n1)`;
 
   // Enrolment from events (Harbor; Bell and Towel in hazard mode). Uses hr and q, defined earlier or in setup.
+  // The enrolment step is in the code exactly when the arena could calculate it.
+  const enrols = (m, raw, p, r) => m.details(raw, p, r).enrolment?.participants !== undefined;
   const enrolmentR = (raw, events, groups, setup = '') => `
 
 # Enrolment step: a base R restatement of the app's exponential model, not a package check.${setup}
@@ -246,9 +248,9 @@ ciBinomial(x1 = x1, x2 = x2, n1 = n1, n2 = n2, alpha = ${R(2 * p.alpha)})    # t
         simulate: 'x1 <- 200; x2 <- 205; n1 <- 255; n2 <- 255',
       };
     },
-    'log-rank'(m, raw, p, r, x) {
+    'log-rank'(m, raw, p, r) {
       const hr = Math.exp(-p.effect), q = p.allocation;
-      const enrol = x.enrol ? enrolmentR(raw, r.total, 'Group 1, Group 2') : '';
+      const enrol = enrols(m, raw, p, r) ? enrolmentR(raw, r.total, 'Group 1, Group 2') : '';
       return {
         packages: ['gsDesign'], check: 'exact', note: '',
         verify: `library(gsDesign)
@@ -267,11 +269,11 @@ summary(coxph(Surv(time, status) ~ group, data = dat))     # hazard ratio with 9
         simulate: 'dat <- data.frame(group = factor(rep(c("A", "B"), each = 100))); dat$time <- rexp(200, ifelse(dat$group == "A", 0.04, 0.06)); dat$status <- as.integer(dat$time < 24); dat$time <- pmin(dat$time, 24)',
       };
     },
-    'vaccine-efficacy'(m, raw, p, r, x) {
-      const enrol = x.enrol ? `
+    'vaccine-efficacy'(m, raw, p, r) {
+      const enrol = enrols(m, raw, p, r) ? `
 
 # Cases to participants (the app's planning step, restated):
-attack <- ${R(x.attackRate)}; lost <- ${R(x.nonEvaluable)}
+attack <- ${R(raw.attackRate)}; lost <- ${R(raw.nonEvaluable)}
 per_participant <- (ratio * attack * (1 - ve) + attack) / (ratio + 1)
 sf_enrol <- ceiling(ceiling(${r.total} / per_participant - 1e-9) / (1 - lost) - 1e-9)
 cat("Participants to enrol:", sf_enrol, "\\n")` : '';
@@ -490,9 +492,9 @@ exp(t.test(log(y) ~ group, data = dat, var.equal = TRUE, conf.level = ${R(1 - 2 
 
   // Bell and Towel: gsDesign with the same spending functions; bounds compared to 1e-3.
   const spendR = { obf: 'sfLDOF', pocock: 'sfLDPocock', power: 'sfPower', hsd: 'sfHSD' };
-  function sequential(m, raw, p, r, x) {
+  function sequential(m, raw, p, r) {
     const k = p.fractions.length, futility = Boolean(p.futility), hazard = raw.mode === 'hazard';
-    const enrol = hazard && x.enrol ? enrolmentR(raw, r.total, 'test, control', `\nhr <- ${R(p.effect)}; q <- 0.5   # test / control hazard ratio; equal allocation`) : '';
+    const enrol = enrols(m, raw, p, r) ? enrolmentR(raw, r.total, 'test, control', `\nhr <- ${R(p.effect)}; q <- 0.5   # test / control hazard ratio; equal allocation`) : '';
     const sfu = `sfu = ${spendR[p.spending]}${['power', 'hsd'].includes(p.spending) ? `, sfupar = ${R(p.spendingParameter)}` : ''}`;
     const sfl = futility ? `, sfl = ${spendR[p.futilitySpending]}${['power', 'hsd'].includes(p.futilitySpending) ? `, sflpar = ${R(p.futilityParameter)}` : ''}` : '';
     return {
@@ -543,11 +545,11 @@ check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max
     : s.check === 'close' ? `In our test cases for this method (${checkedOn}, ${names}) R gave the same design up to small differences. ${s.note} Your own inputs are checked when you run the code.`
     : 'No package implements this model. The code restates the formula and adds a simulation.';
 
-  // extras: { disclaimer, enrol (log-rank enrolment shown), attackRate, nonEvaluable }
+  // raw: the inputs, planning extras included. extras: { disclaimer }
   function snippets(m, raw, p, r, extras = {}) {
     const build = builders[m.id];
     if (!build) throw new Error(`No R code for ${m.id}.`);
-    const s = build(m, raw, p, r, extras);
+    const s = build(m, raw, p, r);
     const installs = s.packages.filter(pkg => !['MASS', 'survival'].includes(pkg));
     const analysisPackages = [...new Set([...s.analysis.matchAll(/library\((\w+)\)/g)].map(x => x[1]))].filter(pkg => !['MASS', 'survival'].includes(pkg));
     const disclaimer = extras.disclaimer ?? '';
