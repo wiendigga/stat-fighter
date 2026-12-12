@@ -1,8 +1,8 @@
 R version 4.6.0 (2026-04-24)
 stats 4.6.0
-Generated: 2026-11-14
+Generated: 2026-12-12
 Generator tests/reference/generate-arcade.R; base R only, no JavaScript.
-crossover.csv 131 cases; ancova.csv 147; welch.csv 146; ni-proportions.csv 322.
+crossover.csv 131 cases; ancova.csv 147; welch.csv 181; ni-proportions.csv 322.
 Crossover TOST (Switch): 2x2 balanced sequences, total N = 2m, df = N - 2, se = sqrt(log(1 + CV^2)) * sqrt(2 / N); joint power by integrate() over dchisq, as in generate-equivalence.R.
 PowerTOST documentation example sampleN.TOST(CV = 0.3, theta0 = 0.95, design = "2x2"): N 40, power 0.815845 (PowerTOST not installed; value from its manual).
 ANCOVA (Anchor): noncentral t, df = N - 2 - q, ncp = |d| / sqrt(1 - R^2) / sqrt(1/n1 + 1/n2); approximate (ignores the variance of the estimated covariate slope).

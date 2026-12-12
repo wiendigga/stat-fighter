@@ -1,8 +1,8 @@
 R version 4.6.0 (2026-04-24)
 stats 4.6.0 / mvtnorm 1.3.7 / MASS 7.3.65
-Generated: 2026-11-14
+Generated: 2026-12-12
 Generator tests/reference/generate-sequential.R; no JavaScript.
-vaccine.csv 43 cases; negative-binomial.csv 146; group-sequential.csv 51.
+vaccine.csv 46 cases; negative-binomial.csv 146; group-sequential.csv 54.
 Jab: exact conditional binomial test (Chan and Bohidar 1998 convention). pi = r(1-VE)/(r(1-VE)+1); reject when vaccine cases <= c, c = largest count with pbinom(c, T, pi0) <= alpha.
 Jab: total = smallest T after which power stays >= target for the next 100 case totals; first = plain smallest T reaching the target.
 Scatter: Wald test on log rate ratio with variance at the planned rates (Zhu and Lakatos 2014 method 1; Keene et al. 2007); one-sided H0 RR >= RR0.

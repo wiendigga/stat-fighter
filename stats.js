@@ -8,7 +8,16 @@
     ratio: { min: 0.1, max: 10 },
     groups: { min: 2, max: 20 },
     total: 1_000_000,
+    cases: 50_000,
   };
+  // Every planning failure carries a stable code, so callers never have to read the message.
+  // unattainable: no size within the limit reaches the target; incomplete-check: a candidate exists but
+  // cannot be confirmed within the limit; infeasible: the design cannot be carried out as rounded;
+  // numerical: the calculation did not converge.
+  function planningError(code, message, detail = {}) {
+    return Object.assign(new RangeError(message), { code, ...detail });
+  }
+  const count = value => value.toLocaleString('en-US');
 
   const alternatives = new Set(['two-sided', 'greater', 'less']);
   const designs = new Set(['two-sample', 'paired', 'one-sample']);
@@ -121,6 +130,9 @@
     return value;
   }
 
+  // Smallest size reaching the target, by doubling and bisection. This is only valid when power does
+  // not decrease in n under the caller's allocation rule. Welch and the exact vaccine test break that
+  // condition and have their own searches (welchSampleSize, scanSampleSize).
   function firstSampleSize(power, max, evaluate, minimum = 2) {
     let lower = minimum - 1;
     let upper = evaluate(minimum);
@@ -129,7 +141,7 @@
       upper = evaluate(Math.min(max, upper.n * 2));
     }
     if (upper.power < power) {
-      throw new RangeError('No sample size within the 1,000,000-unit limit reaches the requested power.');
+      throw planningError('unattainable', 'No sample size within the 1,000,000-unit limit reaches the requested power.', { limit: limits.total });
     }
     while (upper.n - lower > 1) {
       const candidate = evaluate(Math.floor((lower + upper.n) / 2));
@@ -230,7 +242,7 @@
     let c = 1;
     let d = 1 / nonzero(1 - (a + b) * x / (a + 1));
     let fraction = d;
-    for (let m = 1; m <= 200; m++) {
+    for (let m = 1; m <= 1000; m++) {
       const even = m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m));
       d = 1 / nonzero(1 + even * d);
       c = nonzero(1 + even / c);
@@ -558,7 +570,17 @@
   function welchSampleSize(p) {
     checkWelch(p); checkedNumber('power', p.power, 'Target power'); checkedNumber('ratio', p.ratio, 'Allocation ratio');
     const second = allocationRule(p.ratio);
-    return firstSampleSize(p.power, allocationMax(second), n => welchPowerAt({ ...p, n, n2: second(n) }));
+    // With Group 2 = round(Group 1 × ratio), Welch power can fall as Group 1 grows and then jump when
+    // Group 2 gains a participant, so bisection can step over the smallest design. A z-test that knows
+    // both SDs is at least as powerful at the same sizes, and its power never falls as n grows. Its
+    // smallest size is therefore a lower bound: scanning up from there finds the first Welch design.
+    const twoSided = p.alternative === 'two-sided', max = allocationMax(second);
+    const bound = firstSampleSize(p.power - 1e-9, max, n => ({ n, power: normalPower(Math.abs(p.effect) / Math.sqrt(1 / n + p.sdRatio ** 2 / second(n)), p.alpha, twoSided) }));
+    for (let n = bound.n; n <= max; n++) {
+      const result = welchPowerAt({ ...p, n, n2: second(n) });
+      if (result.power >= p.power) return result;
+    }
+    throw planningError('unattainable', 'No sample size within the 1,000,000-unit limit reaches the requested power.', { limit: limits.total });
   }
 
   // Anchor: two-group ANCOVA. Covariates explain R² of the within-group outcome variance; the
@@ -657,8 +679,10 @@
         if (n - stable.n >= window) return { first, stable };
       } else stable = null;
     }
-    if (!stable) throw new RangeError('No sample size within the limit reaches the requested power.');
-    return { first, stable };
+    // A candidate too close to the limit to check its whole window is never reported as an answer.
+    const detail = { limit: max, window, first: first?.n ?? null };
+    if (first) throw planningError('incomplete-check', `Power first reaches the target at ${count(first.n)}, but it cannot be confirmed to stay there for the next ${window} sizes within the limit of ${count(max)}.`, detail);
+    throw planningError('unattainable', `No size up to the limit of ${count(max)} reaches the requested power.`, detail);
   }
 
   // Harbor's enrolment step: exponential event and dropout times, uniform accrual over `accrual`
@@ -706,15 +730,22 @@
   function vaccinePowerAt(p) {
     checkVaccine(p);
     const { n } = p;
-    if (!Number.isInteger(n) || n < 1 || n > 20000) throw new RangeError('Case totals must be whole numbers from 1 to 20,000.');
+    if (!Number.isInteger(n) || n < 1 || n > limits.cases) throw new RangeError(`Case totals must be whole numbers from 1 to ${count(limits.cases)}.`);
     const p0 = vaccineShare(p.ve0, p.ratio), p1 = vaccineShare(p.ve, p.ratio), critical = binomialCritical(n, p0, p.alpha);
     return { n, total: n, critical, power: critical < 0 ? 0 : binomialCdf(critical, n, p1), size: critical < 0 ? 0 : binomialCdf(critical, n, p0), boundaryVE: critical < 0 ? null : 1 - critical / (n - critical) / p.ratio };
   }
   const vaccineWindow = 100;
   function vaccineSampleSize(p) {
     checkVaccine(p); checkedNumber('power', p.power, 'Target power');
-    const { first, stable } = scanSampleSize(p.power, 20000, n => vaccinePowerAt({ ...p, n }), 1, vaccineWindow);
-    return { ...stable, first: first.n, firstPower: first.power, window: vaccineWindow };
+    // The critical count grows by 0 or 1 per extra case, so the scan carries it along instead of
+    // searching for it again at every total.
+    const p0 = vaccineShare(p.ve0, p.ratio), p1 = vaccineShare(p.ve, p.ratio);
+    let critical = -1;
+    const { first, stable } = scanSampleSize(p.power, limits.cases, n => {
+      if (binomialCdf(critical + 1, n, p0) <= p.alpha) critical++;
+      return { n, power: critical < 0 ? 0 : binomialCdf(critical, n, p1) };
+    }, 1, vaccineWindow);
+    return { ...vaccinePowerAt({ ...p, n: stable.n }), first: first.n, firstPower: first.power, window: vaccineWindow };
   }
 
   // Scatter: negative binomial rate ratio. Var(log RR̂) = (1/μ0t + k)/n0 + (1/μ1t + k)/n1 with the
@@ -795,7 +826,10 @@
   function solveBound(fn, target, upper) {
     let lo = -20, hi = 20;
     for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if ((fn(mid) > target) === upper) lo = mid; else hi = mid; }
-    return (lo + hi) / 2;
+    const bound = (lo + hi) / 2;
+    if (!Number.isFinite(target) || !(Math.abs(fn(bound) - target) < 1e-9)) throw planningError('numerical', 'The boundaries of this design could not be computed reliably. Try a less extreme spending function or other interim times.');
+    if (Math.abs(bound) > 19.9) throw planningError('infeasible', 'This spending function leaves nothing to spend at one of the looks. Choose a less extreme spending parameter or other interim times.');
+    return bound;
   }
   // Efficacy bounds under H0, ignoring futility (non-binding).
   function efficacyBounds(t, alpha, family, parameter) {
@@ -838,7 +872,7 @@
     checkedNumber('power', p.power, 'Target power');
     const t = p.fractions;
     if (!Array.isArray(t) || t.length < 2 || t.length > 3 || t.at(-1) !== 1 || t.some((x, i) => !(x > (i ? t[i - 1] : 0)) || x > 1)) throw new RangeError('Information fractions must increase and end at 1.');
-    if (t[0] < .05 || t.some((x, i) => i && x - t[i - 1] < .05)) throw new RangeError('Looks must be at least 5% of the information apart.');
+    if (t[0] < .05 || t.some((x, i) => i && x - t[i - 1] < .05 - 1e-9)) throw new RangeError('Looks must be at least 5% of the information apart.');
     for (const [family, parameter] of [[p.spending, p.spendingParameter], ...(p.futility ? [[p.futilitySpending, p.futilityParameter]] : [])]) {
       if (!['obf', 'pocock', 'power', 'hsd'].includes(family)) throw new RangeError('Choose a spending function.');
       if (family === 'power' && !(parameter >= .1 && parameter <= 10)) throw new RangeError('The power-family ρ must be from 0.1 to 10.');
@@ -856,15 +890,27 @@
     const t = p.fractions, K = t.length, beta = 1 - p.power, fixed = normalCritical(p.alpha) + normalCritical(beta);
     const b = efficacyBounds(t, p.alpha, p.spending, p.spendingParameter);
     let theta, a;
-    const bisect = (fn, lo, hi) => { for (let i = 0; i < 70; i++) { const mid = (lo + hi) / 2; if (fn(mid)) hi = mid; else lo = mid; } return (lo + hi) / 2; };
+    // Smallest drift with the target power. The bracket grows until it holds the answer: with extreme
+    // futility spending the drift can be many times that of the fixed design.
+    const drift = enough => {
+      let lo = fixed * .5, hi = fixed * 3;
+      while (!enough(hi)) {
+        lo = hi; hi *= 2;
+        if (hi > fixed * 100) throw planningError('unattainable', 'No maximum size reaches the target power with these interim times and spending functions.');
+      }
+      for (let i = 0; i < 70; i++) { const mid = (lo + hi) / 2; if (enough(mid)) hi = mid; else lo = mid; }
+      return hi;
+    };
     if (!p.futility) {
       a = t.map(() => -Infinity);
-      theta = bisect(th => sum(walk(t, a, b, th).up) >= p.power, fixed * .5, fixed * 3);
+      theta = drift(th => sum(walk(t, a, b, th).up) >= p.power);
     } else {
-      theta = bisect(th => { const aa = futilityBounds(t, b, th, beta, p.futilitySpending, p.futilityParameter); return sum(walk(t, aa, b, th).down) <= beta; }, fixed * .5, fixed * 3);
-      a = futilityBounds(t, b, theta, beta, p.futilitySpending, p.futilityParameter);
+      const boundsAt = th => futilityBounds(t, b, th, beta, p.futilitySpending, p.futilityParameter);
+      theta = drift(th => sum(walk(t, boundsAt(th), b, th).down) <= beta);
+      a = boundsAt(theta);
     }
     const h1 = walk(t, a, b, theta), h0 = walk(t, a, b, 0);
+    if (!(Math.abs(sum(h1.up) - p.power) < 1e-6) || a.some((x, k) => x > b[k]) || [...h1.up, ...h1.down, ...h0.up, ...h0.down].some(x => !(x >= -1e-9 && x <= 1 + 1e-9))) throw planningError('numerical', 'This design could not be computed reliably. Try less extreme spending functions or other interim times.');
     const stops = r => t.map((_, k) => k < K - 1 ? r.up[k] + r.down[k] : 1 - sum(r.up.slice(0, -1)) - sum(r.down.slice(0, -1)));
     const stopH1 = stops(h1), stopH0 = stops(h0);
     const design = {
@@ -888,12 +934,16 @@
   function sequentialSampleSize(p) {
     const d = sequentialDesign(p), raw = d.inflation * p.fixedSize - 1e-9;
     const n = p.evenTotal ? 2 * Math.ceil(raw / 2) : Math.ceil(raw);
-    return { ...sequentialPowerAt({ ...p, n }), design: d };
+    if (n > limits.total) throw planningError('unattainable', `The maximum size would be ${count(n)}, beyond the 1,000,000-unit limit.`, { limit: limits.total });
+    const result = sequentialPowerAt({ ...p, n }), { looks } = result;
+    // Rounding can merge looks in very small designs. They are refused, not merged or enlarged.
+    if (looks.some((x, k) => k && x <= looks[k - 1]) || (p.evenTotal && looks[0] < 2)) throw planningError('infeasible', `A maximum size of ${count(n)} is too small for ${looks.length} separate looks: after rounding up they would fall at ${looks.map(count).join(', ')}. Use a fixed design, fewer looks or other interim times.`, { looks });
+    return { ...result, design: d };
   }
 
   // Two-sided t quantile helper for the Training Room: the upper alphaTail critical value with df degrees of freedom.
   const tCritical = (alphaTail, df) => criticalT(alphaTail, chiSquareQuadrature(df));
-  const stats = { version: '6', tCritical, binomialCdf, vaccinePowerAt, vaccineSampleSize, rateRatioPowerAt, rateRatioSampleSize, spending, sequentialDesign, sequentialPowerAt, sequentialSampleSize, anovaPowerAt, welchPowerAt, welchSampleSize, ancovaPowerAt, ancovaSampleSize, crossoverPowerAt, crossoverSampleSize, proportionsMarginPowerAt, proportionsMarginSampleSize, restrictedProportions, scanSampleSize, eventProbability, normalCritical, marginSampleSize, marginPowerAt, normalCdf: x => normalTail(-x), expansionSampleSize, expansionPowerAt, limits, sampleSize, anovaSampleSize, tPowerAt, correlationSampleSize, correlationPowerAt, regressionSampleSize, regressionPowerAt };
+  const stats = { version: '7', planningError, caseLimit: limits.cases, tCritical, binomialCdf, vaccinePowerAt, vaccineSampleSize, rateRatioPowerAt, rateRatioSampleSize, spending, sequentialDesign, sequentialPowerAt, sequentialSampleSize, anovaPowerAt, welchPowerAt, welchSampleSize, ancovaPowerAt, ancovaSampleSize, crossoverPowerAt, crossoverSampleSize, proportionsMarginPowerAt, proportionsMarginSampleSize, restrictedProportions, scanSampleSize, eventProbability, normalCritical, marginSampleSize, marginPowerAt, normalCdf: x => normalTail(-x), expansionSampleSize, expansionPowerAt, limits, sampleSize, anovaSampleSize, tPowerAt, correlationSampleSize, correlationPowerAt, regressionSampleSize, regressionPowerAt };
   if (typeof module === 'undefined') {
     globalThis.StatFighter = { stats };
   } else {

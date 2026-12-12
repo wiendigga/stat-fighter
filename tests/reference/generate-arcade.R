@@ -81,8 +81,9 @@ add_welch <- function(effect, sdRatio, ratio, alpha, target, alternative) {
     n2 <- second(n); a <- 1 / n; b <- sdRatio^2 / n2
     t_power((a + b)^2 / (a^2 / (n - 1) + b^2 / (n2 - 1)), abs(effect) / sqrt(a + b), alpha, alternative)
   }
-  n <- first_n(evaluate, target)
-  if (is.na(n) || n + second(n) > cap) return(invisible(NULL))
+  # Welch power is not monotone in n when Group 2 = round(ratio x n): try every size in turn.
+  n <- 2; while (evaluate(n) < target && n + second(n) < 20000) n <- n + 1
+  if (evaluate(n) < target) return(invisible(NULL))
   welch[[length(welch) + 1]] <<- data.frame(effect = effect, sdRatio = sdRatio, ratio = ratio, alpha = alpha, target = target,
     alternative = alternative, n = n, n2 = second(n), total = n + second(n), achieved = evaluate(n), previous = if (n > 2) evaluate(n - 1) else NA_real_)
 }
@@ -90,6 +91,11 @@ grid <- expand.grid(effect = c(.3, .8), sdRatio = c(.5, 1, 2), ratio = c(1, .5, 
 for (i in seq_len(nrow(grid))) with(grid[i, ], add_welch(effect, sdRatio, ratio, alpha, target, alternative))
 add_welch(-.6, 3, 1.5, .05, .8, 'less')
 add_welch(4, .25, 1, .2, .5, 'two-sided')
+# Designs where power dips below the target again after the first size that reaches it.
+add_welch(2.75, 1, .2, .05, .8, 'two-sided')
+add_welch(4.55, .9752, .5, .05, .9, 'two-sided')
+add_welch(3.71, 1.7734, .1, .05, .9, 'two-sided')
+for (ratio in c(.1, .2, .33, .5)) for (effect in c(1.5, 2.5, 3.5, 4.5)) for (sdRatio in c(.6, 1.4)) add_welch(effect, sdRatio, ratio, .05, .9, 'two-sided')
 
 # ---- Parry: Farrington-Manning non-inferiority / superiority by a margin --------------------
 # Null: p1 - p2 = delta0 (p1 Test, p2 Reference). The restricted MLE under the null is found by

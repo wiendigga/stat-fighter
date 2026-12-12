@@ -28,7 +28,7 @@ add_jab <- function(ve, ve0, r, alpha, target) {
     T <- T + 1; e <- jab_eval(T, ve, ve0, r, alpha); power[T] <- e$power
     if (e$power >= target) { if (is.na(first)) first <- T; if (is.na(stable)) stable <- T; if (T - stable >= window) break }
     else stable <- NA
-    if (T > 20000) return(invisible(NULL))
+    if (T > 50000) return(invisible(NULL))
   }
   s <- jab_eval(stable, ve, ve0, r, alpha); f <- jab_eval(first, ve, ve0, r, alpha)
   jab[[length(jab) + 1]] <<- data.frame(ve = ve, ve0 = ve0, ratio = r, alpha = alpha, target = target,
@@ -38,6 +38,8 @@ add_jab <- function(ve, ve0, r, alpha, target) {
 grid <- expand.grid(ve = c(.5, .6, .7, .8, .9), ve0 = c(0, .3), ratio = c(1, 2), alpha = .025, target = c(.8, .9))
 for (i in seq_len(nrow(grid))) with(grid[i, ], if (ve > ve0) add_jab(ve, ve0, ratio, alpha, target))
 add_jab(.6, .3, 1, .05, .9); add_jab(.95, .3, 3, .025, .9); add_jab(.5, .3, 1, .025, .9)
+# Near and beyond the former 20,000-case limit; the second is the case that needs 20,061.
+add_jab(.36, .3, 1, .025, .9); add_jab(.332, .3, 1, .025, .9); add_jab(.3285, .3, 1, .025, .9)
 write_csv(jab, 'tests/reference/vaccine.csv')
 
 # ---- Scatter: negative binomial, Wald test on log rate ratio ----------------------------------
@@ -69,13 +71,13 @@ write_csv(nb, 'tests/reference/negative-binomial.csv')
 
 # ---- Bell and Towel: group sequential designs --------------------------------------------------
 spend <- function(t, total, family, par) switch(family,
-  obf = 2 * (1 - pnorm(qnorm(1 - total / 2) / sqrt(t))),
+  obf = 2 * pnorm(qnorm(1 - total / 2) / sqrt(t), lower.tail = FALSE),
   pocock = total * log(1 + (exp(1) - 1) * t),
   power = total * t^par,
   hsd = if (par == 0) total * t else total * (1 - exp(-par * t)) / (1 - exp(-par)))
 sigma_for <- function(t) outer(seq_along(t), seq_along(t), function(i, j) sqrt(t[pmin(i, j)] / t[pmax(i, j)]))
 mvn <- function(lower, upper, mean, sigma) {
-  if (length(lower) == 1) return(pnorm(upper, mean) - pnorm(lower, mean))
+  if (length(lower) == 1) return(if (upper == Inf) pnorm(lower, mean, lower.tail = FALSE) else pnorm(upper, mean) - pnorm(lower, mean))   # upper tail: no cancellation for far bounds
   as.numeric(pmvnorm(lower = lower, upper = upper, mean = mean, sigma = sigma, algorithm = Miwa(steps = 4096)))
 }
 # Probability of continuing through looks 1..k-1 and then crossing above b[k] (or below a[k]).
@@ -104,15 +106,15 @@ futility_bounds <- function(t, b, theta, beta, family, par) {
 type2 <- function(a, b, t, theta) sum(sapply(seq_along(t), function(k) cross_down(k, a, b, t, theta)))
 power_with <- function(a, b, t, theta) sum(sapply(seq_along(t), function(k) cross_up(k, a, b, t, theta)))
 gsd <- list()
-add_gsd <- function(type, t, alpha, beta, family, par, lfamily = family, lpar = par, d = .5) {
+add_gsd <- function(type, t, alpha, beta, family, par, lfamily = family, lpar = par, d = .5, upper = 2) {
   b <- efficacy_bounds(t, alpha, family, par); K <- length(t)
   fixed <- qnorm(1 - alpha) + qnorm(1 - beta)
   if (type == 'efficacy') {
     a <- rep(-Inf, K)
-    theta <- uniroot(function(th) power_with(a, b, t, th) - (1 - beta), c(fixed * .5, fixed * 2), tol = 1e-12)$root
+    theta <- uniroot(function(th) power_with(a, b, t, th) - (1 - beta), c(fixed * .5, fixed * upper), tol = 1e-12)$root
   } else {
     # Drift at which the total type II error (binding futility) equals beta.
-    theta <- uniroot(function(th) type2(futility_bounds(t, b, th, beta, lfamily, lpar), b, t, th) - beta, c(fixed * .8, fixed * 2), tol = 1e-12)$root
+    theta <- uniroot(function(th) type2(futility_bounds(t, b, th, beta, lfamily, lpar), b, t, th) - beta, c(fixed * .8, fixed * upper), tol = 1e-12)$root
     a <- futility_bounds(t, b, theta, beta, lfamily, lpar)
   }
   inflation <- (theta / fixed)^2
@@ -136,6 +138,11 @@ for (f in families) for (t in list(c(.5, 1), c(1 / 3, 2 / 3, 1), c(.5, .75, 1)))
 add_gsd('futility', c(.5, .75, 1), .025, .1, 'hsd', -4, 'hsd', -2)
 add_gsd('futility', c(1 / 3, 2 / 3, 1), .025, .1, 'obf', 0, 'pocock', 0)
 add_gsd('efficacy', c(.25, 1), .05, .2, 'hsd', 1, d = .3)
+# Extreme futility spending: the drift is several times that of the fixed design, so the root lies
+# outside the usual bracket. A search that stops at 3 x fixed returns a design below its target power.
+add_gsd('futility', c(.05, .1, 1), .2, .5, 'obf', 0, 'hsd', 40, upper = 5)
+add_gsd('futility', c(.1, 1), .025, .2, 'obf', 0, 'hsd', 20, upper = 5)
+add_gsd('futility', c(.1, .3, 1), .05, .1, 'pocock', 0, 'power', .2, upper = 5)
 write_csv(gsd, 'tests/reference/group-sequential.csv')
 
 # ---- Simulation spot-checks of the negative binomial approximation (recorded, not tested) ---------
