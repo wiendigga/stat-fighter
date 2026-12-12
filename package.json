@@ -6,6 +6,9 @@
   "license": "MIT",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "check:r": "node scripts/check-rcode.mjs"
+    "check": "node scripts/check.mjs",
+    "check:browser": "node scripts/check-browser.mjs",
+    "check:r": "node scripts/check-rcode.mjs",
+    "golden": "node scripts/golden.mjs"
   }
 }

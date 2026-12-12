@@ -24,3 +24,5 @@ Corrections to the calculations. Opening an older link or hi-score entry recalcu
 
 - `npm run check:r` fails on missing or non-finite R output, also compares futility bounds, and has a `--compare` mode.
 - The R reference for Welch tries every size instead of repeating the app's search.
+- `npm run check` runs the tests, a golden record of 208 cases, a site build and a check of its files; `-- --browser` adds the browser checks in a headless browser. Pull requests run the same checks.
+- The Null's thumbnail, which no screen uses, is no longer stored for offline use.

@@ -90,13 +90,25 @@ Then open <http://127.0.0.1:8765/>. Opening `index.html` directly from disk also
 
 ## Tests
 
-The tests need Node.js 18 or newer and no dependencies:
+Before merging, run one command. It needs Node.js 18 or newer and no packages:
 
 ```sh
-npm test
+npm run check -- --browser
 ```
 
-`tests/browser-qa.html` is a manual in-browser check page that drives the real app in an iframe; serve the project as above and open `/tests/browser-qa.html`.
+It runs the tests, compares all results with the golden record, builds the site into a temporary folder, checks that every file the app uses is there and available offline, and then runs the browser checks. Without `-- --browser` it skips the last step. Pull requests run the same checks (`.github/workflows/checks.yml`).
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Tests only, including the golden record |
+| `npm run golden` | Lists every result or report text that differs from the record |
+| `npm run golden -- --update` | Accepts those differences |
+| `npm run check:browser` | Browser checks in headless Chrome, Chromium, Edge or Firefox with a fresh profile |
+| `npm run check:r` | R checks of the generated code (needs R, see above) |
+
+The golden record, `tests/golden/results.json`, shows what a change does to numbers and wording. It does not show that they are right: that takes the R references below. Update it only for differences you intended and can explain.
+
+The browser checks live in `tests/browser-qa.html`. To watch them, serve the project as above and open `/tests/browser-qa.html`.
 
 ### Reference values
 
@@ -104,7 +116,7 @@ The numerical tests compare against fixtures computed independently in R with ba
 
 ## Publishing
 
-Every push to `main` runs `.github/workflows/pages.yml`: it runs the tests, assembles `_site/` from an explicit allowlist of app files with `scripts/build-site.sh` (no tests, notes or Markdown are published), stamps the service-worker cache version with the short commit SHA so returning visitors always pick up a new build, and deploys it to GitHub Pages.
+Every push to `main` runs `.github/workflows/pages.yml`: it runs `npm run check`, assembles `_site/` from an explicit allowlist of app files with `scripts/build-site.sh` (no tests, notes or Markdown are published), stamps the service-worker cache version with the short commit SHA so returning visitors always pick up a new build, and deploys it to GitHub Pages.
 
 To publish:
 

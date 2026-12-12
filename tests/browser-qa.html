@@ -6,6 +6,7 @@ const frame=document.querySelector('#app'),log=document.querySelector('#log');
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const wait=async fn=>{for(let i=0;i<100;i++){if(fn())return;await delay(30)}throw Error('Timed out waiting for app')};
 const load=async hash=>{const loaded=new Promise(r=>frame.onload=r);frame.src='../index.html?qa='+Date.now()+hash;await loaded;await frame.contentDocument.fonts.ready;await wait(()=>frame.contentDocument.querySelector('#main-heading'));await delay(200)};
+const auto=new URLSearchParams(location.search).has('auto');
 let count=0; const check=(ok,label)=>{if(!ok)throw Error(label);log.textContent+='PASS '+label+'\n';count++};
 const doc=()=>frame.contentDocument,win=()=>frame.contentWindow,$=s=>doc().querySelector(s),all=s=>[...doc().querySelectorAll(s)];
 const go=async hash=>{win().location.hash=hash;await delay(120)};
@@ -17,7 +18,7 @@ const score=()=>$('.j-score strong')?.textContent;
 const tiles=()=>all('[data-tile]').map(t=>t.dataset.tile);
 const setEffects=async on=>{await load('#title');$('[data-options]').click();const t=$('#journey-options input');t.checked=on;t.dispatchEvent(new (win().Event)('change',{bubbles:true}));$('#journey-options').close();};
 document.querySelector('#run').onclick=async()=>{
- document.querySelector('#run').disabled=true;log.textContent='';log.className='';count=0;
+ document.querySelector('#run').disabled=true;log.textContent='';log.className='';count=0;let outcome={ok:false,error:'stopped early'};
  const ackKey='stat-fighter:ack:v1',savedAck=localStorage.getItem(ackKey);
  const keys=['stat-fighter:journey:v2','stat-fighter:journey:v1','stat-fighter:scores:v1'],saved=Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]));
  try{
@@ -158,7 +159,11 @@ document.querySelector('#run').onclick=async()=>{
   document.querySelector('#summary').dataset.cache=current;
  }
  log.textContent+='DONE '+count+' checks passed.\n';log.className='pass';document.querySelector('#summary').textContent='DONE: '+count+' checks passed.';
- }catch(e){log.textContent+='FAIL '+e.message+'\n';log.className='fail';document.querySelector('#summary').textContent='FAIL after '+count+' checks: '+e.message+'; last pass: '+log.textContent.trim().split('\n').slice(-3).join(' | ')}
+ outcome={ok:true};
+ }catch(e){outcome={ok:false,error:e.message};log.textContent+='FAIL '+e.message+'\n';log.className='fail';document.querySelector('#summary').textContent='FAIL after '+count+' checks: '+e.message+'; last pass: '+log.textContent.trim().split('\n').slice(-3).join(' | ')}
  finally{if(savedAck===null)localStorage.removeItem('stat-fighter:ack:v1');else localStorage.setItem('stat-fighter:ack:v1',savedAck);for(const k of keys){if(saved[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,saved[k]);}document.querySelector('#run').disabled=false}
+ // With ?auto (npm run check:browser) the page starts by itself and reports to the local server.
+ if(auto)await fetch('../qa-result',{method:'POST',body:JSON.stringify({...outcome,count,agent:navigator.userAgent.match(/(?:Firefox|Edg|Chrome)\/[\d.]+/)?.[0]??'unknown browser',last:log.textContent.split('\n').filter(l=>l.startsWith('PASS ')).at(-1)?.slice(5)??'none'})});
 };
+if(auto)document.querySelector('#run').click();
 </script></html>
