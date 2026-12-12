@@ -204,7 +204,7 @@
 
   // raw: the inputs, planning extras included. extras: { dropout, version, engine, disclaimer, reproducible }
   function text(m, raw, p, r, extras = {}) {
-    const template = m.protocol ? (_, ...args) => m.protocol(...args, words) : templates[m.id];
+    const own = m.objectives?.[extras.objective]?.protocol ?? m.protocol, template = own ? (_, ...args) => own(...args, words) : templates[m.id];
     if (!template) throw new Error(`No protocol template for ${m.id}.`);
     const out = [...template(m, raw, p, r)];
     if (given(p)) out.push(`The ${{ events: 'number of events', cases: 'number of cases' }[m.describe(p, r).kind] ?? 'sample size'} was set in advance [reason, for example feasibility], and the power was calculated for it.`);
@@ -218,8 +218,8 @@
     return `${out.join(' ')}\n\n${extras.disclaimer}`;
   }
 
-  // Templates cover a size for a target power and the power at a given size; other questions need their own.
-  const supports = (m, objective) => ['size-for-power', 'power-at-size'].includes(objective) && Boolean(m.protocol ?? templates[m.id]);
+  // Templates cover a size for a target power and the power at a given size; other questions bring their own.
+  const supports = (m, objective) => Boolean(m.objectives[objective].protocol) || ['size-for-power', 'power-at-size'].includes(objective) && Boolean(m.protocol ?? templates[m.id]);
 
   const protocol = { text, supports, enrolment, templates };
   if (typeof module !== 'undefined') module.exports = protocol;

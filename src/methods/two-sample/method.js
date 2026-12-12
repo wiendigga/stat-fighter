@@ -9,11 +9,31 @@
   const { welchPowerAt, welchSampleSize } = node ? require('./welch.js') : own.welch;
   const protocol = node ? require('./protocol.js') : own.protocol, rcode = node ? require('./rcode.js') : own.rcode;
 
+  const { id: precision, means } = node ? require('../precision.js') : globalThis.StatFighter.precision;
+
+  const estimate = means({
+    name: 'Difference between two means · confidence interval', ratio: true,
+    what: { sentence: 'The difference in mean [primary endpoint] between [test group] and [reference group]', sdOf: '', data: 'outcomes within each group' },
+    modes: [{ id: 'means', label: 'Common SD', fields: ['sd'] }, { id: 'welch', label: 'Two SDs · Welch', fields: ['sd1', 'sd2'] }],
+    read(raw) {
+      if (raw.mode === 'means') { const sd = positive(raw, 'sd', 'Common SD'); return { design: 'pooled', sd, sd2: sd }; }
+      const sd = positive(raw, 'sd1', 'Group 1 SD'), sd2 = positive(raw, 'sd2', 'Group 2 SD');
+      if (!(sd2 / sd >= .01 && sd2 / sd <= 100)) fail('sd2', 'The two SDs may differ by at most a factor of 100.');
+      return { design: 'welch', sd, sd2 };
+    },
+    assumptions: 'Independent observations and groups with normally distributed outcomes. With one SD, both groups share it and the interval pools the variances. With two SDs, the interval is Welch’s, and how much its width varies is approximated with Satterthwaite degrees of freedom; in simulations with only 4 to 6 per group the stated probability was 1 to 3 percentage points too high. The means themselves do not matter. Results count complete, analyzable participants; dropout is not included.',
+    R: (p, t) => ({
+      analysis: `# dat: one row per participant; y = outcome, group = factor with two levels.\nt.test(y ~ group, data = dat, var.equal = ${p.design === 'welch' ? 'FALSE' : 'TRUE'}, conf.level = ${t.R(p.confidence)})$conf.int`,
+      simulate: 'dat <- data.frame(group = factor(rep(c("A", "B"), each = 30)), y = rnorm(60, rep(c(105, 100), each = 30), 10))',
+    }),
+  });
+
   const method = {
     id: 'two-sample', version: '2', signed: true, effectSymbol: 'd', name: 'Two-sample t-test · pooled or Welch', unit: 'participants', totalLabel: 'TOTAL PARTICIPANTS',
-    defaults: { mode: 'effect', effect: '0.5', alpha: '0.05', power: '0.8', alternative: 'two-sided', mean1: '105', mean2: '100', sd: '10', sd1: '10', sd2: '10', ratio: '1' },
+    defaults: { mode: 'effect', effect: '0.5', alpha: '0.05', power: '0.8', alternative: 'two-sided', mean1: '105', mean2: '100', sd: '10', sd1: '10', sd2: '10', ratio: '1', ...estimate.defaults },
     modes: [{ id: 'effect', label: 'Effect size d', fields: ['effect'] }, { id: 'means', label: 'Means + SD', fields: ['mean1', 'mean2', 'sd'] }, { id: 'welch', label: 'Means + two SDs · Welch', fields: ['mean1', 'mean2', 'sd1', 'sd2'] }],
-    fields: {
+    objectives: { [precision]: estimate.objective },
+    fields: { ...estimate.fields,
       effect: numeric('Effect size · d', 'Signed difference ÷ the appropriate population SD.', { min: -5, max: 5 }),
       mean1: numeric('Group 1 mean', 'Expected population mean.'), mean2: numeric('Group 2 mean', 'Use the same units as Group 1.'), sd: sdField('Common SD'),
       sd1: sdField('Group 1 SD', 'Population SD in Group 1.'), sd2: sdField('Group 2 SD', 'Population SD in Group 2; may differ from Group 1.'),

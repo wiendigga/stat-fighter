@@ -19,7 +19,7 @@
           inputs: () => ['sd', 'confidence', 'width'], tuningFields: ['confidence', 'width'],
           normalize: raw => ({ sd: positive(raw, 'sd'), confidence: positive(raw, 'confidence'), width: positive(raw, 'width') }),
           solve: (_, p) => { const n = Math.ceil((2 * z(p.confidence) * p.sd / p.width) ** 2); return { n, total: n, width: width(p, n) }; },
-          criterion: (p, r) => ({ achieved: r.width, target: p.width }),
+          criterion: (p, r) => ({ achieved: r.width / 2, target: p.width / 2 }),
         },
       },
     };

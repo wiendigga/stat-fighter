@@ -12,7 +12,7 @@
 
   // The inputs that can take several values: the numbers that count in this mode.
   function variable(method, inputs, objective) {
-    const repeat = method.modes.find(mode => mode.id === inputs.mode)?.repeat;
+    const repeat = method.modesFor(objective).find(mode => mode.id === inputs.mode)?.repeat;
     // Inputs that only work together cannot vary alone: those a method names, and a number of groups
     // that decides which group means are asked for.
     const tied = method.tied?.(inputs) ?? [];
@@ -23,7 +23,7 @@
 
   // The input to offer first: the variability if this mode asks for one, else the effect.
   function preferred(method, inputs, objective) {
-    const ids = variable(method, inputs, objective).map(x => x.id), own = method.inputFields(inputs).filter(id => ids.includes(id));
+    const ids = variable(method, inputs, objective).map(x => x.id), own = method.inputFields(inputs, objective).filter(id => ids.includes(id));
     return own.find(id => /^(sd|cv)/i.test(id)) ?? own[0] ?? ids[0];
   }
   // Values to start from: the usual ones for this field, or two round steps of about 10% either way.
@@ -103,7 +103,7 @@
       const most = cells.reduce((best, c) => (c.summary?.groups.length ?? 0) > best.length ? c.summary.groups : best, []);
       const name = label[0] + label.slice(1).toLowerCase(), unit = base.summary.unit;
       const header = ['Method', 'Input mode', ...ids.map(id => method.fieldView(id, inputs, objective).label ?? 'Alternative'), `Total (${unit})`, ...most.map(g => `${g.label} (${unit})`), name, 'Problem'];
-      const rows = cells.map(c => [method.name, method.modes.find(mode => mode.id === inputs.mode).label, ...ids.map(id => c.inputs?.[id] ?? ''),
+      const rows = cells.map(c => [method.textsFor(objective).name, method.modesFor(objective).find(mode => mode.id === inputs.mode).label, ...ids.map(id => c.inputs?.[id] ?? ''),
         c.summary?.total ?? '', ...most.map((_, i) => c.summary?.groups[i]?.size ?? ''), c.summary?.criterion.achieved ?? '', c.error ?? '']);
       return [header, ...rows].map(row => row.map(quote).join(',')).join('\n');
     }

@@ -23,7 +23,7 @@
   }
   function showHelp(id, trigger) {
     const m = kit.method, f = kit.fighter;
-    const entry = m.help?.[id] ?? (id === 'assumptions' ? [`${f.name}’s study assumptions`, m.assumptions] : content.help[id] ?? content.help[/^groupMean\d+$/.test(id) ? 'groupMean' : id]);
+    const entry = m.help?.[id] ?? (id === 'assumptions' ? [`${f.name}’s study assumptions`, m.textsFor(kit.state.objective).assumptions] : content.help[id] ?? content.help[/^groupMean\d+$/.test(id) ? 'groupMean' : id]);
     if (!entry) return;
     const dialog = document.querySelector('#journey-help'), general = id === 'play';
     dialog.querySelector('.j-dialog-avatar').innerHTML = general ? '' : kit.thumb(f);

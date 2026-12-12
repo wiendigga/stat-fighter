@@ -5,6 +5,7 @@
   const enrolment = node ? require('../src/application/enrolment.js') : globalThis.StatFighter.enrolment;
   const { createRegistry, inputs } = node ? require('../src/methods/registry.js') : globalThis.StatFighter.registry;
   const { fail, number, positive, numeric, sdField, twoSizes } = inputs;
+  const { id: precision, means, proportions: proportionPrecision } = node ? require('../src/methods/precision.js') : globalThis.StatFighter.precision;
   const { methods, register } = createRegistry();
   const tDefaults = { mode: 'effect', effect: '0.5', alpha: '0.05', power: '0.8', alternative: 'two-sided' };
   const tBase = {
@@ -15,6 +16,18 @@
     allocationRule: 'Smallest whole sample size that reaches target power. Complete, analyzable data; no dropout allowance.',
   };
   const secondGroup = (n, ratio) => Math.max(2, Math.round(n * ratio));
+  const pairedMean = means({
+    name: 'Mean paired difference · confidence interval', what: { sentence: 'The mean within-pair difference in [primary endpoint]', units: 'complete pairs', sdOf: 'of the paired differences ', data: 'paired differences' },
+    modes: [{ id: 'differences', label: 'SD of differences', fields: ['sdDifference'] }], read: raw => ({ design: 'one', sd: positive(raw, 'sdDifference', 'SD of paired differences') }),
+    assumptions: 'Within-pair differences are normally distributed and independent across pairs. Enter the SD of the differences; a single measurement’s SD is not interchangeable. The mean difference itself does not matter. Results count complete pairs; dropout is not included.',
+    R: (p, t) => ({ analysis: `# dat: one row per pair; before and after measured on the same unit.\nt.test(dat$after, dat$before, paired = TRUE, conf.level = ${t.R(p.confidence)})$conf.int`, simulate: 'dat <- data.frame(before = rnorm(30, 100, 10)); dat$after <- dat$before + rnorm(30, 5, 8)' }),
+  });
+  const oneMean = means({
+    name: 'Mean · confidence interval', what: { sentence: 'The mean of [primary endpoint]', units: 'evaluable observations', sdOf: '', data: 'outcomes' },
+    modes: [{ id: 'means', label: 'Population SD', fields: ['sd'] }], read: raw => ({ design: 'one', sd: positive(raw, 'sd', 'Population SD') }),
+    assumptions: 'Independent, normally distributed observations. Enter the population SD, not a standard error. The mean itself does not matter. Results count complete, analyzable observations; dropout is not included.',
+    R: (p, t) => ({ analysis: `# dat: one row per observation; y = outcome.\nt.test(dat$y, conf.level = ${t.R(p.confidence)})$conf.int`, simulate: 'dat <- data.frame(y = rnorm(30, 105, 10))' }),
+  });
   // Methods in their own folder under src/methods/ come first in the browser as scripts of their own.
   register(node ? require('../src/methods/two-sample/method.js') : globalThis.StatFighter.modules['two-sample'].method);
   // Nova proves that repeatable editors can be declared by a method without router branches.
@@ -49,9 +62,9 @@
   });
   register({
     ...tBase, effectSymbol: 'dᶻ', kind: 'pairs', id: 'paired', sizes: [{ id: 'n', label: 'Number of pairs', hint: 'Complete pairs.', start: '50', min: 2, max: 1000000 }], name: 'Paired t-test', unit: 'pairs', totalLabel: 'COMPLETE PAIRS',
-    defaults: { ...tDefaults, difference: '5', sdDifference: '10' },
+    defaults: { ...tDefaults, difference: '5', sdDifference: '10', ...pairedMean.defaults }, objectives: { [precision]: pairedMean.objective },
     modes: [{ id: 'effect', label: 'Effect size dᶻ', fields: ['effect'] }, { id: 'differences', label: 'Difference + SD', fields: ['difference', 'sdDifference'] }],
-    fields: { ...tBase.fields, effect: numeric('Effect size · dᶻ', 'Mean paired difference ÷ SD of paired differences.', { min: -5, max: 5 }), difference: numeric('Mean paired difference', 'Expected after minus before, or your predefined pair order.'), sdDifference: sdField('SD of paired differences', 'SD of the within-pair differences, not a marginal SD or standard error.') },
+    fields: { ...tBase.fields, ...pairedMean.fields, effect: numeric('Effect size · dᶻ', 'Mean paired difference ÷ SD of paired differences.', { min: -5, max: 5 }), difference: numeric('Mean paired difference', 'Expected after minus before, or your predefined pair order.'), sdDifference: sdField('SD of paired differences', 'SD of the within-pair differences, not a marginal SD or standard error.') },
     effectErrorField: 'difference', signConvention: 'the predefined paired difference', formula: 'mean difference / SD of differences', effectHint: 'One complete pair per unit. Use the SD of the paired differences.',
     effect: raw => raw.mode === 'effect' ? number(raw, 'effect', 'effect size') : number(raw, 'difference', 'mean paired difference') / positive(raw, 'sdDifference', 'SD of paired differences'),
     allocations: r => [['Complete pairs', r.n], ['Measurements', 2 * r.n]],
@@ -59,9 +72,9 @@
   });
   register({
     ...tBase, id: 'one-sample', sizes: [{ id: 'n', label: 'Number of observations', hint: 'Complete, independent observations.', start: '50', min: 2, max: 1000000 }], name: 'One-sample t-test', unit: 'observations', totalLabel: 'OBSERVATIONS',
-    defaults: { ...tDefaults, mean: '105', reference: '100', sd: '10' },
+    defaults: { ...tDefaults, mean: '105', reference: '100', sd: '10', ...oneMean.defaults }, objectives: { [precision]: oneMean.objective },
     modes: [{ id: 'effect', label: 'Effect size d', fields: ['effect'] }, { id: 'means', label: 'Mean + reference + SD', fields: ['mean', 'reference', 'sd'] }],
-    fields: { ...tBase.fields, mean: numeric('Expected population mean', 'Anticipated mean of the population being sampled.'), reference: numeric('Fixed reference mean', 'Known benchmark, in the same measurement units.'), sd: sdField() },
+    fields: { ...tBase.fields, ...oneMean.fields, mean: numeric('Expected population mean', 'Anticipated mean of the population being sampled.'), reference: numeric('Fixed reference mean', 'Known benchmark, in the same measurement units.'), sd: sdField() },
     effectErrorField: 'mean', signConvention: 'population mean minus reference mean', formula: '(mean − reference) / SD', effectHint: 'One sampled population. One fixed reference value.',
     effect: raw => raw.mode === 'effect' ? number(raw, 'effect', 'effect size') : (number(raw, 'mean', 'population mean') - number(raw, 'reference', 'reference mean')) / positive(raw, 'sd', 'Population SD'),
     allocations: r => [['Observations', r.n]],
@@ -177,9 +190,10 @@
   });
   register({
     ...expansionBase, id: 'proportions', sizes: [{ id: 'n', label: 'Size per group', hint: 'Complete, analyzable participants in each group.', start: '300', min: 20, max: 500000 }], name: 'Two proportions · arcsine approximation', signed: true, effectSymbol: 'h',
-    defaults: { mode: 'effect', effect: '0.20135792079033066', proportion1: '0.6', proportion2: '0.5', alpha: '0.05', power: '0.8', alternative: 'two-sided' },
+    defaults: { mode: 'effect', effect: '0.20135792079033066', proportion1: '0.6', proportion2: '0.5', alpha: '0.05', power: '0.8', alternative: 'two-sided', ...proportionPrecision.defaults },
+    objectives: { [precision]: proportionPrecision.objective }, allocations: r => r.n2 ? [['Group 1', r.n], ['Group 2', r.n2]] : [['Participants', r.n]],
     modes: [{ id: 'effect', label: 'Cohen’s h', fields: ['effect'] }, { id: 'proportions', label: 'Two proportions', fields: ['proportion1','proportion2'] }],
-    fields: { effect: numeric('Effect size · Cohen’s h', 'Signed arcsine-transformed difference, Group 1 minus Group 2.', { min: -3, max: 3 }), proportion1: numeric('Group 1 proportion', 'Anticipated event proportion, strictly between 0 and 1.', { min: 0, max: 1 }), proportion2: numeric('Group 2 proportion', 'Same binary outcome and coding in both groups.', { min: 0, max: 1 }) },
+    fields: { ...proportionPrecision.fields, effect: numeric('Effect size · Cohen’s h', 'Signed arcsine-transformed difference, Group 1 minus Group 2.', { min: -3, max: 3 }), proportion1: numeric('Group 1 proportion', 'Anticipated event proportion, strictly between 0 and 1.', { min: 0, max: 1 }), proportion2: numeric('Group 2 proportion', 'Same binary outcome and coding in both groups.', { min: 0, max: 1 }) },
     effectRange: { min: .001, max: 3, label: 'Absolute Cohen’s h' }, effectErrorField: 'proportion1', signConvention: 'Group 1 proportion minus Group 2 proportion',
     effect: raw => raw.mode === 'effect' ? number(raw, 'effect', 'Cohen’s h') : 2 * (Math.asin(Math.sqrt(probability(raw, 'proportion1', 'Group 1 proportion'))) - Math.asin(Math.sqrt(probability(raw, 'proportion2', 'Group 2 proportion')))),
     effectHint: 'Two independent binary-outcome groups, equal sample sizes.', formula: '2 asin(√p₁) − 2 asin(√p₂)',

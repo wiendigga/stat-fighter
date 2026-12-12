@@ -41,6 +41,13 @@ const extra = {
   'log-rank': [{ allocation: '0.6', mode: 'hazard-ratio', hazardRatio: '0.6' }],
 };
 const cases = [];
+// And "which size for this precision?".
+const precision = 'size-for-precision';
+const precise = {
+  'one-sample': [{ mode: 'means', reached: 'average' }, { mode: 'means', halfWidth: '2', confidence: '0.9', assurance: '0.95' }], paired: [{ mode: 'differences', halfWidth: '3', confidence: '0.99' }],
+  'two-sample': [{ mode: 'means', reached: 'average', ratio: '2' }, { mode: 'welch', sd2: '20', ratio: '0.5' }, { mode: 'welch', sd2: '4', reached: 'average' }],
+  proportions: [{ mode: 'one', interval: 'clopper-pearson' }, { mode: 'one', proportion1: '0.03', halfWidth: '0.02' }, { mode: 'one', interval: 'clopper-pearson', proportion1: '0.9', confidence: '0.99' }, { mode: 'proportions', proportion1: '0.1', proportion2: '0.05', halfWidth: '0.1' }],
+};
 // The other question, "which power at this size?": every input mode, and unequal or small sizes.
 const sizes = {
   'two-sample': [{ n1: '13', n2: '37' }, { mode: 'welch', sd2: '15', n1: '40', n2: '25', alternative: 'greater' }, { mode: 'welch', sd2: '6', n1: '3', n2: '9' }],
@@ -53,6 +60,7 @@ for (const [id, m] of Object.entries(methods)) {
   cases.push([id, { alpha: m.defaults.alpha === '0.025' ? '0.01' : '0.01', power: '0.9' }]);
   for (const x of extra[id] ?? []) cases.push([id, x]);
   for (const x of [...m.modes.map(mode => ({ mode: mode.id })), ...(sizes[id] ?? [])]) cases.push([id, x, givenSize]);
+  if (m.objectives[precision]) for (const x of [...m.modesFor(precision).map(mode => ({ mode: mode.id })), ...precise[id]]) cases.push([id, x, precision]);
 }
 
 // Every number the R code must print. A missing or non-finite one is a failure, never a match.
@@ -71,22 +79,24 @@ for (const [id, change, objective] of cases) {
   const answer = calculate({ method: id, objective, inputs: raw }, { methods, stats });
   if (!answer.ok) { failures.push(`${id} ${JSON.stringify(change)}: app rejected the case (${answer.error.message})`); continue; }
   const { parameters: p, result: r } = answer.record, appEnrol = m.details(raw, p, r).enrolment?.participants;
-  const s = rcode.snippets(m, raw, p, r, { disclaimer });
-  const label = `${id}${objective ? ' power-at-size' : ''} ${Object.entries(change).map(([k, v]) => `${k}=${v}`).join(' ')}`;
+  const s = rcode.snippets(m, raw, p, r, { objective, disclaimer });
+  const label = `${id}${objective ? ` ${objective}` : ''} ${Object.entries(change).map(([k, v]) => `${k}=${v}`).join(' ')}`;
   let out;
   const t0 = Date.now();
   try {
-    out = runR(`${s.verify}\ncat("SF_CHECK", sf_n, sf_power, if (exists("sf_sim")) sf_sim else NA, if (exists("sf_enrol")) sf_enrol else NA, if (exists("sf_bounds")) paste(sf_bounds, collapse = ";") else "-", if (exists("sf_futility")) paste(sf_futility, collapse = ";") else "-", "\\n")\n`);
+    out = runR(`${s.verify}\ncat("SF_CHECK", sf_n, if (exists("sf_half")) sf_half else sf_power, if (exists("sf_sim")) sf_sim else NA, if (exists("sf_enrol")) sf_enrol else NA, if (exists("sf_bounds")) paste(sf_bounds, collapse = ";") else "-", if (exists("sf_futility")) paste(sf_futility, collapse = ";") else "-", "\\n")\n`);
   } catch (error) { failures.push(`${label}: verify failed\n${error.stderr}`); continue; }
   const line = out.split('\n').find(l => l.startsWith('SF_CHECK'));
   if (!line) { failures.push(`${label}: the R code printed no result`); continue; }
   const [, nR, powerR, simR, enrolR, boundsR, futilityR] = line.trim().split(/\s+/);
-  const dN = Number(nR) - r.total, dP = Number(powerR) - r.power, sim = Number(simR);
+  // The second number is the power, or the half width relative to its target.
+  const half = objective === precision, found = half ? r.halfWidth : r.power, scale = half ? p.target : 1;
+  const dN = Number(nR) - r.total, dP = (Number(powerR) - found) / scale, sim = Number(simR), expectSim = half && p.assurance ? r.probability : found;
   const problems = [];
-  finite(problems, 'N', nR); finite(problems, 'power', powerR);
+  finite(problems, 'N', nR); finite(problems, half ? 'half width' : 'power', powerR);
   if (s.check === 'close') { if (Math.abs(dN) > 1) problems.push(`N ${nR} vs ${r.total}`); if (!(Math.abs(dP) < 0.01)) problems.push(`power Δ ${dP}`); }
-  else { if (dN !== 0) problems.push(`N ${nR} vs ${r.total}`); if (!(Math.abs(dP) < 1e-4)) problems.push(`power Δ ${dP}`); }
-  if (s.check === 'formula' && !(Math.abs(sim - r.power) < s.simTolerance)) problems.push(`simulation ${sim} vs ${r.power}`);
+  else { if (dN !== 0) problems.push(`N ${nR} vs ${r.total}`); if (!(Math.abs(dP) < (half ? 1e-6 : 1e-4))) problems.push(`${half ? 'half width' : 'power'} Δ ${dP}`); }
+  if ((s.check === 'formula' || (half && simR !== 'NA')) && !(Math.abs(sim - expectSim) < s.simTolerance)) problems.push(`simulation ${sim} vs ${expectSim}`);
   compareBounds(problems, 'efficacy bounds', boundsR, r.design?.efficacy ?? []);
   compareBounds(problems, 'futility bounds', futilityR, r.design?.futility ?? []);
   // Enrolment must be in both or in neither: an invalid planning input drops it from the R code too.
@@ -94,15 +104,15 @@ for (const [id, change, objective] of cases) {
   else if (appEnrol !== undefined && Number(enrolR) !== appEnrol) problems.push(`enrol ${enrolR} vs ${appEnrol}`);
   // The analysis code must parse and run on simulated data.
   try { runR(`set.seed(1)\nsuppressMessages({\n${s.simulate}\n${s.analysis}\n${s.exercise}\n})\ninvisible(NULL)\n`); } catch (error) { problems.push(`analysis failed: ${String(error.stderr).split('\n').filter(Boolean).slice(-2).join(' ')}`); }
-  rows.push([label, s.check, r.total, nR, fmt(r.power), fmt(powerR), Number.isNaN(sim) ? '—' : fmt(sim), problems.length ? 'FAIL' : 'ok']);
+  rows.push([label, s.check, r.total, nR, fmt(found), fmt(powerR), Number.isNaN(sim) ? '—' : fmt(sim), problems.length ? 'FAIL' : 'ok']);
   if (problems.length) failures.push(`${label}: ${problems.join('; ')}`);
   process.stdout.write(`${problems.length ? 'FAIL' : 'ok  '} ${label} (${Date.now() - t0} ms)${problems.length ? ` — ${problems.join('; ')}` : ''}\n`);
 }
-const versions = runR('for (p in c("pwr", "PowerTOST", "gsDesign", "MKpower", "MESS", "MASS", "survival")) cat(p, as.character(packageVersion(p)), "\\n"); cat(R.version.string, "\\n")').trim();
+const versions = runR('for (p in c("pwr", "PowerTOST", "gsDesign", "MKpower", "MESS", "MASS", "survival", "binom")) cat(p, as.character(packageVersion(p)), "\\n"); cat(R.version.string, "\\n")').trim();
 rmSync(dir, { recursive: true, force: true });
-const widths = [0, 1, 2, 3, 4, 5, 6, 7].map(i => Math.max(...[['case', 'check', 'app N', 'R N', 'app power', 'R power', 'simulated', 'result'], ...rows].map(row => String(row[i]).length)));
-const table = [['case', 'check', 'app N', 'R N', 'app power', 'R power', 'simulated', 'result'], ...rows].map(row => row.map((c, i) => String(c).padEnd(widths[i])).join('  ').trimEnd()).join('\n');
-const text = `R cross-check of journey/rcode.js (scripts/check-rcode.mjs)\nRun: ${new Date().toLocaleDateString('sv-SE')}\n${versions}\n\nexact: same N, |Δpower| < 1e-4 · close: N within 1, |Δpower| < 0.01, bounds within 1e-3 · formula: restated formula exact and simulation within 0.02 (0.04 for Mann–Whitney, whose Noether formula is documented as conservative under a normal shift).\nEvery analysis snippet was also run on simulated data.\n\n${table}\n\n${failures.length ? `FAILURES (${failures.length}):\n${failures.join('\n')}` : `All ${rows.length} cases passed.`}\n`;
+const widths = [0, 1, 2, 3, 4, 5, 6, 7].map(i => Math.max(...[['case', 'check', 'app N', 'R N', 'app value', 'R value', 'simulated', 'result'], ...rows].map(row => String(row[i]).length)));
+const table = [['case', 'check', 'app N', 'R N', 'app value', 'R value', 'simulated', 'result'], ...rows].map(row => row.map((c, i) => String(c).padEnd(widths[i])).join('  ').trimEnd()).join('\n');
+const text = `R cross-check of journey/rcode.js (scripts/check-rcode.mjs)\nRun: ${new Date().toLocaleDateString('sv-SE')}\n${versions}\n\nexact: same N, |Δpower| < 1e-4 · close: N within 1, |Δpower| < 0.01, bounds within 1e-3 · formula: restated formula exact and simulation within 0.02 (0.04 for Mann–Whitney, whose Noether formula is documented as conservative under a normal shift).\nThe value is the power, or the half width for size-for-precision (same to 1e-6 of the target; simulations of the half width within 2% of the target, of its probability within 0.03).\nEvery analysis snippet was also run on simulated data.\n\n${table}\n\n${failures.length ? `FAILURES (${failures.length}):\n${failures.join('\n')}` : `All ${rows.length} cases passed.`}\n`;
 const record = !process.argv.includes('--compare');
 if (record) writeFileSync(new URL('../tests/reference/rcode-provenance.txt', import.meta.url), text);
 console.log(`\n${failures.length ? `${failures.length} failure(s)` : `All ${rows.length} cases passed.`} ${record ? 'Table written to tests/reference/rcode-provenance.txt.' : 'Compare only: the recorded table is unchanged.'}`);

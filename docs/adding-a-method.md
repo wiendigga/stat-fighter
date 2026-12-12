@@ -52,9 +52,11 @@ objectives: {
 },
 ```
 
+A question may also bring its own `modes`, `texts` (name, notice, assumptions and so on), `derive`, `tables`, `receipt`, `protocol` and `rcode`. Without them it uses those of the method. For a confidence interval of means or proportions, reuse `src/methods/precision.js`, as `two-sample/method.js` does.
+
 The questions themselves are listed in `src/application/calculate.js`. Shared code checks the achieved value against the target, and the arena shows only the reports that fit. [`tests/fixtures/mean-precision.js`](../tests/fixtures/mean-precision.js) is a complete small method without power.
 
-The arena shows a choice as soon as a method answers more than one question. Protocol text and R code are shown for the two power questions, not yet for precision.
+The arena shows a choice as soon as a method answers more than one question. Protocol text and R code are shown when the question or the method has a template.
 
 ## 3. Reports
 

@@ -29,8 +29,9 @@
       if (!states.has(id)) {
         const m = methods[id], draft = { ...m.defaults };
         for (const key of Object.keys(draft)) if (typeof saved[id]?.[key] === 'string') draft[key] = saved[id][key];
-        if (!m.modes.some(mode => mode.id === draft.mode)) draft.mode = m.defaults.mode;
-        states.set(id, { draft, kept: null, outcome: null, stale: false, objective: Object.hasOwn(m.objectives, questions[id] ?? '') ? questions[id] : service.objectiveFor(m) });
+        const objective = Object.hasOwn(m.objectives, questions[id] ?? '') ? questions[id] : service.objectiveFor(m);
+        draft.mode = m.modeFor(objective, draft.mode);
+        states.set(id, { draft, kept: null, outcome: null, stale: false, objective });
       }
       return states.get(id);
     }
@@ -69,14 +70,18 @@
         ids.forEach((id, i) => { s.draft[id] = String(sizes[i]); });
       }
       s.objective = objective; s.outcome = null; s.stale = false;
+      s.draft.mode = m.modeFor(objective, s.draft.mode);
       touched(s);
     }
     // A planning extra: never part of the calculation, so a result stays current.
     function setExtra(id, value) { const s = state(); s.draft[id] = value; touched(s, { stale: false }); }
     // One value brought in from outside the form. It switches to a mode that uses the field.
     function place(id, field, value) {
-      const s = stateOf(id), { modes } = methods[id];
+      const s = stateOf(id), m = methods[id];
       s.draft[field] = value;
+      // A field that the current question does not have belongs to the usual one.
+      if (!m.modesFor(s.objective).some(mode => mode.fields.includes(field)) && !(field in m.activeInputs(s.draft, s.objective))) { s.objective = service.objectiveFor(m); s.draft.mode = m.modeFor(s.objective, s.draft.mode); s.outcome = null; s.stale = false; }
+      const modes = m.modesFor(s.objective);
       if (!modes.find(mode => mode.id === s.draft.mode)?.fields.includes(field)) {
         const owner = modes.find(mode => mode.fields.includes(field));
         if (owner) s.draft.mode = owner.id;
@@ -119,6 +124,8 @@
     // that the question does not ask for.
     function derived() {
       const { draft, objective } = state(), m = method();
+      const own = m.objectives[objective];
+      if (own.derive) return own.derive(draft);
       return m.derive(m.objectives[objective].complete?.(draft) ?? draft, objective);
     }
 
@@ -141,7 +148,7 @@
       // The power asked for, or the power found.
       const power = service.objectives[state().objective].relation ? p.power : record?.summary.criterion.measure === 'power' ? record.summary.criterion.achieved : undefined;
       if (power < .8) out.push(`Power ${(power * 100).toFixed(2)}% misses a real effect more than one time in five.`);
-      if (p.ratio !== undefined && (p.ratio > 3 || p.ratio < 1 / 3)) out.push('Allocation beyond 3:1 buys the same power with a lot more total sample.');
+      if (p.ratio !== undefined && (p.ratio > 3 || p.ratio < 1 / 3)) out.push(`Allocation beyond 3:1 buys the same ${service.objectives[state().objective].measure === 'power' ? 'power' : 'precision'} with a lot more total sample.`);
       if (!m.marginPlanning && p.alpha > .05) out.push(`Alpha ${p.alpha} is lenient. Check what your field and reviewers accept.`);
       const { groups, unit } = record?.summary ?? { groups: [] };
       if (groups.length) {

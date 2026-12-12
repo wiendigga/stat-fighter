@@ -110,7 +110,7 @@ document.querySelector('#run').onclick=async()=>{
  // ---- Links: active inputs only, hidden values survive a reload, unknown questions are refused ----
  await load('#arena?v=1&test=two-sample');mode('means');edit('mean1','112');mode('effect');check(win().location.hash.includes('objective=size-for-power')&&!win().location.hash.includes('mean1'),'a link leaves out inputs of other modes');
  await load(win().location.hash);mode('means');check($('#j-mean1').value==='112','a reload keeps the values typed in another mode');
- await load('#arena?v=2&test=two-sample&objective=size-for-precision&run=1');check(!$('.j-score')&&$('#j-error').textContent.includes('cannot answer'),'a question this fighter cannot answer is refused');
+ await load('#arena?v=2&test=anova&objective=size-for-precision&run=1');check(!$('.j-score')&&$('#j-error').textContent.includes('cannot answer'),'a question this fighter cannot answer is refused');
  await load('#arena?v=1&test=gsd-efficacy&dropout=0.1&run=1');check($('.j-dropout-out').textContent.includes('ENROL 192 (96 + 96)'),'Bell enrols two equal groups');
  await load('#arena?v=1&test=one-sample&effect=2&run=1');check($('#j-advice').textContent.includes('Only 5 observations'),'small-size advice names what is counted');
  // ---- Every fighter: default, alternate mode, help, links ----
@@ -146,11 +146,11 @@ document.querySelector('#run').onclick=async()=>{
  $('.j-score-table a').click();await delay(150);check(!!score(),'a hi-score row reopens its arena result');
  await go('#scores');$('[data-clear-scores]').click();check(all('.j-score-table tbody tr').length===10,'clearing asks for a second press');$('[data-clear-scores]').click();await delay(30);check(!$('.j-score-table')&&$('.j-empty-scores'),'hi-scores cleared');
  // ---- Layout at four widths ----
- const routes=['arena?v=2&test=two-sample&objective=power-at-size&mode=welch&n1=40&n2=25&run=1','arena?v=2&test=gsd-futility&objective=power-at-size&mode=hazard&n=200&run=1','title','world','continent?region=means','continent?region=frequency','continent?region=survival','continent?region=boundary','select','scores',...heroes.flatMap(([id,,otherMode])=>['profile?test='+id,'arena?v=1&test='+id+'&mode='+otherMode+'&run=1'])];
+ const routes=['arena?v=2&test=two-sample&objective=size-for-precision&mode=welch&run=1','arena?v=2&test=proportions&objective=size-for-precision&mode=one&run=1','arena?v=2&test=two-sample&objective=power-at-size&mode=welch&n1=40&n2=25&run=1','arena?v=2&test=gsd-futility&objective=power-at-size&mode=hazard&n=200&run=1','title','world','continent?region=means','continent?region=frequency','continent?region=survival','continent?region=boundary','select','scores',...heroes.flatMap(([id,,otherMode])=>['profile?test='+id,'arena?v=1&test='+id+'&mode='+otherMode+'&run=1'])];
  // ---- Which power at this size? ----
  {const question=v=>$('input[name="objective"][value="'+v+'"]').click();
   for(const id of Object.keys(win().StatFighter.methods)){
-   await go('#arena?test='+id);check(all('input[name="objective"]').length===2&&$('input[name="objective"]:checked').value==='size-for-power',id+' asks what to find, sample size first');
+   await go('#arena?test='+id);check(all('input[name="objective"]').length>=2&&$('input[name="objective"]:checked').value==='size-for-power',id+' asks what to find, sample size first');
    submit();const n=score(),power=$('.j-power-label b').textContent;question('power-at-size');await delay(30);
    check(!$('.j-score')&&$('#j-result').textContent.includes('POWER = ?')&&$('#j-you-label').textContent==='POWER ?',id+' clears the old answer when the question changes');
    submit();check($('#j-error').hidden&&score()===power&&$('.j-score').textContent.includes('WITH '+n+' '),id+' gives the planned power back at the size just found');
@@ -186,6 +186,20 @@ document.querySelector('#run').onclick=async()=>{
   submit();check(!$('.j-vary-table')&&$('#j-vary-first-values').value==='9, 10'&&$('#j-vary-second').value==='power','a new result keeps the settings and drops the old table');
   for(const width of [320,390,1280]){frame.width=width;await run();await delay(60);check(doc().documentElement.scrollWidth<=width+1,width+'px: the comparison has no page overflow');}
   frame.width=390;await load('#title');}
+ // ---- Which size for this precision? ----
+ {const question=v=>$('input[name="objective"][value="'+v+'"]').click(),pick=(id,v)=>{const el=$('#j-'+id);el.value=v;el.dispatchEvent(new (win().Event)('input',{bubbles:true}));el.dispatchEvent(new (win().Event)('change',{bubbles:true}))};
+  const can=Object.values(win().StatFighter.methods).filter(m=>m.objectives['size-for-precision']).map(m=>m.id);check(can.join()==='two-sample,paired,one-sample,proportions','four fighters plan for precision');
+  await go('#arena?test=anova');check(!$('input[name="objective"][value="size-for-precision"]'),'the others do not offer it');
+  for(const id of can){await go('#arena?test='+id);question('size-for-precision');
+   check(!$('.j-life-bar')&&!$('#j-power')&&!$('#j-alpha')&&!$('#j-effect')&&!$('input[name="alternative"]')&&!!$('#j-halfWidth'),id+' asks for a half width, not for power, alpha or an effect');
+   check(!/power\b(?! is)/i.test($('.j-ring').textContent+$('#j-arena-form').textContent.replace(/Power at my size|no power|not a p-value/gi,'')),id+' does not talk about power');
+   submit();check(Number(score().replace(/,/g,''))>10&&$('.j-power-label').textContent.includes('HALF WIDTH')&&$('#j-result').textContent.includes('Target at most ±'),id+' gives a size for the half width');check(win().StatFighter.content.lines.precise.includes($('#j-bubble').textContent)&&win().StatFighter.content.lines.nullPrecise.includes($('#j-null-bubble').textContent),id+' claims no rejected hypothesis');
+   check(!!$('#j-protocol-text')&&$('#j-protocol-text').textContent.includes('confidence interval')&&!!$('#j-r-verify')&&$('#j-r-verify').textContent.includes('sf_half')&&!$('.j-curve-box')&&!/undefined|NaN/.test($('#screen').textContent),id+' has protocol text and R code for it');
+   $('[data-vary-run]').click();await wait(()=>$('.j-vary-table'));check(!!$('.j-vary-plot'),id+' compares several values');
+   const found=score(),link=win().location.hash;await load(link);check(score()===found,id+' link reopens the same result');question('size-for-power');submit();check($('#j-error').hidden,id+' goes back to its test');}
+  await go('#arena?test=two-sample');question('size-for-precision');check(all('input[name="mode"]').length===2&&!!$('#j-assurance'),'only the SDs are asked for');pick('reached','average');check(!$('#j-assurance'),'on average needs no probability');submit();const average=Number(score());pick('reached','assured');submit();check(Number(score())>average,'a stated probability needs more participants');
+  await go('#arena?test=proportions');question('size-for-precision');mode('one');await delay(30);check(!!$('#j-interval')&&!$('#j-proportion2')&&$('label[for="j-proportion1"]').textContent==='Expected proportion','one proportion offers a choice of interval');submit();const wilson=Number(score());pick('interval','clopper-pearson');submit();check(Number(score())>wilson,'Clopper–Pearson needs more participants than Wilson');
+  for(const id of can){await go('#arena?test='+id);question('size-for-power');}await load('#title');}
  // ---- A result without power: a test method (tests/fixtures/) in a borrowed corner ----
  {await load('#title');const w=win(),tag=doc().createElement('script');
   await new Promise((ok,no)=>{tag.onload=ok;tag.onerror=()=>no(Error('test method not served'));tag.src='tests/fixtures/mean-precision.js';doc().head.append(tag)});
@@ -197,7 +211,7 @@ document.querySelector('#run').onclick=async()=>{
   await go('#arena?test=mean-precision');check(!$('.j-life-bar')&&!$('#j-power')&&!$('#j-alpha')&&!!$('#j-confidence')&&!!$('#j-width'),'a precision method shows its own fields and no life bars');
   check(!/power|type ii|α/i.test($('.j-ring').textContent+$('#j-arena-form').textContent),'its form does not mention power or alpha');
   {const lines=new Set();for(let i=0;i<60;i++){w.StatFighter.kit.reseed();w.StatFighter.kit.rerender();lines.add($('#j-null-bubble').textContent)}check(lines.size>2&&![...lines].some(line=>/power/i.test(line)),'and neither does The Null, whichever taunt comes up');}
-  submit();await delay(80);check(score()==='97'&&$('.j-power-label').textContent==='INTERVAL WIDTH3.98008'&&$('#j-result').textContent.includes('Target at most 4'),'its result states the interval width and target');
+  submit();await delay(80);check(score()==='97'&&$('.j-power-label').textContent==='HALF WIDTH± 1.99004'&&$('#j-result').textContent.includes('Target at most ± 2'),'its result states the interval width and target');
   check(!$('.j-scoreboard meter')&&!$('.j-curve-box')&&!$('.j-extras')&&!$('.j-protocol')&&!$('.j-rcode')&&!/power/i.test($('#j-result').textContent+$('#j-after').textContent),'no power meter, curve, protocol or R panel for it');
   edit('width','5');check(!!$('.j-stale')&&$('[data-copy="result"]').disabled,'its result goes stale like any other');submit();check(score()==='62','and recalculates');
   await go('#scores');check($('.j-score-table').textContent.includes('62')&&$('.j-score-table').textContent.includes('—'),'the hi-score table leaves its power empty');

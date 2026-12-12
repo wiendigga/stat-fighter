@@ -9,7 +9,7 @@
   const alt = a => ({ 'two-sided': 'two.sided', greater: 'greater', less: 'less' }[a] ?? 'two.sided');
   // Date and package versions of the last recorded test run: tests/reference/rcode-provenance.txt (npm run check:r).
   const checkedOn = '2026-12-12';
-  const versions = { pwr: '1.3.0', PowerTOST: '1.5.7', gsDesign: '3.11.0', MKpower: '1.1', MESS: '0.6.0', MASS: '7.3.65', survival: '3.8.6' };
+  const versions = { pwr: '1.3.0', PowerTOST: '1.5.7', gsDesign: '3.11.0', MKpower: '1.1', MESS: '0.6.0', MASS: '7.3.65', survival: '3.8.6', binom: '1.1.2' };
 
   // Shared R helpers: the app's "smallest size reaching the target" search, stepping from a guess.
   const searchR = `sf_search <- function(power_at, start, lo = 2) {
@@ -20,10 +20,11 @@
 }
 half_up <- function(x) floor(x + 0.5)`;
   const report = 'cat("R check: N =", sf_n, "| power at the app\'s N =", format(sf_power, digits = 6), "\\n")';
-  const header = (m, r, disclaimer, packages) => [
-    `# ${m.name}`, `# ${disclaimer}`,
+  const reportHalf = 'cat("R check: N =", sf_n, "| half width at the app\'s N =", format(sf_half, digits = 6), "\\n")';
+  const header = (name, r, disclaimer, packages) => [
+    `# ${name}`, `# ${disclaimer}`,
     ...packages.map(pkg => `# install.packages("${pkg}")`),
-    `# App result: N = ${r.total}, power = ${R(r.power)}`, '',
+    `# App result: N = ${r.total}, ${r.power === undefined ? `half width = ${R(r.halfWidth)}` : `power = ${R(r.power)}`}`, '',
   ].join('\n');
 
   // Two groups sized by the app's allocation rule: Group 2 = max(2, round(Group 1 × ratio)).
@@ -52,7 +53,7 @@ cat("Participants to enrol:", sf_enrol, "\\n")`;
   const forSize = (p, r, code) => given(p) ? `sf_n <- ${r.total}   # the size you entered` : code;
 
   // Helpers for code that lives with its method (src/methods/); the other builders are still here.
-  const tools = { R, alt, target, search, forSize, report, twoGroupSearch };
+  const tools = { R, alt, target, search, forSize, report, reportHalf, twoGroupSearch };
 
   const builders = {
     paired: (m, raw, p, r) => oneT(p, r, 'paired', `# dat: one row per pair; before and after measured on the same unit.
@@ -494,14 +495,14 @@ check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max
   builders['gsd-efficacy'] = sequential;
   builders['gsd-futility'] = sequential;
 
-  const statusText = (s, names) => s.check === 'exact'
-    ? `In our test cases for this method (${checkedOn}, ${names}) R gave the same sample size and power. Your own inputs are checked when you run the code.`
+  const statusText = (s, names, what) => s.check === 'exact'
+    ? `In our test cases for this method (${checkedOn}, ${names}) R gave the same sample size and ${what}. Your own inputs are checked when you run the code.`
     : s.check === 'close' ? `In our test cases for this method (${checkedOn}, ${names}) R gave the same design up to small differences. ${s.note} Your own inputs are checked when you run the code.`
     : 'No package implements this model. The code restates the formula and adds a simulation.';
 
   // raw: the inputs, planning extras included. extras: { disclaimer }
   function snippets(m, raw, p, r, extras = {}) {
-    const build = m.rcode ? (_, ...args) => m.rcode(...args, tools) : builders[m.id];
+    const own = m.objectives?.[extras.objective]?.rcode ?? m.rcode, build = own ? (_, ...args) => own(...args, tools) : builders[m.id], { name } = m.textsFor(extras.objective);
     if (!build) throw new Error(`No R code for ${m.id}.`);
     const s = build(m, raw, p, r);
     s.verify = s.verify.replaceAll(`${REMOVED}\n`, '');
@@ -510,13 +511,13 @@ check_looks <- function(n_observed, z_observed, final = max(n_observed) >= n_max
     const disclaimer = extras.disclaimer ?? '';
     const names = s.packages.length ? s.packages.map(pkg => `${pkg} ${versions[pkg] ?? ''}`.trim()).join(', ') : 'base R';
     return {
-      verify: header(m, r, disclaimer, installs) + s.verify,
-      analysis: `# ${m.name} · analysis of the study data\n# ${disclaimer}\n${analysisPackages.map(pkg => `# install.packages("${pkg}")\n`).join('')}\n${s.analysis}`,
-      simulate: s.simulate, exercise: s.exercise ?? '', simTolerance: s.simTolerance ?? 0.02, packages: s.packages, check: s.check, note: s.note, status: statusText(s, names),
+      verify: header(name, r, disclaimer, installs) + s.verify,
+      analysis: `# ${name} · analysis of the study data\n# ${disclaimer}\n${analysisPackages.map(pkg => `# install.packages("${pkg}")\n`).join('')}\n${s.analysis}`,
+      simulate: s.simulate, exercise: s.exercise ?? '', simTolerance: s.simTolerance ?? 0.02, packages: s.packages, check: s.check, note: s.note, status: statusText(s, names, r.power === undefined ? 'half width' : 'power'),
     };
   }
   // Like the protocol templates: for a target power and for a given size.
-  const supports = (m, objective) => ['size-for-power', 'power-at-size'].includes(objective) && Boolean(m.rcode ?? builders[m.id]);
+  const supports = (m, objective) => Boolean(m.objectives[objective].rcode) || ['size-for-power', 'power-at-size'].includes(objective) && Boolean(m.rcode ?? builders[m.id]);
 
   const rcode = { snippets, supports, checkedOn, versions };
   if (typeof module !== 'undefined') module.exports = rcode;

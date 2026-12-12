@@ -38,9 +38,10 @@
     return `<div class="j-field"><div class="j-field-label"><label for="j-${id}">${f.label}</label>${kit.helpButton(id, `Help with ${f.label}`)}</div>${control}<small id="j-hint-${id}">${f.hint}</small>${convertLink}${f.presets ? `<div class="j-presets" aria-label="${f.label} presets">${f.presets.map(v => `<button type="button" data-preset="${id}:${v}" aria-label="Set ${f.label} to ${v}">${v}</button>`).join('')}</div>` : ''}</div>`;
   }
   const designFields = () => kit.method.designFields.map(id => field(id)).join('');
+  const tuningFields = () => kit.method.tuningFor(kit.state.objective, kit.state.draft).map(id => field(id)).join('');
   function effectFields() {
-    const m = kit.method, selected = m.modes.find(mode => mode.id === kit.state.draft.mode);
-    return `<div class="j-fields effect-fields${selected?.repeat ? ' j-repeat-fields' : ''}">${m.inputFields(kit.state.draft).map(id => field(id)).join('')}</div>${selected?.repeat ? '<p class="j-small">All group means have equal weight. Change the group count above; hidden group values are retained.</p>' : ''}`;
+    const m = kit.method, selected = m.modesFor(kit.state.objective).find(mode => mode.id === kit.state.draft.mode);
+    return `<div class="j-fields effect-fields${selected?.repeat ? ' j-repeat-fields' : ''}">${m.inputFields(kit.state.draft, kit.state.objective).map(id => field(id)).join('')}</div>${selected?.repeat ? '<p class="j-small">All group means have equal weight. Change the group count above; hidden group values are retained.</p>' : ''}`;
   }
 
   // Life bars stand for power and type II error, and some taunts are about power. A question that is
@@ -54,7 +55,7 @@
   const taunts = () => aboutPower() ? content.cpu.taunts : content.cpu.taunts.filter(line => !/power/i.test(line));
 
   // ---- Corner: advice, the fighter's line and The Null's ----
-  const resultLine = () => kit.pick(won() ? kit.pool(kit.fighter, 'resultTitle') : content.lines.underpowered);
+  const resultLine = () => kit.pick(!aboutPower() ? content.lines.precise : won() ? kit.pool(kit.fighter, 'resultTitle') : content.lines.underpowered);
   function bubbleText() {
     const f = kit.fighter, s = kit.state;
     if (arenaError) return { text: arenaError, tone: 'error' };
@@ -67,7 +68,7 @@
   function nullText() {
     const s = kit.state;
     if (arenaError || (s.outcome && s.stale)) return '';
-    return s.outcome && won() ? kit.pick(content.cpu.defeats, 2) : kit.pick(taunts(), 1);
+    return s.outcome && won() ? kit.pick(aboutPower() ? content.cpu.defeats : content.lines.nullPrecise, 2) : kit.pick(taunts(), 1);
   }
   function refreshCorner() {
     const bubble = kit.root.querySelector('#j-bubble'), b = bubbleText();
@@ -118,7 +119,7 @@
       ${c.share ? `<meter min="0" max="1" value="${c.value}" aria-label="Achieved ${c.measure}">${c.text}</meter>` : ''}
       <p class="j-small">${c.targetText ? `Target ${c.targetText} · ` : ''}${escape(v.countNote)}</p>
       <p class="j-small j-disclaimer">${escape(content.disclaimer.short)}</p>
-      ${m.calculationNote ? `<p class="j-small j-calculation-note">${escape(m.modelNote(outcome.objective))}</p>` : ''}`;
+      ${m.modelNote(outcome.objective) ? `<p class="j-small j-calculation-note">${escape(m.modelNote(outcome.objective))}</p>` : ''}`;
   }
 
   const tableHtml = t => `<div class="j-table-wrap" tabindex="0" role="region" aria-label="${escape(t.title)}"><table class="j-table${t.columns ? ' j-wide' : ''}"><caption>${escape(t.title)}</caption>${t.columns ? `<thead><tr>${t.columns.map(c => `<th scope="col">${escape(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${t.rows.map(row => t.columns ? `<tr>${row.map(c => `<td>${escape(c)}</td>`).join('')}</tr>` : `<tr><th scope="row">${escape(row[0])}</th><td>${escape(row[1])}</td></tr>`).join('')}</tbody></table></div>${t.note ? `<p class="j-small">${escape(t.note)}</p>` : ''}`;
@@ -135,7 +136,7 @@
         <div id="j-extras-out" aria-live="polite">${extrasOut(report)}</div>
       </section>`;
   const curvePanel = offers => `<section class="j-curve-box" aria-labelledby="j-curve-title"><h3 id="j-curve-title">${[offers.curve && 'POWER CURVE', offers.whatIf && 'WHAT IF?'].filter(Boolean).join(' / ')}</h3><div id="j-curve"><p class="j-small">Charging the power curve…</p></div></section>`;
-  const receiptPanel = report => `<details class="j-receipt"><summary>View the calculation receipt</summary><dl><dt>Method</dt><dd>${kit.method.name}</dd>${report.receipt().map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(value)}</dd>`).join('')}<dt>Engine / method</dt><dd>${report.record.engine} / ${report.record.methodVersion}</dd></dl><p>${report.rule}</p></details>`;
+  const receiptPanel = report => `<details class="j-receipt"><summary>View the calculation receipt</summary><dl><dt>Method</dt><dd>${report.texts.name}</dd>${report.receipt().map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(value)}</dd>`).join('')}<dt>Engine / method</dt><dd>${report.record.engine} / ${report.record.methodVersion}</dd></dl><p>${report.rule}</p></details>`;
   const protocolPanel = (report, stale) => {
     const text = report.protocol();
     return `<details class="j-receipt j-protocol"><summary>Protocol text · sample size section</summary><p class="j-small">A draft. Replace everything in [brackets] and check every number against your own assumptions. ${escape(content.disclaimer.short)}</p><pre id="j-protocol-text" tabindex="0">${escape(text.value)}</pre><button class="j-button" data-copy="protocol" ${stale || !text.ok ? 'disabled' : ''}>COPY PROTOCOL TEXT</button></details>`;
@@ -397,7 +398,7 @@
             <div class="j-corner cpu"><div class="j-bubble j-ring-bubble cpu" id="j-null-bubble" aria-hidden="true" hidden></div>${kit.nullFigure('j-ring-null')}</div>
           </div>
           <div class="j-ring-caption">
-            <div><p class="j-kicker">${escape(f.stage.toUpperCase())} / ${asksPower() ? 'POWER CHECK' : m.missionLabel ?? 'SAMPLE SIZE MISSION'}</p><h1 id="main-heading" tabindex="-1">${escape(f.name)}’s arena</h1><p>${escape(m.name)}</p></div>
+            <div><p class="j-kicker">${escape(f.stage.toUpperCase())} / ${asksPower() ? 'POWER CHECK' : m.missionLabel ?? 'SAMPLE SIZE MISSION'}</p><h1 id="main-heading" tabindex="-1">${escape(f.name)}’s arena</h1><p>${escape(m.textsFor(s.objective).name)}</p></div>
             <nav aria-label="Arena navigation"><a href="${kit.path('profile')}" class="j-text-link">← Challenge card</a><a href="#select" class="j-text-link">Switch fighter</a><a href="#convert" class="j-text-link">Training Room</a></nav>
           </div>
         </section>
@@ -405,17 +406,17 @@
           <section class="j-console frame" aria-labelledby="j-movelist">
             <form id="j-arena-form" novalidate>
               <div class="j-console-heading"><h2 id="j-movelist">MOVE LIST / SET YOUR MOVE</h2>${kit.helpButton('assumptions', 'Study assumptions')}</div>
-              ${m.notice ? `<p class="j-method-notice">${escape(m.notice)}</p>` : ''}
+              ${m.textsFor(s.objective).notice ? `<p class="j-method-notice">${escape(m.textsFor(s.objective).notice)}</p>` : ''}
               ${Object.keys(m.objectives).length > 1 ? `<fieldset class="j-mode j-question"><legend>What do you want to find?</legend><div>${Object.keys(m.objectives).map(id => `<label><input type="radio" name="objective" value="${id}" ${s.objective === id ? 'checked' : ''}><span>${questions[id]}</span></label>`).join('')}</div></fieldset>` : ''}
               ${m.designFields.length ? `<div class="j-fields j-design-fields">${designFields()}</div>` : ''}
-              <fieldset class="j-mode"><legend>${power ? 'Enter your effect' : 'Enter your assumptions'}</legend><div>${m.modes.map(mode => `<label><input type="radio" name="mode" value="${mode.id}" ${s.draft.mode === mode.id ? 'checked' : ''}><span>${mode.label}</span></label>`).join('')}</div></fieldset>
+              <fieldset class="j-mode"><legend>${power ? 'Enter your effect' : 'Enter your assumptions'}</legend><div>${m.modesFor(s.objective).map(mode => `<label><input type="radio" name="mode" value="${mode.id}" ${s.draft.mode === mode.id ? 'checked' : ''}><span>${mode.label}</span></label>`).join('')}</div></fieldset>
               <div id="j-effect-fields">${effectFields()}</div>
               <p id="j-derived" class="j-derived"></p>
               ${m.signed && 'alternative' in active ? `<fieldset class="j-alternative"><legend>Alternative hypothesis ${kit.helpButton('alternative', 'Help with alternative hypothesis')}</legend><div>${[['two-sided', '≠ TWO-SIDED'], ['greater', '> GREATER'], ['less', '< LESS']].map(([value, label]) => `<label><input type="radio" name="alternative" value="${value}" ${s.draft.alternative === value ? 'checked' : ''}><span>${escape(label)}</span></label>`).join('')}</div></fieldset>` : ''}
               <h2 class="j-subhead">${asksPower() ? 'SET YOUR SIZE' : power ? 'TUNE YOUR POWER' : 'SET YOUR TARGET'}</h2>
-              <div class="j-fields">${m.tuningFor(s.objective, s.draft).map(id => field(id)).join('')}</div>
+              <div class="j-fields j-tuning-fields">${tuningFields()}</div>
               <aside class="j-advice" id="j-advice" hidden><h3>CORNER ADVICE <span>· ${escape(f.name.toUpperCase())}</span></h3><ul></ul><p class="j-small">Advice only. It never blocks a calculation.</p></aside>
-              <details><summary>Study assumptions & limits</summary><p>${m.assumptions ?? ''} This plans sample size, not a p-value. Search limit: one million total units.</p></details>
+              <details><summary>Study assumptions & limits</summary><p>${m.textsFor(s.objective).assumptions ?? ''} This plans sample size, not a p-value. Search limit: one million total units.</p></details>
               <p id="j-error" class="j-error" role="alert" ${kit.routeError ? '' : 'hidden'}>${escape(kit.routeError)}</p>
               <button class="j-button hot j-fight" type="submit">${s.outcome ? 'REMATCH / RECALCULATE' : 'FIGHT! / CALCULATE'} <span aria-hidden="true">▶</span></button>
               <p class="j-small">${escape(f.name)}’s draft is kept separately on this device when storage is available.</p>
@@ -483,13 +484,14 @@
         const mode = event.target.value; syncDraft(form);
         kit.rerender();
         kit.root.querySelector(`input[name="mode"][value="${mode}"]`)?.focus();
-      } else if (m().refreshOn?.includes(event.target.name)) {
+      } else if ((m().objectives[kit.state.objective].refreshOn ?? m().refreshOn)?.includes(event.target.name)) {
         // A choice that shows, hides or relabels other design fields (Bell and Towel's ρ / γ).
         const name = event.target.name; syncDraft(form, name);
-        kit.root.querySelector('.j-design-fields').innerHTML = designFields(); derived();
+        for (const [box, build] of [['.j-design-fields', designFields], ['.j-tuning-fields', tuningFields]]) { const el = kit.root.querySelector(box); if (el) el.innerHTML = build(); }
+        derived();
         kit.root.querySelector(`#j-${name}`)?.focus();
       } else {
-        const repeat = m().modes.find(mode => mode.id === kit.state.draft.mode)?.repeat;
+        const repeat = m().modesFor(kit.state.objective).find(mode => mode.id === kit.state.draft.mode)?.repeat;
         if (repeat?.count === event.target.name) { syncDraft(form); kit.root.querySelector('#j-effect-fields').innerHTML = effectFields(); derived(); }
       }
     };

@@ -29,7 +29,7 @@
     if (!Object.hasOwn(method.objectives, objective)) objective = objectiveFor(method);
     let draft = { ...method.defaults };
     for (const key of keys) if (query.has(key)) draft[key] = query.get(key);
-    if (!method.modes.some(mode => mode.id === draft.mode)) { draft.mode = method.defaults.mode; error = 'Unknown input mode in this link. Choose an input mode and check your values.'; }
+    if (method.modeFor(objective, draft.mode) !== draft.mode) { if (query.has('mode')) error = 'Unknown input mode in this link. Choose an input mode and check your values.'; draft.mode = method.modeFor(objective); }
     if (own && method.sameInputs(draft, own, objective)) {
       const shown = method.shownExtras(draft);
       draft = { ...own, ...Object.fromEntries(keys.filter(key => query.has(key) || shown.includes(key)).map(key => [key, draft[key]])) };

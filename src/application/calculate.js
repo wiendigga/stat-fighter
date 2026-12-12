@@ -11,7 +11,7 @@
   const objectives = {
     'size-for-power': { label: 'sample size', solvesFor: 'size', measure: 'power', relation: 'at-least' },
     'power-at-size': { label: 'power', solvesFor: 'power', measure: 'power' },
-    'size-for-precision': { label: 'sample size for precision', solvesFor: 'size', measure: 'width', relation: 'at-most' },
+    'size-for-precision': { label: 'sample size for precision', solvesFor: 'size', measure: 'halfWidth', relation: 'at-most' },
   };
   const defaultObjective = 'size-for-power', givenSize = 'power-at-size';
   // What a method is asked when nobody says otherwise.
@@ -28,7 +28,7 @@
   //   share   true when the value is a proportion that a meter can show
   const measures = {
     power: { noun: 'power', label: 'ACHIEVED POWER', format: percent, share: true, valid: v => Number.isFinite(v) && v >= 0 && v <= 1, missed: (a, t) => `reaches ${percent(a)} power, below the target of ${percent(t)}` },
-    width: { noun: 'precision', label: 'INTERVAL WIDTH', format: decimal, share: false, valid: v => Number.isFinite(v) && v > 0, missed: (a, t) => `gives an interval width of ${decimal(a)}, above the target of ${decimal(t)}` },
+    halfWidth: { noun: 'precision', label: 'HALF WIDTH', format: value => `± ${decimal(value)}`, share: false, valid: v => Number.isFinite(v) && v > 0, missed: (a, t) => `gives a half width of ${decimal(a)}, above the target of ${decimal(t)}` },
   };
   const refuse = (code, message) => { throw Object.assign(new RangeError(message), { code }); };
 

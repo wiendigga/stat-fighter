@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 (engine 7)
+
+- **Size for a precision.** Maverick, Mirror, Iwan and Pip answer a third question: which size makes the confidence interval narrow enough? You enter the half width (the estimate ± this much) and the assumed SD or proportions. There is no effect size, test or power in it.
+- Means, paired means and differences between two means (common SD, or two SDs with Welch): the half width is reached with a stated probability, 80% by default, or on average. Planned on average, about half of such studies get a wider interval.
+- Proportions: expected half width of the Wilson interval, or of Clopper–Pearson. Differences between two proportions: Newcombe's hybrid score interval.
+- Protocol text, R code, links and *Several values* work for the new question.
+- With Welch and only 4 to 6 participants per group, the stated probability is 1 to 3 percentage points too high.
+
 ## 1.4.0 (engine 7)
 
 - **Several values.** Below every result, *Several values* repeats the calculation for up to 12 values of one input, or a grid with up to 5 values of a second one: effect size, SD, power, alpha, allocation, group sizes and so on. It works for both questions and shows a table and a plot.

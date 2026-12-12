@@ -42,6 +42,7 @@ const sizeEdges = [
 
 // Ten significant digits: enough to notice a changed calculation, few enough to ignore the last
 // digits, which may depend on the platform.
+const precision = 'size-for-precision';
 const digits = 10;
 const shortText = text => text.replace(/\d+\.\d{9,}(?:e[+-]?\d+)?/g, x => String(Number(Number(x).toPrecision(digits))));
 function tidy(value) {
@@ -59,10 +60,10 @@ function run(m, change, reports, objective) {
   if (!answer.ok) { const { code, field, message } = answer.error; return { refused: { code, field, message } }; }
   const { parameters: p, result: r } = answer.record, out = { result: r, allocations: m.allocations(r, p) };
   if (reports) {
-    const s = rcode.snippets(m, raw, p, r, { disclaimer: 'DISCLAIMER' });
+    const s = rcode.snippets(m, raw, p, r, { objective, disclaimer: 'DISCLAIMER' });
     Object.assign(out, {
-      parameters: p, labels: m.labelsFor(raw), receipt: m.receipt(raw, p, r, objective), tables: m.resultTables?.(raw, p, r) ?? [],
-      protocol: lines(protocol.text(m, raw, p, r, { dropout: '0.1', version: 'VERSION', engine: 'ENGINE', disclaimer: 'DISCLAIMER', reproducible: true }).replaceAll('. ', '.\n')),
+      parameters: p, labels: m.labelsFor(raw), receipt: m.receipt(raw, p, r, objective), tables: (m.objectives[objective]?.tables?.(raw, p, r) ?? m.resultTables?.(raw, p, r)) ?? [],
+      protocol: lines(protocol.text(m, raw, p, r, { objective, dropout: '0.1', version: 'VERSION', engine: 'ENGINE', disclaimer: 'DISCLAIMER', reproducible: true }).replaceAll('. ', '.\n')),
       r: { check: s.check, status: lines(s.status), verify: lines(s.verify), analysis: lines(s.analysis) },
     });
   }
@@ -79,6 +80,12 @@ export function build() {
   // The other question: which power at this size.
   const atSize = (m, change, reports) => { record[`${m.id} power-at-size ${Object.entries(change).map(([k, v]) => `${k}=${v}`).join(' ')}`] = run(m, change, reports, givenSize); };
   for (const m of Object.values(methods)) if (m.objectives[givenSize]) for (const mode of m.modes) atSize(m, { mode: mode.id }, true);
+  const precise = (m, change, reports) => { record[`${m.id} size-for-precision ${Object.entries(change).map(([k, v]) => `${k}=${v}`).join(' ')}`] = run(m, change, reports, precision); };
+  for (const m of Object.values(methods)) if (m.objectives[precision]) for (const { id: mode } of m.modesFor(precision)) {
+    precise(m, { mode }, true); precise(m, { mode, confidence: '0.99' }, false);
+    if ('reached' in m.defaults) precise(m, { mode, reached: 'average' }, true);
+    if (mode === 'one') precise(m, { mode, interval: 'clopper-pearson' }, true);
+  }
   for (const [id, change] of sizeEdges) atSize(methods[id], change, false);
   return record;
 }

@@ -9510,6 +9510,908 @@
    ]
   }
  },
+ "two-sample size-for-precision mode=means": {
+  "result": {"n":37,"n2":37,"total":74,"df":72,"expected":4.618644335,"atTrueSd":4.634708651,"halfWidth":4.941775426,"probability":0.8386348004},
+  "allocations": [["Group 1",37],["Group 2",37]],
+  "parameters": {"design":"pooled","sd":10,"sd2":10,"target":5,"confidence":0.95,"assurance":0.8,"ratio":1},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Common SD"],
+   ["Common SD","10"],
+   ["Half width · ±","5"],
+   ["Confidence level","0.95"],
+   ["The half width is reached","With a stated probability"],
+   ["Probability of reaching it","0.8"],
+   ["Allocation · n₂ / n₁","1"],
+   [
+    "Calculation model",
+    "Half width = t × SE, with t from n₁ + n₂ − 2 degrees of freedom (Welch: Satterthwaite degrees of freedom at the planning SDs) and the SE from the SD that the study will observe. Its spread follows from the chi-square distribution of the observed variance."
+   ],
+   ["Actual n₂ / n₁","1.0000"],
+   ["Degrees of freedom",72],
+   ["Full width to reach",10]
+  ],
+  "tables": [
+   {
+    "title": "Precision at this size",
+    "rows": [
+     ["Expected half width","± 4.61864"],
+     ["Half width not exceeded with 80% probability","± 4.94178"],
+     ["Probability that it is at most ± 5","83.86%"],
+     ["Expected full width","9.23729"]
+    ]
+   }
+  ],
+  "protocol": [
+   "The difference in mean [primary endpoint] between [test group] and [reference group] will be estimated with a two-sided 95% confidence interval based on the t distribution.",
+   "Assuming a common standard deviation of 10 [units] [source of the assumption], 37 participants in [test group] and 37 in [reference group] (74 in total) are needed so that the half width of the interval is at most 5 [units] with a probability of at least 80% (expected half width: 4.619).",
+   "The calculation assumes normally distributed outcomes within each group.",
+   "The sample size is based on the precision of the estimate, not on the power of a hypothesis test.",
+   "Allowing for 10% of participants without analysable data, 84 participants will be enrolled (42 + 42).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, base R) R gave the same sample size and half width. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Difference between two means · confidence interval",
+    "# DISCLAIMER",
+    "# App result: N = 74, half width = 4.941775426",
+    "# The half width of the interval, with R's own t, chi-square and gamma functions.",
+    "sd1 <- 10; sd2 <- 10; conf <- 0.95; target_half <- 5; assurance <- 0.8",
+    "n2_of <- function(n1) max(2, floor(n1 * 1 + 0.5))",
+    "half_at <- function(n, n2) {",
+    "  df <- n + n2 - 2; se <- sd1 * sqrt(1 / n + 1 / n2)",
+    "  t <- qt((1 - conf) / 2, df, lower.tail = FALSE)",
+    "  t * se * sqrt(qchisq(assurance, df) / df)   # not exceeded with the stated probability",
+    "}",
+    "# Every size in turn, from 2:",
+    "n <- 2",
+    "while (half_at(n, n2_of(n)) > target_half) n <- n + 1",
+    "sf_n <- n + n2_of(n)",
+    "sf_half <- half_at(37, 37)",
+    "# Simulated studies at the app's size:",
+    "set.seed(1989)",
+    "half <- replicate(4000, diff(t.test(rnorm(37, 0, sd1), rnorm(37, 0, sd2), var.equal = TRUE, conf.level = conf)$conf.int) / 2)",
+    "sf_sim <- mean(half <= target_half)",
+    "cat(\"Simulated probability of reaching the target:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| half width at the app's N =\", format(sf_half, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Difference between two means · confidence interval · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with two levels.",
+    "t.test(y ~ group, data = dat, var.equal = TRUE, conf.level = 0.95)$conf.int"
+   ]
+  }
+ },
+ "two-sample size-for-precision mode=means confidence=0.99": {
+  "result": {"n":61,"n2":61,"total":122,"df":120,"expected":4.729540156,"atTrueSd":4.739403522,"halfWidth":4.985886373,"probability":0.8124479811},
+  "allocations": [["Group 1",61],["Group 2",61]]
+ },
+ "two-sample size-for-precision mode=means reached=average": {
+  "result": {"n":32,"n2":32,"total":64,"df":62,"expected":4.977319312,"atTrueSd":4.997428793,"halfWidth":4.977319312,"probability":0.5261669446},
+  "allocations": [["Group 1",32],["Group 2",32]],
+  "parameters": {"design":"pooled","sd":10,"sd2":10,"target":5,"confidence":0.95,"assurance":null,"ratio":1},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Common SD"],
+   ["Common SD","10"],
+   ["Half width · ±","5"],
+   ["Confidence level","0.95"],
+   ["The half width is reached","On average"],
+   ["Allocation · n₂ / n₁","1"],
+   [
+    "Calculation model",
+    "Half width = t × SE, with t from n₁ + n₂ − 2 degrees of freedom (Welch: Satterthwaite degrees of freedom at the planning SDs) and the SE from the SD that the study will observe. Its spread follows from the chi-square distribution of the observed variance."
+   ],
+   ["Actual n₂ / n₁","1.0000"],
+   ["Degrees of freedom",62],
+   ["Full width to reach",10]
+  ],
+  "tables": [
+   {
+    "title": "Precision at this size",
+    "rows": [["Expected half width","± 4.97732"],["Probability that it is at most ± 5","52.62%"],["Expected full width","9.95464"]]
+   }
+  ],
+  "protocol": [
+   "The difference in mean [primary endpoint] between [test group] and [reference group] will be estimated with a two-sided 95% confidence interval based on the t distribution.",
+   "Assuming a common standard deviation of 10 [units] [source of the assumption], 32 participants in [test group] and 32 in [reference group] (64 in total) are needed for an expected half width of at most 5 [units] (expected: 4.977).",
+   "The calculation assumes normally distributed outcomes within each group.",
+   "The sample size is based on the precision of the estimate, not on the power of a hypothesis test.",
+   "Allowing for 10% of participants without analysable data, 72 participants will be enrolled (36 + 36).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, base R) R gave the same sample size and half width. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Difference between two means · confidence interval",
+    "# DISCLAIMER",
+    "# App result: N = 64, half width = 4.977319312",
+    "# The half width of the interval, with R's own t, chi-square and gamma functions.",
+    "sd1 <- 10; sd2 <- 10; conf <- 0.95; target_half <- 5",
+    "n2_of <- function(n1) max(2, floor(n1 * 1 + 0.5))",
+    "half_at <- function(n, n2) {",
+    "  df <- n + n2 - 2; se <- sd1 * sqrt(1 / n + 1 / n2)",
+    "  t <- qt((1 - conf) / 2, df, lower.tail = FALSE)",
+    "  t * se * sqrt(2 / df) * exp(lgamma((df + 1) / 2) - lgamma(df / 2))   # expected half width",
+    "}",
+    "# Every size in turn, from 2:",
+    "n <- 2",
+    "while (half_at(n, n2_of(n)) > target_half) n <- n + 1",
+    "sf_n <- n + n2_of(n)",
+    "sf_half <- half_at(32, 32)",
+    "# Simulated studies at the app's size:",
+    "set.seed(1989)",
+    "half <- replicate(4000, diff(t.test(rnorm(32, 0, sd1), rnorm(32, 0, sd2), var.equal = TRUE, conf.level = conf)$conf.int) / 2)",
+    "sf_sim <- mean(half)",
+    "cat(\"Simulated mean half width:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| half width at the app's N =\", format(sf_half, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Difference between two means · confidence interval · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with two levels.",
+    "t.test(y ~ group, data = dat, var.equal = TRUE, conf.level = 0.95)$conf.int"
+   ]
+  }
+ },
+ "two-sample size-for-precision mode=welch": {
+  "result": {"n":37,"n2":37,"total":74,"df":72,"expected":4.618644335,"atTrueSd":4.634708651,"halfWidth":4.941775426,"probability":0.8386348004},
+  "allocations": [["Group 1",37],["Group 2",37]],
+  "parameters": {"design":"welch","sd":10,"sd2":10,"target":5,"confidence":0.95,"assurance":0.8,"ratio":1},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Two SDs · Welch"],
+   ["Group 1 SD","10"],
+   ["Group 2 SD","10"],
+   ["Half width · ±","5"],
+   ["Confidence level","0.95"],
+   ["The half width is reached","With a stated probability"],
+   ["Probability of reaching it","0.8"],
+   ["Allocation · n₂ / n₁","1"],
+   [
+    "Calculation model",
+    "Half width = t × SE, with t from n₁ + n₂ − 2 degrees of freedom (Welch: Satterthwaite degrees of freedom at the planning SDs) and the SE from the SD that the study will observe. Its spread follows from the chi-square distribution of the observed variance."
+   ],
+   ["Actual n₂ / n₁","1.0000"],
+   ["Degrees of freedom",72],
+   ["Full width to reach",10]
+  ],
+  "tables": [
+   {
+    "title": "Precision at this size",
+    "rows": [
+     ["Expected half width","± 4.61864"],
+     ["Half width not exceeded with 80% probability","± 4.94178"],
+     ["Probability that it is at most ± 5","83.86%"],
+     ["Expected full width","9.23729"]
+    ]
+   }
+  ],
+  "protocol": [
+   "The difference in mean [primary endpoint] between [test group] and [reference group] will be estimated with a two-sided 95% confidence interval based on Welch’s t distribution for unequal variances.",
+   "Assuming standard deviations of 10 in [test group] and 10 in [reference group] [units] [source of the assumption], 37 participants in [test group] and 37 in [reference group] (74 in total) are needed so that the half width of the interval is at most 5 [units] with a probability of at least 80% (expected half width: 4.619).",
+   "The calculation assumes normally distributed outcomes within each group.",
+   "The sample size is based on the precision of the estimate, not on the power of a hypothesis test.",
+   "Allowing for 10% of participants without analysable data, 84 participants will be enrolled (42 + 42).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "formula",
+   "status": ["No package implements this model. The code restates the formula and adds a simulation."],
+   "verify": [
+    "# Difference between two means · confidence interval",
+    "# DISCLAIMER",
+    "# App result: N = 74, half width = 4.941775426",
+    "# The half width of the interval, with R's own t, chi-square and gamma functions.",
+    "sd1 <- 10; sd2 <- 10; conf <- 0.95; target_half <- 5; assurance <- 0.8",
+    "n2_of <- function(n1) max(2, floor(n1 * 1 + 0.5))",
+    "half_at <- function(n, n2) {",
+    "  a <- sd1^2 / n; b <- sd2^2 / n2; se <- sqrt(a + b)",
+    "  df <- (a + b)^2 / (a^2 / (n - 1) + b^2 / (n2 - 1))   # Satterthwaite",
+    "  t <- qt((1 - conf) / 2, df, lower.tail = FALSE)",
+    "  t * se * sqrt(qchisq(assurance, df) / df)   # not exceeded with the stated probability",
+    "}",
+    "# Every size in turn, from 2:",
+    "n <- 2",
+    "while (half_at(n, n2_of(n)) > target_half) n <- n + 1",
+    "sf_n <- n + n2_of(n)",
+    "sf_half <- half_at(37, 37)",
+    "# Simulated studies at the app's size:",
+    "set.seed(1989)",
+    "half <- replicate(4000, diff(t.test(rnorm(37, 0, sd1), rnorm(37, 0, sd2), var.equal = FALSE, conf.level = conf)$conf.int) / 2)",
+    "sf_sim <- mean(half <= target_half)",
+    "cat(\"Simulated probability of reaching the target:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| half width at the app's N =\", format(sf_half, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Difference between two means · confidence interval · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with two levels.",
+    "t.test(y ~ group, data = dat, var.equal = FALSE, conf.level = 0.95)$conf.int"
+   ]
+  }
+ },
+ "two-sample size-for-precision mode=welch confidence=0.99": {
+  "result": {"n":61,"n2":61,"total":122,"df":120,"expected":4.729540156,"atTrueSd":4.739403522,"halfWidth":4.985886373,"probability":0.8124479811},
+  "allocations": [["Group 1",61],["Group 2",61]]
+ },
+ "two-sample size-for-precision mode=welch reached=average": {
+  "result": {"n":32,"n2":32,"total":64,"df":62,"expected":4.977319312,"atTrueSd":4.997428793,"halfWidth":4.977319312,"probability":0.5261669446},
+  "allocations": [["Group 1",32],["Group 2",32]],
+  "parameters": {"design":"welch","sd":10,"sd2":10,"target":5,"confidence":0.95,"assurance":null,"ratio":1},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Two SDs · Welch"],
+   ["Group 1 SD","10"],
+   ["Group 2 SD","10"],
+   ["Half width · ±","5"],
+   ["Confidence level","0.95"],
+   ["The half width is reached","On average"],
+   ["Allocation · n₂ / n₁","1"],
+   [
+    "Calculation model",
+    "Half width = t × SE, with t from n₁ + n₂ − 2 degrees of freedom (Welch: Satterthwaite degrees of freedom at the planning SDs) and the SE from the SD that the study will observe. Its spread follows from the chi-square distribution of the observed variance."
+   ],
+   ["Actual n₂ / n₁","1.0000"],
+   ["Degrees of freedom",62],
+   ["Full width to reach",10]
+  ],
+  "tables": [
+   {
+    "title": "Precision at this size",
+    "rows": [["Expected half width","± 4.97732"],["Probability that it is at most ± 5","52.62%"],["Expected full width","9.95464"]]
+   }
+  ],
+  "protocol": [
+   "The difference in mean [primary endpoint] between [test group] and [reference group] will be estimated with a two-sided 95% confidence interval based on Welch’s t distribution for unequal variances.",
+   "Assuming standard deviations of 10 in [test group] and 10 in [reference group] [units] [source of the assumption], 32 participants in [test group] and 32 in [reference group] (64 in total) are needed for an expected half width of at most 5 [units] (expected: 4.977).",
+   "The calculation assumes normally distributed outcomes within each group.",
+   "The sample size is based on the precision of the estimate, not on the power of a hypothesis test.",
+   "Allowing for 10% of participants without analysable data, 72 participants will be enrolled (36 + 36).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 2); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "formula",
+   "status": ["No package implements this model. The code restates the formula and adds a simulation."],
+   "verify": [
+    "# Difference between two means · confidence interval",
+    "# DISCLAIMER",
+    "# App result: N = 64, half width = 4.977319312",
+    "# The half width of the interval, with R's own t, chi-square and gamma functions.",
+    "sd1 <- 10; sd2 <- 10; conf <- 0.95; target_half <- 5",
+    "n2_of <- function(n1) max(2, floor(n1 * 1 + 0.5))",
+    "half_at <- function(n, n2) {",
+    "  a <- sd1^2 / n; b <- sd2^2 / n2; se <- sqrt(a + b)",
+    "  df <- (a + b)^2 / (a^2 / (n - 1) + b^2 / (n2 - 1))   # Satterthwaite",
+    "  t <- qt((1 - conf) / 2, df, lower.tail = FALSE)",
+    "  t * se * sqrt(2 / df) * exp(lgamma((df + 1) / 2) - lgamma(df / 2))   # expected half width",
+    "}",
+    "# Every size in turn, from 2:",
+    "n <- 2",
+    "while (half_at(n, n2_of(n)) > target_half) n <- n + 1",
+    "sf_n <- n + n2_of(n)",
+    "sf_half <- half_at(32, 32)",
+    "# Simulated studies at the app's size:",
+    "set.seed(1989)",
+    "half <- replicate(4000, diff(t.test(rnorm(32, 0, sd1), rnorm(32, 0, sd2), var.equal = FALSE, conf.level = conf)$conf.int) / 2)",
+    "sf_sim <- mean(half)",
+    "cat(\"Simulated mean half width:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| half width at the app's N =\", format(sf_half, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Difference between two means · confidence interval · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per participant; y = outcome, group = factor with two levels.",
+    "t.test(y ~ group, data = dat, var.equal = FALSE, conf.level = 0.95)$conf.int"
+   ]
+  }
+ },
+ "paired size-for-precision mode=differences": {
+  "result": {"n":22,"n2":0,"total":22,"df":21,"expected":4.381301456,"atTrueSd":4.433751614,"halfWidth":4.9496296,"probability":0.8192187106},
+  "allocations": [["Complete pairs",22],["Measurements",44]],
+  "parameters": {"design":"one","sd":10,"target":5,"confidence":0.95,"assurance":0.8},
+  "labels": {
+   "unit": "pairs",
+   "totalLabel": "COMPLETE PAIRS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable pairs."
+  },
+  "receipt": [
+   ["Input mode","SD of differences"],
+   ["SD of paired differences","10"],
+   ["Half width · ±","5"],
+   ["Confidence level","0.95"],
+   ["The half width is reached","With a stated probability"],
+   ["Probability of reaching it","0.8"],
+   [
+    "Calculation model",
+    "Half width = t × SE, with t from n − 1 degrees of freedom and the SE from the SD that the study will observe. Its spread follows from the chi-square distribution of the observed variance."
+   ],
+   ["Degrees of freedom",21],
+   ["Full width to reach",10]
+  ],
+  "tables": [
+   {
+    "title": "Precision at this size",
+    "rows": [
+     ["Expected half width","± 4.3813"],
+     ["Half width not exceeded with 80% probability","± 4.94963"],
+     ["Probability that it is at most ± 5","81.92%"],
+     ["Expected full width","8.7626"]
+    ]
+   }
+  ],
+  "protocol": [
+   "The mean within-pair difference in [primary endpoint] will be estimated with a two-sided 95% confidence interval based on the t distribution.",
+   "Assuming a standard deviation of the paired differences of 10 [units] [source of the assumption], 22 complete pairs are needed so that the half width of the interval is at most 5 [units] with a probability of at least 80% (expected half width: 4.381).",
+   "The calculation assumes normally distributed paired differences.",
+   "The sample size is based on the precision of the estimate, not on the power of a hypothesis test.",
+   "Allowing for 10% of participants without analysable data, 25 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, base R) R gave the same sample size and half width. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Mean paired difference · confidence interval",
+    "# DISCLAIMER",
+    "# App result: N = 22, half width = 4.9496296",
+    "# The half width of the interval, with R's own t, chi-square and gamma functions.",
+    "sd1 <- 10; conf <- 0.95; target_half <- 5; assurance <- 0.8",
+    "half_at <- function(n) {",
+    "  df <- n - 1; se <- sd1 / sqrt(n)",
+    "  t <- qt((1 - conf) / 2, df, lower.tail = FALSE)",
+    "  t * se * sqrt(qchisq(assurance, df) / df)   # not exceeded with the stated probability",
+    "}",
+    "# Every size in turn, from 2:",
+    "n <- 2",
+    "while (half_at(n) > target_half) n <- n + 1",
+    "sf_n <- n",
+    "sf_half <- half_at(22)",
+    "# Simulated studies at the app's size:",
+    "set.seed(1989)",
+    "half <- replicate(4000, diff(t.test(rnorm(22, 0, sd1), conf.level = conf)$conf.int) / 2)",
+    "sf_sim <- mean(half <= target_half)",
+    "cat(\"Simulated probability of reaching the target:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| half width at the app's N =\", format(sf_half, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Mean paired difference · confidence interval · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per pair; before and after measured on the same unit.",
+    "t.test(dat$after, dat$before, paired = TRUE, conf.level = 0.95)$conf.int"
+   ]
+  }
+ },
+ "paired size-for-precision mode=differences confidence=0.99": {
+  "result": {"n":36,"n2":0,"total":36,"df":35,"expected":4.507369634,"atTrueSd":4.539675982,"halfWidth":4.959803448,"probability":0.8194856906},
+  "allocations": [["Complete pairs",36],["Measurements",72]]
+ },
+ "paired size-for-precision mode=differences reached=average": {
+  "result": {"n":18,"n2":0,"total":18,"df":17,"expected":4.900328862,"atTrueSd":4.972883007,"halfWidth":4.900328862,"probability":0.5581587377},
+  "allocations": [["Complete pairs",18],["Measurements",36]],
+  "parameters": {"design":"one","sd":10,"target":5,"confidence":0.95,"assurance":null},
+  "labels": {
+   "unit": "pairs",
+   "totalLabel": "COMPLETE PAIRS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable pairs."
+  },
+  "receipt": [
+   ["Input mode","SD of differences"],
+   ["SD of paired differences","10"],
+   ["Half width · ±","5"],
+   ["Confidence level","0.95"],
+   ["The half width is reached","On average"],
+   [
+    "Calculation model",
+    "Half width = t × SE, with t from n − 1 degrees of freedom and the SE from the SD that the study will observe. Its spread follows from the chi-square distribution of the observed variance."
+   ],
+   ["Degrees of freedom",17],
+   ["Full width to reach",10]
+  ],
+  "tables": [
+   {
+    "title": "Precision at this size",
+    "rows": [["Expected half width","± 4.90033"],["Probability that it is at most ± 5","55.82%"],["Expected full width","9.80066"]]
+   }
+  ],
+  "protocol": [
+   "The mean within-pair difference in [primary endpoint] will be estimated with a two-sided 95% confidence interval based on the t distribution.",
+   "Assuming a standard deviation of the paired differences of 10 [units] [source of the assumption], 18 complete pairs are needed for an expected half width of at most 5 [units] (expected: 4.9).",
+   "The calculation assumes normally distributed paired differences.",
+   "The sample size is based on the precision of the estimate, not on the power of a hypothesis test.",
+   "Allowing for 10% of participants without analysable data, 20 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, base R) R gave the same sample size and half width. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Mean paired difference · confidence interval",
+    "# DISCLAIMER",
+    "# App result: N = 18, half width = 4.900328862",
+    "# The half width of the interval, with R's own t, chi-square and gamma functions.",
+    "sd1 <- 10; conf <- 0.95; target_half <- 5",
+    "half_at <- function(n) {",
+    "  df <- n - 1; se <- sd1 / sqrt(n)",
+    "  t <- qt((1 - conf) / 2, df, lower.tail = FALSE)",
+    "  t * se * sqrt(2 / df) * exp(lgamma((df + 1) / 2) - lgamma(df / 2))   # expected half width",
+    "}",
+    "# Every size in turn, from 2:",
+    "n <- 2",
+    "while (half_at(n) > target_half) n <- n + 1",
+    "sf_n <- n",
+    "sf_half <- half_at(18)",
+    "# Simulated studies at the app's size:",
+    "set.seed(1989)",
+    "half <- replicate(4000, diff(t.test(rnorm(18, 0, sd1), conf.level = conf)$conf.int) / 2)",
+    "sf_sim <- mean(half)",
+    "cat(\"Simulated mean half width:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| half width at the app's N =\", format(sf_half, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Mean paired difference · confidence interval · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per pair; before and after measured on the same unit.",
+    "t.test(dat$after, dat$before, paired = TRUE, conf.level = 0.95)$conf.int"
+   ]
+  }
+ },
+ "one-sample size-for-precision mode=means": {
+  "result": {"n":22,"n2":0,"total":22,"df":21,"expected":4.381301456,"atTrueSd":4.433751614,"halfWidth":4.9496296,"probability":0.8192187106},
+  "allocations": [["Observations",22]],
+  "parameters": {"design":"one","sd":10,"target":5,"confidence":0.95,"assurance":0.8},
+  "labels": {
+   "unit": "observations",
+   "totalLabel": "OBSERVATIONS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable observations."
+  },
+  "receipt": [
+   ["Input mode","Population SD"],
+   ["Population SD","10"],
+   ["Half width · ±","5"],
+   ["Confidence level","0.95"],
+   ["The half width is reached","With a stated probability"],
+   ["Probability of reaching it","0.8"],
+   [
+    "Calculation model",
+    "Half width = t × SE, with t from n − 1 degrees of freedom and the SE from the SD that the study will observe. Its spread follows from the chi-square distribution of the observed variance."
+   ],
+   ["Degrees of freedom",21],
+   ["Full width to reach",10]
+  ],
+  "tables": [
+   {
+    "title": "Precision at this size",
+    "rows": [
+     ["Expected half width","± 4.3813"],
+     ["Half width not exceeded with 80% probability","± 4.94963"],
+     ["Probability that it is at most ± 5","81.92%"],
+     ["Expected full width","8.7626"]
+    ]
+   }
+  ],
+  "protocol": [
+   "The mean of [primary endpoint] will be estimated with a two-sided 95% confidence interval based on the t distribution.",
+   "Assuming a standard deviation of 10 [units] [source of the assumption], 22 evaluable observations are needed so that the half width of the interval is at most 5 [units] with a probability of at least 80% (expected half width: 4.381).",
+   "The calculation assumes normally distributed outcomes.",
+   "The sample size is based on the precision of the estimate, not on the power of a hypothesis test.",
+   "Allowing for 10% of participants without analysable data, 25 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, base R) R gave the same sample size and half width. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Mean · confidence interval",
+    "# DISCLAIMER",
+    "# App result: N = 22, half width = 4.9496296",
+    "# The half width of the interval, with R's own t, chi-square and gamma functions.",
+    "sd1 <- 10; conf <- 0.95; target_half <- 5; assurance <- 0.8",
+    "half_at <- function(n) {",
+    "  df <- n - 1; se <- sd1 / sqrt(n)",
+    "  t <- qt((1 - conf) / 2, df, lower.tail = FALSE)",
+    "  t * se * sqrt(qchisq(assurance, df) / df)   # not exceeded with the stated probability",
+    "}",
+    "# Every size in turn, from 2:",
+    "n <- 2",
+    "while (half_at(n) > target_half) n <- n + 1",
+    "sf_n <- n",
+    "sf_half <- half_at(22)",
+    "# Simulated studies at the app's size:",
+    "set.seed(1989)",
+    "half <- replicate(4000, diff(t.test(rnorm(22, 0, sd1), conf.level = conf)$conf.int) / 2)",
+    "sf_sim <- mean(half <= target_half)",
+    "cat(\"Simulated probability of reaching the target:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| half width at the app's N =\", format(sf_half, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Mean · confidence interval · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per observation; y = outcome.",
+    "t.test(dat$y, conf.level = 0.95)$conf.int"
+   ]
+  }
+ },
+ "one-sample size-for-precision mode=means confidence=0.99": {
+  "result": {"n":36,"n2":0,"total":36,"df":35,"expected":4.507369634,"atTrueSd":4.539675982,"halfWidth":4.959803448,"probability":0.8194856906},
+  "allocations": [["Observations",36]]
+ },
+ "one-sample size-for-precision mode=means reached=average": {
+  "result": {"n":18,"n2":0,"total":18,"df":17,"expected":4.900328862,"atTrueSd":4.972883007,"halfWidth":4.900328862,"probability":0.5581587377},
+  "allocations": [["Observations",18]],
+  "parameters": {"design":"one","sd":10,"target":5,"confidence":0.95,"assurance":null},
+  "labels": {
+   "unit": "observations",
+   "totalLabel": "OBSERVATIONS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable observations."
+  },
+  "receipt": [
+   ["Input mode","Population SD"],
+   ["Population SD","10"],
+   ["Half width · ±","5"],
+   ["Confidence level","0.95"],
+   ["The half width is reached","On average"],
+   [
+    "Calculation model",
+    "Half width = t × SE, with t from n − 1 degrees of freedom and the SE from the SD that the study will observe. Its spread follows from the chi-square distribution of the observed variance."
+   ],
+   ["Degrees of freedom",17],
+   ["Full width to reach",10]
+  ],
+  "tables": [
+   {
+    "title": "Precision at this size",
+    "rows": [["Expected half width","± 4.90033"],["Probability that it is at most ± 5","55.82%"],["Expected full width","9.80066"]]
+   }
+  ],
+  "protocol": [
+   "The mean of [primary endpoint] will be estimated with a two-sided 95% confidence interval based on the t distribution.",
+   "Assuming a standard deviation of 10 [units] [source of the assumption], 18 evaluable observations are needed for an expected half width of at most 5 [units] (expected: 4.9).",
+   "The calculation assumes normally distributed outcomes.",
+   "The sample size is based on the precision of the estimate, not on the power of a hypothesis test.",
+   "Allowing for 10% of participants without analysable data, 20 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, base R) R gave the same sample size and half width. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Mean · confidence interval",
+    "# DISCLAIMER",
+    "# App result: N = 18, half width = 4.900328862",
+    "# The half width of the interval, with R's own t, chi-square and gamma functions.",
+    "sd1 <- 10; conf <- 0.95; target_half <- 5",
+    "half_at <- function(n) {",
+    "  df <- n - 1; se <- sd1 / sqrt(n)",
+    "  t <- qt((1 - conf) / 2, df, lower.tail = FALSE)",
+    "  t * se * sqrt(2 / df) * exp(lgamma((df + 1) / 2) - lgamma(df / 2))   # expected half width",
+    "}",
+    "# Every size in turn, from 2:",
+    "n <- 2",
+    "while (half_at(n) > target_half) n <- n + 1",
+    "sf_n <- n",
+    "sf_half <- half_at(18)",
+    "# Simulated studies at the app's size:",
+    "set.seed(1989)",
+    "half <- replicate(4000, diff(t.test(rnorm(18, 0, sd1), conf.level = conf)$conf.int) / 2)",
+    "sf_sim <- mean(half)",
+    "cat(\"Simulated mean half width:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| half width at the app's N =\", format(sf_half, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Mean · confidence interval · analysis of the study data",
+    "# DISCLAIMER",
+    "",
+    "# dat: one row per observation; y = outcome.",
+    "t.test(dat$y, conf.level = 0.95)$conf.int"
+   ]
+  }
+ },
+ "proportions size-for-precision mode=one": {
+  "result": {"n":365,"total":365,"halfWidth":0.04993597404,"expected":0.04993597404},
+  "allocations": [["Participants",365]],
+  "parameters": {"design":"single","p":0.6,"method":"wilson","target":0.05,"confidence":0.95},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","One proportion"],
+   ["Expected proportion","0.6"],
+   ["Half width · ±","0.05"],
+   ["Confidence level","0.95"],
+   ["Interval","Wilson score"],
+   [
+    "Calculation model",
+    "Expected half width: half the length of the interval, averaged over the binomial counts that the planning proportions give. One proportion: Wilson score or Clopper–Pearson interval. Difference: Newcombe’s hybrid score interval, built from the two Wilson intervals."
+   ],
+   ["Full width to reach",0.1]
+  ],
+  "tables": [
+   {
+    "title": "Precision at this size",
+    "rows": [["Interval","Wilson score"],["Expected half width","± 0.049936"],["Expected full width","0.0998719"]]
+   }
+  ],
+  "protocol": [
+   "The proportion of participants with [primary endpoint] will be estimated with a two-sided 95% Wilson score confidence interval.",
+   "Assuming a proportion of 60% [source of the assumption], 365 participants are needed for an expected half width of at most 5 percentage points (expected: 4.994).",
+   "Half width means half the length of the interval, which is not symmetric around the estimate.",
+   "The sample size is based on the precision of the estimate, not on the power of a hypothesis test.",
+   "Allowing for 10% of participants without analysable data, 406 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, binom 1.1.2) R gave the same sample size and half width. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Proportion or risk difference · confidence interval",
+    "# DISCLAIMER",
+    "# install.packages(\"binom\")",
+    "# App result: N = 365, half width = 0.04993597404",
+    "library(binom)",
+    "p <- 0.6; conf <- 0.95; target_half <- 0.05",
+    "# Half of the package's expected interval length:",
+    "half_at <- function(n) binom.length(p, n, conf.level = conf, methods = \"wilson\")$length / 2",
+    "n <- max(2, ceiling(qnorm((1 + conf) / 2)^2 * p * (1 - p) / target_half^2))",
+    "while (half_at(n) > target_half) n <- n + 1",
+    "while (n > 2 && half_at(n - 1) <= target_half) n <- n - 1",
+    "sf_n <- n",
+    "sf_half <- half_at(365)",
+    "cat(\"R check: N =\", sf_n, \"| half width at the app's N =\", format(sf_half, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Proportion or risk difference · confidence interval · analysis of the study data",
+    "# DISCLAIMER",
+    "# install.packages(\"binom\")",
+    "",
+    "# x = participants with the event, n = all participants.",
+    "library(binom)",
+    "binom.confint(x, n, conf.level = 0.95, methods = \"wilson\")"
+   ]
+  }
+ },
+ "proportions size-for-precision mode=one confidence=0.99": {"result":{"n":630,"total":630,"halfWidth":0.04998229115,"expected":0.04998229115},"allocations":[["Participants",630]]},
+ "proportions size-for-precision mode=one interval=clopper-pearson": {
+  "result": {"n":386,"total":386,"halfWidth":0.04994248051,"expected":0.04994248051},
+  "allocations": [["Participants",386]],
+  "parameters": {"design":"single","p":0.6,"method":"clopper-pearson","target":0.05,"confidence":0.95},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","One proportion"],
+   ["Expected proportion","0.6"],
+   ["Half width · ±","0.05"],
+   ["Confidence level","0.95"],
+   ["Interval","Clopper–Pearson (exact)"],
+   [
+    "Calculation model",
+    "Expected half width: half the length of the interval, averaged over the binomial counts that the planning proportions give. One proportion: Wilson score or Clopper–Pearson interval. Difference: Newcombe’s hybrid score interval, built from the two Wilson intervals."
+   ],
+   ["Full width to reach",0.1]
+  ],
+  "tables": [
+   {
+    "title": "Precision at this size",
+    "rows": [["Interval","Clopper–Pearson"],["Expected half width","± 0.0499425"],["Expected full width","0.099885"]]
+   }
+  ],
+  "protocol": [
+   "The proportion of participants with [primary endpoint] will be estimated with a two-sided 95% Clopper–Pearson confidence interval.",
+   "Assuming a proportion of 60% [source of the assumption], 386 participants are needed for an expected half width of at most 5 percentage points (expected: 4.994).",
+   "Half width means half the length of the interval, which is not symmetric around the estimate.",
+   "The sample size is based on the precision of the estimate, not on the power of a hypothesis test.",
+   "Allowing for 10% of participants without analysable data, 429 participants will be enrolled.",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "exact",
+   "status": [
+    "In our test cases for this method (DATE, binom 1.1.2) R gave the same sample size and half width. Your own inputs are checked when you run the code."
+   ],
+   "verify": [
+    "# Proportion or risk difference · confidence interval",
+    "# DISCLAIMER",
+    "# install.packages(\"binom\")",
+    "# App result: N = 386, half width = 0.04994248051",
+    "library(binom)",
+    "p <- 0.6; conf <- 0.95; target_half <- 0.05",
+    "# Half of the package's expected interval length:",
+    "half_at <- function(n) binom.length(p, n, conf.level = conf, methods = \"exact\")$length / 2",
+    "n <- max(2, ceiling(qnorm((1 + conf) / 2)^2 * p * (1 - p) / target_half^2))",
+    "while (half_at(n) > target_half) n <- n + 1",
+    "while (n > 2 && half_at(n - 1) <= target_half) n <- n - 1",
+    "sf_n <- n",
+    "sf_half <- half_at(386)",
+    "cat(\"R check: N =\", sf_n, \"| half width at the app's N =\", format(sf_half, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Proportion or risk difference · confidence interval · analysis of the study data",
+    "# DISCLAIMER",
+    "# install.packages(\"binom\")",
+    "",
+    "# x = participants with the event, n = all participants.",
+    "library(binom)",
+    "binom.confint(x, n, conf.level = 0.95, methods = \"exact\")"
+   ]
+  }
+ },
+ "proportions size-for-precision mode=proportions": {
+  "result": {"n":749,"n2":749,"total":1498,"halfWidth":0.04997326778,"expected":0.04997326778},
+  "allocations": [["Group 1",749],["Group 2",749]],
+  "parameters": {"design":"difference","p1":0.6,"p2":0.5,"target":0.05,"confidence":0.95},
+  "labels": {
+   "unit": "participants",
+   "totalLabel": "TOTAL PARTICIPANTS",
+   "scoreLabel": "REQUIRED SAMPLE SIZE",
+   "extraTitle": "PLANNING EXTRAS",
+   "countNote": "Complete, analyzable participants."
+  },
+  "receipt": [
+   ["Input mode","Difference · two groups"],
+   ["Group 1 proportion","0.6"],
+   ["Group 2 proportion","0.5"],
+   ["Half width · ±","0.05"],
+   ["Confidence level","0.95"],
+   [
+    "Calculation model",
+    "Expected half width: half the length of the interval, averaged over the binomial counts that the planning proportions give. One proportion: Wilson score or Clopper–Pearson interval. Difference: Newcombe’s hybrid score interval, built from the two Wilson intervals."
+   ],
+   ["Interval","Newcombe hybrid score"],
+   ["Full width to reach",0.1]
+  ],
+  "tables": [
+   {
+    "title": "Precision at this size",
+    "rows": [["Interval","Newcombe hybrid score"],["Expected half width","± 0.0499733"],["Expected full width","0.0999465"]]
+   }
+  ],
+  "protocol": [
+   "The difference between [test group] and [reference group] in the proportion of participants with [primary endpoint] will be estimated with a two-sided 95% Newcombe hybrid score confidence interval.",
+   "Assuming proportions of 60% and 50% [source of the assumption], 749 participants per group (1,498 in total) are needed for an expected half width of at most 5 percentage points (expected: 4.997).",
+   "Half width means half the length of the interval, which is not symmetric around the estimate.",
+   "The sample size is based on the precision of the estimate, not on the power of a hypothesis test.",
+   "Allowing for 10% of participants without analysable data, 1,666 participants will be enrolled (833 + 833).",
+   "Calculations were performed with Stat Fighter ’89 version VERSION (engine ENGINE, method 1); R code to check them is given in the appendix.",
+   "",
+   "DISCLAIMER"
+  ],
+  "r": {
+   "check": "formula",
+   "status": ["No package implements this model. The code restates the formula and adds a simulation."],
+   "verify": [
+    "# Proportion or risk difference · confidence interval",
+    "# DISCLAIMER",
+    "# install.packages(\"binom\")",
+    "# App result: N = 1498, half width = 0.04997326778",
+    "library(binom)",
+    "p1 <- 0.6; p2 <- 0.5; conf <- 0.95; target_half <- 0.05",
+    "newcombe <- function(x1, x2, n, conf) {   # limits for p1 - p2 from the two Wilson intervals",
+    "  a <- binom.confint(x1, n, conf.level = conf, methods = \"wilson\"); b <- binom.confint(x2, n, conf.level = conf, methods = \"wilson\")",
+    "  d <- a$mean - b$mean",
+    "  cbind(lower = d - sqrt((a$mean - a$lower)^2 + (b$upper - b$mean)^2), upper = d + sqrt((a$upper - a$mean)^2 + (b$mean - b$lower)^2))",
+    "}",
+    "# Expected half width over all counts with a noticeable probability:",
+    "half_at <- function(n) {",
+    "  x1 <- qbinom(1e-13, n, p1):qbinom(1e-13, n, p1, lower.tail = FALSE); x2 <- qbinom(1e-13, n, p2):qbinom(1e-13, n, p2, lower.tail = FALSE)",
+    "  a <- binom.confint(x1, n, conf.level = conf, methods = \"wilson\"); b <- binom.confint(x2, n, conf.level = conf, methods = \"wilson\")",
+    "  down <- sqrt(outer((a$mean - a$lower)^2, (b$upper - b$mean)^2, \"+\")); up <- sqrt(outer((a$upper - a$mean)^2, (b$mean - b$lower)^2, \"+\"))",
+    "  sum(outer(dbinom(x1, n, p1), dbinom(x2, n, p2)) * (down + up)) / 2",
+    "}",
+    "n <- max(2, ceiling(qnorm((1 + conf) / 2)^2 * (p1 * (1 - p1) + p2 * (1 - p2)) / target_half^2))",
+    "while (half_at(n) > target_half) n <- n + 1",
+    "while (n > 2 && half_at(n - 1) <= target_half) n <- n - 1",
+    "sf_n <- 2 * n",
+    "sf_half <- half_at(749)",
+    "# Simulated studies at the app's size:",
+    "set.seed(1989)",
+    "ci <- newcombe(rbinom(4000, 749, p1), rbinom(4000, 749, p2), 749, conf)",
+    "sf_sim <- mean(ci[, \"upper\"] - ci[, \"lower\"]) / 2",
+    "cat(\"Simulated mean half width:\", sf_sim, \"\\n\")",
+    "cat(\"R check: N =\", sf_n, \"| half width at the app's N =\", format(sf_half, digits = 6), \"\\n\")"
+   ],
+   "analysis": [
+    "# Proportion or risk difference · confidence interval · analysis of the study data",
+    "# DISCLAIMER",
+    "# install.packages(\"binom\")",
+    "",
+    "# x1, x2 = participants with the event; n1, n2 = participants per group.",
+    "library(binom)",
+    "a <- binom.confint(x1, n1, conf.level = 0.95, methods = \"wilson\"); b <- binom.confint(x2, n2, conf.level = 0.95, methods = \"wilson\")",
+    "d <- a$mean - b$mean",
+    "c(difference = d, lower = d - sqrt((a$mean - a$lower)^2 + (b$upper - b$mean)^2), upper = d + sqrt((a$upper - a$mean)^2 + (b$mean - b$lower)^2))   # Newcombe"
+   ]
+  }
+ },
+ "proportions size-for-precision mode=proportions confidence=0.99": {
+  "result": {"n":1294,"n2":1294,"total":2588,"halfWidth":0.04998081397,"expected":0.04998081397},
+  "allocations": [["Group 1",1294],["Group 2",1294]]
+ },
  "two-sample power-at-size n1=13 n2=37": {"result":{"n":13,"n2":37,"total":50,"df":48,"power":0.330166018},"allocations":[["Group 1",13],["Group 2",37]]},
  "two-sample power-at-size mode=welch sd2=20 n1=2 n2=2": {"result":{"n":2,"n2":2,"total":4,"df":1.470588235,"power":0.053560922},"allocations":[["Group 1",2],["Group 2",2]]},
  "two-sample power-at-size n1=1": {"refused":{"code":"invalid-input","field":"n1","message":"Group 1 size must be a whole number from 2 to 1,000,000."}},

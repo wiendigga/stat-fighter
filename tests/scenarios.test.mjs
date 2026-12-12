@@ -47,7 +47,7 @@ test('settings that make no sense are refused at their field', () => {
 });
 
 test('every method, mode and question offers values that work and include the current one', () => {
-  for (const m of Object.values(methods)) for (const { id: mode } of m.modes) for (const objective of Object.keys(m.objectives)) {
+  for (const m of Object.values(methods)) for (const objective of Object.keys(m.objectives)) for (const { id: mode } of m.modesFor(objective)) {
     const label = `${m.id}/${mode}/${objective}`, s = begin(m.id, { mode }, objective), first = s.preferred();
     const table = run(s.vary({ id: first, text: s.suggest(first) })), here = table.cells.filter(c => c.current);
     assert.equal(here.length, 1, label); assert.deepEqual(here[0].summary, s.state.outcome.summary, label);
@@ -69,5 +69,5 @@ test('a method without power can be varied too', () => {
   const own = require('../src/methods/registry.js').createRegistry(); own.register(require('./fixtures/mean-precision.js')(stats));
   const s = start(own.methods); s.calculate();
   const table = run(s.vary({ id: 'width', text: '3, 4, 5' })); assert.deepEqual(table.cells.map(c => c.summary.total), [171, 97, 62]);
-  assert.doesNotMatch(table.csv(), /power/i); assert.equal(table.measure, 'width');
+  assert.doesNotMatch(table.csv(), /power/i); assert.equal(table.measure, 'halfWidth');
 });

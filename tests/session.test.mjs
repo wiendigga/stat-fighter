@@ -96,8 +96,8 @@ test('a result offers only the reports that fit its question', () => {
   s.select('mean-precision'); assert.equal(s.state.objective, 'size-for-precision'); assert.ok(s.calculate().ok);
   let r = s.report();
   assert.deepEqual(r.offers, { planning: false, curve: false, whatIf: false, protocol: false, rcode: false });
-  assert.deepEqual([r.criterion.label, r.criterion.text, r.criterion.targetText, r.criterion.share], ['INTERVAL WIDTH', '3.98008', 'at most 4', false]);
-  assert.match(r.text(), /Achieved interval width: 3\.98008; target: at most 4/); assert.doesNotMatch(r.text(), /power|alpha|undefined|NaN/i);
+  assert.deepEqual([r.criterion.label, r.criterion.text, r.criterion.targetText, r.criterion.share], ['HALF WIDTH', '± 1.99004', 'at most ± 2', false]);
+  assert.match(r.text(), /Achieved half width: ± 1\.99004; target: at most ± 2/); assert.doesNotMatch(r.text(), /power|alpha|undefined|NaN/i);
   assert.deepEqual(s.advice(), []); assert.match(s.link(), /^#arena\?v=2&.*objective=size-for-precision.*run=1$/);
   s.select('one-sample'); s.ask('power-at-size'); s.edit({ n: '20' }); assert.ok(s.calculate().ok); r = s.report();
   assert.deepEqual(r.offers, { planning: true, curve: true, whatIf: false, protocol: true, rcode: true });
@@ -106,6 +106,28 @@ test('a result offers only the reports that fit its question', () => {
   assert.ok(r.receipt().some(([label, value]) => label === 'Number of observations' && value === '20'));
   // Two questions about one method: the answer to one is never shown as an outdated answer to the other.
   s.open(queryOf('#arena?v=1&test=one-sample&effect=0.5')); assert.equal(s.state.outcome, null); assert.equal(s.state.objective, 'size-for-power');
+});
+
+test('precision: own input modes and texts, no test, no power, and back again', () => {
+  const s = start(); s.select('two-sample'); assert.equal(s.state.draft.mode, 'effect');
+  s.ask('size-for-precision'); assert.equal(s.state.draft.mode, 'means'); assert.ok(s.calculate().ok);
+  const { record } = s.calculate(), r = s.report(); assert.equal(record.summary.total, 74);
+  assert.deepEqual(Object.keys(record.inputs), ['mode', 'sd', 'halfWidth', 'confidence', 'reached', 'assurance', 'ratio']);
+  assert.deepEqual(r.offers, { planning: true, curve: false, whatIf: false, protocol: true, rcode: true });
+  assert.equal(r.criterion.label, 'HALF WIDTH, 80% SURE'); assert.doesNotMatch(r.text(), /undefined|NaN|effect|alpha|t-test/i); assert.doesNotMatch(r.rcode().verify, /undefined|NaN|power/i);
+  // On average needs fewer, and the probability is not asked for.
+  s.edit({ reached: 'average', assurance: 'x' }); assert.ok(s.calculate().record.summary.total < 74); assert.equal('assurance' in s.state.outcome.inputs, false);
+  s.edit({ halfWidth: '' }); assert.equal(s.calculate().error.field, 'halfWidth'); s.edit({ halfWidth: '5', mode: 'effect' }); assert.equal(s.calculate().error.field, 'mode');
+  s.edit({ mode: 'welch' }); const link = queryOf(s.link()), other = start(); other.select('two-sample'); other.open(link); assert.deepEqual([other.state.objective, other.state.draft.mode], ['size-for-precision', 'welch']);
+  assert.match(other.open(queryOf('#arena?v=2&test=two-sample&objective=size-for-precision&mode=effect')), /Unknown input mode/); assert.equal(other.state.draft.mode, 'means');
+  const again = start(); again.restore(s.snapshot()); assert.equal(again.stateOf('two-sample').draft.mode, 'welch');
+  s.ask('size-for-power'); assert.ok(s.calculate().ok);
+  // Pip has a mode of its own here, which the test does not know.
+  s.select('proportions'); s.ask('size-for-precision'); s.edit({ mode: 'one' }); assert.equal(s.calculate().record.summary.total, 365); assert.deepEqual(s.state.outcome.summary.groups, [{ label: 'Participants', size: 365 }]);
+  s.ask('size-for-power'); assert.equal(s.state.draft.mode, 'effect'); assert.ok(s.calculate().ok);
+  // A value brought from the Training Room that this question does not use returns to the usual one.
+  s.select('paired'); s.ask('size-for-precision'); s.place('paired', 'sdDifference', '8'); assert.equal(s.state.objective, 'size-for-precision');
+  s.place('paired', 'effect', '0.4'); assert.deepEqual([s.state.objective, s.state.draft.mode], ['size-for-power', 'effect']);
 });
 
 test('changing the question keeps the assumptions, starts from the size just found, and is remembered', () => {
@@ -118,5 +140,5 @@ test('changing the question keeps the assumptions, starts from the size just fou
   const again = start(); again.restore(JSON.parse(JSON.stringify(s.snapshot()))); assert.equal(again.state.objective, 'power-at-size'); assert.equal(again.stateOf('paired').objective, 'size-for-power');
   // Sizes that were typed in are not replaced.
   s.ask('size-for-power'); s.calculate(); s.ask('power-at-size'); assert.equal(s.state.draft.n1, '30');
-  s.ask('size-for-precision'); assert.equal(s.state.objective, 'power-at-size');
+  s.ask('nonsense'); assert.equal(s.state.objective, 'power-at-size');
 });

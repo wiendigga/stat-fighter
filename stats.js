@@ -5,54 +5,8 @@
   const node = typeof module !== 'undefined', { planning, distributions, tTest } = node
     ? { planning: require('./src/engine/planning.js'), distributions: require('./src/engine/distributions.js'), tTest: require('./src/engine/t-test.js') } : globalThis.StatFighter.engine;
   const { limits, planningError, count, alternatives, checkedNumber, checkDirection, firstSampleSize, allocationMax, allocationRule } = planning;
-  const { rootTwoPi, normalTail, normalCritical, normalPower, chiSquareQuadrature, criticalT, tRejection } = distributions;
+  const { rootTwoPi, normalTail, normalCritical, normalPower, chiSquareQuadrature, criticalT, tRejection, logBeta, betaFraction, gammaTail, regularizedBeta, binomialCdf } = distributions;
   const { tPowerAt, tPowerCore, sampleSize } = tTest;
-
-  // Lanczos approximation with g = 7. Compute the ratio Γ(b) / Γ(a + b)
-  // without subtracting two large log-gamma values at high residual df.
-  const lanczosCoefficients = [
-    676.5203681218851, -1259.1392167224028, 771.3234287776531,
-    -176.6150291621406, 12.507343278686905, -0.13857109526572012,
-    9.984369578019572e-6, 1.5056327351493116e-7,
-  ];
-
-  function lanczosSum(z) {
-    let sum = 0.9999999999998099;
-    for (let i = 0; i < lanczosCoefficients.length; i++) {
-      sum += lanczosCoefficients[i] / (z + i);
-    }
-    return sum;
-  }
-
-  function logBeta(a, b) {
-    const logGammaA = Math.log(rootTwoPi * lanczosSum(a))
-      + (a - 0.5) * Math.log(a + 6.5) - (a + 6.5);
-    const offset = b + 6.5;
-    return logGammaA + a - a * Math.log(offset) - (a + b - 0.5) * Math.log1p(a / offset)
-      + Math.log(lanczosSum(b) / lanczosSum(a + b));
-  }
-
-  // Modified Lentz evaluation of the incomplete beta continued fraction.
-  function betaFraction(x, a, b) {
-    const nonzero = (value) => Math.abs(value) < 1e-100 ? 1e-100 : value;
-    let c = 1;
-    let d = 1 / nonzero(1 - (a + b) * x / (a + 1));
-    let fraction = d;
-    for (let m = 1; m <= 1000; m++) {
-      const even = m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m));
-      d = 1 / nonzero(1 + even * d);
-      c = nonzero(1 + even / c);
-      fraction *= c * d;
-
-      const odd = -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1));
-      d = 1 / nonzero(1 + odd * d);
-      c = nonzero(1 + odd / c);
-      const change = c * d;
-      fraction *= change;
-      if (Math.abs(change - 1) < 2e-15) return fraction;
-    }
-    throw new Error('F distribution calculation did not converge.');
-  }
 
   function betaUpperTail(x, a, b, kernel) {
     if (x < (a + 1) / (a + b + 2)) return 1 - kernel * betaFraction(x, a, b) / a;
@@ -171,31 +125,6 @@
     if (id === 'chi-square' && (!Number.isInteger(p.df) || p.df < 1 || p.df > 100)) throw new RangeError('Chi-square degrees of freedom must be an integer from 1 to 100.');
     if (id === 'log-rank' && (!Number.isFinite(p.allocation) || p.allocation < .1 || p.allocation > .9)) throw new RangeError('Allocation proportion must be 0.1–0.9.');
     if (id === 'bonferroni' && (!Number.isInteger(p.comparisons) || p.comparisons < 1 || p.comparisons > 100)) throw new RangeError('Family size must be an integer from 1 to 100.');
-  }
-  function logGamma(a) {
-    return Math.log(rootTwoPi * lanczosSum(a)) + (a - .5) * Math.log(a + 6.5) - (a + 6.5);
-  }
-  // Regularized upper incomplete gamma: series below a+1, continued fraction above it.
-  function gammaTail(a, x) {
-    if (x === 0) return 1;
-    const kernel = Math.exp(a * Math.log(x) - x - logGamma(a));
-    if (x < a + 1) {
-      let term = 1 / a, sum = term;
-      for (let i = 1; i < 10000; i++) {
-        term *= x / (a + i); sum += term;
-        if (term < sum * 2e-15) return Math.max(0, 1 - kernel * sum);
-      }
-    } else {
-      let b = x + 1 - a, c = 1e100, d = 1 / b, h = d;
-      const nonzero = v => Math.abs(v) < 1e-100 ? 1e-100 : v;
-      for (let i = 1; i < 10000; i++) {
-        const an = -i * (i - a); b += 2;
-        d = 1 / nonzero(an * d + b); c = nonzero(b + an / c);
-        const delta = d * c; h *= delta;
-        if (Math.abs(delta - 1) < 2e-15) return Math.min(1, kernel * h);
-      }
-    }
-    throw new Error('Chi-square integration did not converge.');
   }
   function chiPower(n, effect, df, alpha) {
     let lo = 0, hi = df;
@@ -428,18 +357,6 @@
   // ---- Last wave: Jab, Scatter, Bell, Towel ----
 
   // Regularized incomplete beta I_x(a, b), from the same continued fraction as the F distribution.
-  function regularizedBeta(x, a, b) {
-    if (x <= 0) return 0;
-    if (x >= 1) return 1;
-    const kernel = Math.exp(a * Math.log(x) + b * Math.log1p(-x) - logBeta(a, b));
-    return x < (a + 1) / (a + b + 2) ? kernel * betaFraction(x, a, b) / a : 1 - kernel * betaFraction(1 - x, b, a) / b;
-  }
-  // P(X <= c) for X ~ Binomial(n, p) = I_{1−p}(n − c, c + 1).
-  function binomialCdf(c, n, p) {
-    if (c < 0) return 0;
-    if (c >= n) return 1;
-    return regularizedBeta(1 - p, n - c, c + 1);
-  }
   // Largest count c with P(X <= c) <= alpha, or −1 if even zero is too likely.
   function binomialCritical(n, p, alpha) {
     let lo = -1, hi = n;

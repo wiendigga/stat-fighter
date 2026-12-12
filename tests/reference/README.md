@@ -38,6 +38,8 @@ Correlation follows the explicitly approximate bias-corrected Fisher-z / central
 
 ## Arcade staples: Switch, Anchor, Welch and Parry
 
+`Rscript tests/reference/generate-precision.R` (needs binom) writes `precision-means.csv` (600 cases) and `precision-proportions.csv` (114): the smallest size for a target half width, found by trying every size in turn. Node compares size, half width and the half width one size earlier (`tests/precision.test.mjs`).
+
 `Rscript tests/reference/generate-sequential-at-size.R` (needs gsDesign) prints power and expected size of group sequential designs at sizes other than planned, used in `tests/power-at-size.test.mjs`.
 
 `Rscript tests/reference/generate-arcade.R` regenerates `crossover.csv` (131 cases), `ancova.csv` (147), `welch.csv` (181), `ni-proportions.csv` (322) and `arcade-provenance.txt`, with base R only. Node compares the selected integer size, achieved power and predecessor power within 2e-9 (`tests/arcade.test.mjs`; Welch in `tests/methods/two-sample.test.mjs`).

@@ -16,13 +16,13 @@
     const { measure, relation, target, achieved } = record.summary.criterion, { label, format, share, noun } = env.calculate.measures[measure];
     // What the result was judged on, ready to show: { measure, label, value, text, share, target, targetText }.
     const criterion = {
-      measure, label: (measure === 'power' && m.powerLabel) || label, value: achieved, text: format(achieved), share,
+      measure, label: m.objectives[objective].criterionLabel?.(p) ?? ((measure === 'power' && m.powerLabel) || label), value: achieved, text: format(achieved), share,
       target, targetText: relation === undefined ? '' : relation === 'at-most' ? `at most ${format(target)}` : format(target),
     };
     const { solvesFor } = env.calculate.objectives[objective];
     // Which reports this result has. An interface shows these and nothing else.
     const isPower = measure === 'power', offers = {
-      planning: extras.length > 0 || Boolean(m.resultTables), curve: isPower && typeof m.powerAt === 'function', whatIf: objective === 'size-for-power',
+      planning: extras.length > 0 || Boolean(m.resultTables ?? m.objectives[objective].tables), curve: isPower && typeof m.powerAt === 'function', whatIf: objective === 'size-for-power',
       protocol: env.protocol.supports(m, objective), rcode: env.rcode.supports(m, objective),
     };
 
@@ -41,19 +41,20 @@
       const e = env.protocol.enrolment(m, p, r, d);
       return `ENROL ${fmt.format(e.total)}${e.detail ? ` (${e.detail})` : ''} so that about ${fmt.format(r.total)} remain after ${(d * 100).toFixed(1).replace(/\.0$/, '')}% dropout.`;
     }
-    const tables = () => m.resultTables?.(raw, p, r) ?? [];
+    const own = m.objectives[objective], texts = m.textsFor(objective);
+    const tables = () => (own.tables ? own.tables(raw, p, r) : m.resultTables?.(raw, p, r)) ?? [];
     const planning = () => attempt('This planning step', () => ({ enrolLine: enrolLine(), tables: tables() }));
 
     // R code: verify the result with an independent package, and analyse the data.
     let code;
     function rcode() {
-      code ??= attempt('R code', () => env.rcode.snippets(m, raw, p, r, { disclaimer: env.disclaimer }));
+      code ??= attempt('R code', () => env.rcode.snippets(m, raw, p, r, { objective, disclaimer: env.disclaimer }));
       return code.ok ? { ...code.value, ok: true } : { ok: false, status: code.value, verify: code.value, analysis: code.value };
     }
     // Protocol-ready paragraph: the same numbers as the receipt, the tables and the enrol line.
     const protocol = () => attempt('Protocol text', () => {
       const s = rcode();
-      return env.protocol.text(m, raw, p, r, { dropout: showsDropout ? draft.dropout : 0, version: env.version, engine: record.engine, disclaimer: env.disclaimer, reproducible: s.ok && ['exact', 'close'].includes(s.check) });
+      return env.protocol.text(m, raw, p, r, { objective, dropout: showsDropout ? draft.dropout : 0, version: env.version, engine: record.engine, disclaimer: env.disclaimer, reproducible: s.ok && ['exact', 'close'].includes(s.check) });
     });
 
     // Power around the planned size, from the method's own fixed-size evaluator: [total, power] by size.
@@ -71,22 +72,22 @@
     });
 
     // How the size was found; nothing to say when it was given.
-    const findsSize = solvesFor === 'size', rule = findsSize ? m.allocationRule ?? '' : '';
+    const findsSize = solvesFor === 'size', rule = findsSize ? texts.allocationRule ?? '' : '';
     const receipt = () => m.receipt(inputs, p, r, objective);
 
     // The whole result as plain text.
     function text() {
       return [
-        `STAT FIGHTER ’89 — ${m.name}`, `${findsSize ? 'Required' : 'Size'}: ${r.total} ${m.labelsFor(inputs).unit}`,
+        `STAT FIGHTER ’89 — ${texts.name}`, `${findsSize ? 'Required' : 'Size'}: ${r.total} ${m.labelsFor(inputs).unit}`,
         ...m.allocations(r, p).map(([label, value]) => `${label}: ${value}`), `Achieved ${isPower ? noun : label.toLowerCase()}: ${criterion.text}${relation ? `; target: ${criterion.targetText}` : ''}`,
         ...(!showsDropout || !Number(draft.dropout) ? [] : [enrolLine()]),
         ...receipt().map(([label, value]) => `${label}: ${value}`),
         ...tables().flatMap(t => [t.title, ...(t.columns ? [t.columns.join(' | ')] : []), ...t.rows.map(row => row.join(t.columns ? ' | ' : ': ')), ...(t.note ? [t.note] : [])]),
-        ...[m.assumptions, rule].filter(Boolean), `Engine ${record.engine} / method ${record.methodVersion}; objective: ${env.calculate.objectives[objective].label}.`, env.disclaimer,
+        ...[texts.assumptions, rule].filter(Boolean), `Engine ${record.engine} / method ${record.methodVersion}; objective: ${env.calculate.objectives[objective].label}.`, env.disclaimer,
       ].join('\n');
     }
 
-    return { record, raw, extras, solvesFor, criterion, offers, rule, receipt, planning, protocol, rcode, curve, whatIf, text };
+    return { record, raw, extras, solvesFor, criterion, offers, texts, rule, receipt, planning, protocol, rcode, curve, whatIf, text };
   }
 
   if (typeof module !== 'undefined') module.exports = reports;

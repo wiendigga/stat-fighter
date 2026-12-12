@@ -73,8 +73,8 @@
       need(Object.hasOwn(service.objectives, id), `unknown objective ${id}`);
       for (const part of ['inputs', 'normalize', 'solve', 'criterion']) need(typeof objective[part] === 'function', `objective ${id} lacks ${part}()`);
     }
-    const tuning = objectives.flatMap(([id]) => modes.flatMap(mode => method.tuningFor(id, { ...defaults, mode: mode.id })));
-    const used = [...method.designFields, ...modes.flatMap(mode => [...(mode.fields ?? []), ...(mode.repeat ? Array.from({ length: mode.repeat.max }, (_, i) => `${mode.repeat.prefix}${i + 1}`) : [])]), ...tuning, ...(method.extraFields ?? [])];
+    const tuning = objectives.flatMap(([id]) => method.modesFor(id).flatMap(mode => method.tuningFor(id, { ...defaults, mode: mode.id })));
+    const used = [...method.designFields, ...[...modes, ...objectives.flatMap(([, o]) => o.modes ?? [])].flatMap(mode => [...(mode.fields ?? []), ...(mode.repeat ? Array.from({ length: mode.repeat.max }, (_, i) => `${mode.repeat.prefix}${i + 1}`) : [])]), ...tuning, ...(method.extraFields ?? [])];
     for (const id of new Set(used)) { need(method.fields[id]?.label, `no field ${id}`); need(typeof defaults[id] === 'string', `no default for ${id}`); }
     if (method.signed) need(typeof defaults.alternative === 'string', 'no default for alternative');
     if (problems.length) throw new Error(`Method ${method.id ?? '(without id)'} is incomplete: ${problems.join('; ')}.`);
@@ -101,6 +101,11 @@
       objectives,
       fields: { ...commonFields, ...spec.fields, ...Object.fromEntries((spec.sizes ?? []).map(size => [size.id, sizeField(size)])) },
       defaults: { ...spec.defaults, ...Object.fromEntries((spec.sizes ?? []).map(size => [size.id, size.start])) },
+      // A question may have its own input modes and its own texts, where the assumptions or the
+      // calculation differ from those of the test. Without them it shares the method's.
+      modesFor(objective) { return this.objectives[objective]?.modes ?? this.modes; },
+      modeFor(objective, wanted) { const ids = this.modesFor(objective).map(mode => mode.id); return [wanted, this.defaults.mode, ids[0]].find(id => ids.includes(id)); },
+      textsFor(objective) { return this.objectives[objective]?.texts ?? this; },
       // The ids of the inputs that count in the chosen mode, with their values as typed. Values kept
       // for other modes are left out. Links, the record and the stale check all use this list.
       activeInputs(raw, objective = service.defaultObjective) {
@@ -156,8 +161,8 @@
           return `DERIVED ${this.effectSymbol} = ${Number(effect.toPrecision(7))} · ${this.formulaFor?.(raw) ?? this.formula}`;
         } catch (error) { return error.message; }
       },
-      inputFields(raw) {
-        const mode = this.modes.find(mode => mode.id === raw.mode);
+      inputFields(raw, objective) {
+        const mode = this.modesFor(objective).find(mode => mode.id === raw.mode);
         if (!mode) return [];
         if (!mode.repeat) return mode.fields;
         const { count, prefix, min, max } = mode.repeat, n = Number(raw[count]);
@@ -165,7 +170,7 @@
       },
       // A method may relabel or hide a field depending on other inputs (fieldFor); the arena and
       // the receipt both read fields through fieldView, and hidden design fields are skipped.
-      fieldView(id, raw, objective) { return { ...this.fields[id], ...(this.fieldFor?.(id, raw) ?? {}), ...(this.objectives[objective]?.fields?.[id] ?? {}) }; },
+      fieldView(id, raw, objective) { return { ...this.fields[id], ...(this.fieldFor?.(id, raw) ?? {}), ...(this.objectives[objective]?.fields?.[id] ?? {}), ...(this.objectives[objective]?.fieldFor?.(id, raw) ?? {}) }; },
       shownDesignFields(raw) { return this.designFields.filter(id => !this.fieldView(id, raw).hidden); },
       // Extras shown after a result. A method may choose them per input mode (extrasFor: Bell and
       // Towel show the dropout allowance for participants, the enrolment step for events). Every
@@ -175,22 +180,24 @@
       // Result labels and unit; a method whose unit depends on the input mode overrides them (labels).
       labelsFor(raw) { return { unit: this.unit, totalLabel: this.totalLabel, scoreLabel: this.scoreLabel ?? 'REQUIRED SAMPLE SIZE', extraTitle: this.extraTitle ?? 'PLANNING EXTRAS', countNote: `Complete, analyzable ${this.unit}.`, ...(this.labels?.(raw) ?? {}) }; },
       // How it is calculated, and how the size was searched for if it was.
-      modelNote(objective) { return [this.calculationNote, objective === service.defaultObjective && this.searchNote].filter(Boolean).join(' '); },
+      modelNote(objective) { const texts = this.textsFor(objective); return [texts.calculationNote, objective === service.defaultObjective && texts.searchNote].filter(Boolean).join(' '); },
       receipt(raw, parameters, result, objective = service.defaultObjective) {
-        const rows = [['Input mode', this.modes.find(mode => mode.id === raw.mode).label]];
-        for (const id of [...this.shownDesignFields(raw), ...this.inputFields(raw)]) rows.push([this.fieldView(id, raw).label, raw[id]]);
+        const own = this.objectives[objective], counts = this.activeInputs(raw, objective);
+        const rows = [['Input mode', this.modesFor(objective).find(mode => mode.id === raw.mode).label]];
+        for (const id of [...this.shownDesignFields(raw), ...this.inputFields(raw, objective)]) if (id in counts) rows.push([this.fieldView(id, raw, objective).label, raw[id]]);
         if (objective === service.defaultObjective) rows.push([`Effect ${this.effectSymbol} / alpha`, `${parameters.effect} / ${parameters.alpha}`]);
         else {
           // Not again when it was typed in as it is.
           if (parameters.effect !== undefined && !this.inputFields(raw).some(id => Number(raw[id]) === parameters.effect)) rows.push([`Effect ${this.effectSymbol}`, parameters.effect]);
-          for (const id of this.tuningFor(objective, raw)) rows.push([this.fieldView(id, raw, objective).label, raw[id]]);
+          for (const id of this.tuningFor(objective, raw)) { const f = this.fieldView(id, raw, objective); rows.push([f.label, f.options?.find(o => o.value === raw[id])?.label ?? raw[id]]); }
         }
-        if (this.signed) rows.push(['Alternative', parameters.alternative]);
-        if (this.calculationNote) rows.push(['Calculation model', this.modelNote(objective)]);
+        if (parameters.alternative) rows.push(['Alternative', parameters.alternative]);
+        if (this.textsFor(objective).calculationNote) rows.push(['Calculation model', this.modelNote(objective)]);
         // A method that plans cases has an allocation but no group sizes, so no actual ratio to report.
         if (parameters.ratio !== undefined && objective === service.defaultObjective) rows.push([this.ratioLabel ?? 'Requested n₂ / n₁', parameters.ratio]);
         if (parameters.ratio !== undefined && result.n2) rows.push(['Actual n₂ / n₁', (result.n2 / result.n).toFixed(4)]);
-        if (this.additionalReceipt) rows.push(...this.additionalReceipt(raw, parameters, result));
+        if (own.receipt) rows.push(...own.receipt(raw, parameters, result));
+        else if (this.additionalReceipt) rows.push(...this.additionalReceipt(raw, parameters, result));
         return rows;
       },
     };

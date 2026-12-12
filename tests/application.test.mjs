@@ -38,7 +38,7 @@ test('the form and a shared link give the same record, and reports need only the
 test('errors are coded and name the field; a programming error is not shown as a result or thrown', () => {
   const code = answer => { assert.equal(answer.ok, false); assert.equal(answer.record, undefined); return [answer.error.code, answer.error.field]; };
   assert.deepEqual(code(service.calculate({ method: 'toString', inputs: {} }, env)), ['unknown-method', null]);
-  assert.deepEqual(code(ask('two-sample', {}, 'size-for-precision')), ['unknown-objective', null]);
+  assert.deepEqual(code(ask('anova', {}, 'size-for-precision')), ['unknown-objective', null]);
   assert.deepEqual(code(ask('two-sample', { effect: '' })), ['invalid-input', 'effect']);
   assert.deepEqual(code(ask('two-sample', { mode: 'other' })), ['invalid-input', 'mode']);
   assert.deepEqual(code(ask('two-sample', { effect: '0.001' })), ['unattainable', null]);
@@ -73,14 +73,14 @@ test('a method with a precision objective and no power runs through the same ser
   assert.equal(methods[m.id], undefined); assert.equal(m.solve, undefined);
   const { record } = service.calculate(request, own);
   assert.equal(record.result.total, 97);   // (2 × 1.959964 × 10 / 4)² = 96.04
-  assert.deepEqual(record.summary, { kind: 'participants', unit: 'observations', total: 97, groups: [{ label: 'Observations', size: 97 }], criterion: { measure: 'width', relation: 'at-most', target: 4, achieved: record.result.width } });
+  assert.deepEqual(record.summary, { kind: 'participants', unit: 'observations', total: 97, groups: [{ label: 'Observations', size: 97 }], criterion: { measure: 'halfWidth', relation: 'at-most', target: 2, achieved: record.result.width / 2 } });
   assert.doesNotMatch(JSON.stringify(record), /power|alpha/);
   assert.equal(service.calculate({ ...request, inputs: { ...m.defaults, width: '0' } }, own).error.field, 'width');
   assert.equal(service.calculate({ ...request, objective: undefined }, own).error.code, 'unknown-objective');
   // Too wide, or not computable: refused in words about width.
   const failing = result => { const bad = methods.define({ ...estimate, objectives: { 'size-for-precision': { ...estimate.objectives['size-for-precision'], solve: () => result } } }); return service.calculate(request, { methods: { [bad.id]: bad }, stats }).error; };
   assert.deepEqual([failing({ n: 90, total: 90, width: 4.13 }).code, failing({ n: 90, total: 90, width: NaN }).code, failing({ n: 9.5, total: 9.5, width: 3 }).code], ['below-target', 'numerical', 'numerical']);
-  assert.match(failing({ n: 90, total: 90, width: 4.13 }).message, /interval width of 4\.13, above the target of 4/);
+  assert.match(failing({ n: 90, total: 90, width: 4.13 }).message, /half width of 2\.065, above the target of 2/);
   // Its link is version 2: an older copy of the app refuses it instead of planning for power.
   const link = links.write(m, m.defaults, { objective: 'size-for-precision' });
   assert.equal(link, '#arena?v=2&test=mean-precision&objective=size-for-precision&mode=sd&sd=10&confidence=0.95&width=4');
@@ -153,7 +153,7 @@ test('links from before this version open to the same inputs', () => {
   assert.equal(links.read(new URLSearchParams('test=two-sample'), m), null);
   assert.equal(links.read(new URLSearchParams('test=two-sample&effect=0.7'), m).draft.effect, '0.7');
   assert.match(links.read(new URLSearchParams('v=99&test=two-sample'), m).error, /unsupported version/);
-  assert.match(links.read(new URLSearchParams('v=2&test=two-sample&objective=size-for-precision'), m).error, /cannot answer/);
+  assert.match(links.read(new URLSearchParams('v=2&test=anova&objective=size-for-precision'), methods.anova).error, /cannot answer/);
   const odd = links.read(new URLSearchParams('v=1&test=two-sample&mode=odd'), m);
   assert.equal(odd.draft.mode, 'effect'); assert.match(odd.error, /Unknown input mode/);
 });
