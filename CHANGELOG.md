@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 (engine 7)
+
+- **Several values.** Below every result, *Several values* repeats the calculation for up to 12 values of one input, or a grid with up to 5 values of a second one: effect size, SD, power, alpha, allocation, group sizes and so on. It works for both questions and shows a table and a plot.
+- Each value is a calculation of its own. One that cannot work is marked with its reason and leaves the others alone. Everything that is not varied stays as entered, so varying an SD keeps the difference in means.
+- *Copy as CSV* gives one line per combination with all its inputs, for a spreadsheet or R.
+- The comparison is not part of shared links and is not stored.
+
 ## 1.3.0 (engine 7)
 
 - **Power at your size.** Every fighter now answers a second question: which power does the size you can reach give? Choose it under *What do you want to find?* in the arena. Switching from a result starts with the size just found. Result, power curve, receipt, protocol text, R code and links all follow the question. Sample sizes are calculated as before.

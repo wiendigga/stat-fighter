@@ -169,6 +169,23 @@ document.querySelector('#run').onclick=async()=>{
   await go('#arena?test=gsd-efficacy');question('power-at-size');check(!$('#j-power'),'Bell does not');mode('fixed');await delay(30);check(!!$('#j-power'),'unless it starts from a fixed design');
   for(const id of ['two-sample','gsd-futility','gsd-efficacy']){await go('#arena?test='+id);question('size-for-power');}
   await load('#title');}
+ // ---- Several values ----
+ {const run=async()=>{$('[data-vary-run]').click();await wait(()=>$('.j-vary-table')||!$('#j-vary-error').hidden)},set=(which,id,text)=>{const el=$('#j-vary-'+which);el.value=id;el.dispatchEvent(new (win().Event)('change',{bubbles:true}));const input=$('#j-vary-'+which+'-values');if(text!==undefined)input.value=text;return input};
+  const cellsOf=()=>all('.j-vary-table tbody td').map(td=>td.textContent);
+  for(const id of Object.keys(win().StatFighter.methods)){await go('#arena?test='+id);submit();await run();check(all('.j-vary-table tbody tr').length>=3&&!!$('.j-vary-plot')&&!!$('.j-vary-table .current')&&!/undefined|NaN/.test($('#j-vary-out').textContent),id+' compares the offered values');}
+  await go('#arena?v=1&test=two-sample&mode=means&sd=10&run=1');check($('#j-vary-first').value==='sd'&&$('#j-vary-second-values').hidden,'variability is offered first');
+  set('first','sd','0, 8, 10, 12');check(set('second','power').value==='0.8, 0.9, 0.95','choosing a second input offers its usual values');await run();
+  check(cellsOf().join()==='—,—,—,84,110,136,128,172,210,184,246,302','two inputs give a grid of sample sizes');
+  check($('#j-vary-out').textContent.includes('— Common SD 0: Common SD must be greater than zero.'),'a value without an answer is explained once');
+  check(all('.j-vary-plot .series').length===3&&all('.j-legend i').length===3,'the plot has one line per value and a legend');
+  const plot=$('.j-vary-plot'),box=plot.getBoundingClientRect();plot.dispatchEvent(new (win().PointerEvent)('pointermove',{bubbles:true,clientX:box.right-4,clientY:box.top+20}));
+  check($('.j-vary-readout').textContent.startsWith('Common SD 12: 184 (Target power 0.8)'),'pointing at the plot reads off the values');
+  check(score()==='128'&&!$('.j-stale'),'the result itself is untouched');
+  set('first','sd','abc');await run();check($('#j-vary-error').textContent.includes('not a number')&&doc().activeElement===$('#j-vary-first-values'),'unreadable values are reported at their field');
+  set('first','sd','9, 10');await run();edit('sd','11');check($('[data-vary-run]').disabled&&$('[data-copy="csv"]').disabled,'an edited input pauses the comparison');
+  submit();check(!$('.j-vary-table')&&$('#j-vary-first-values').value==='9, 10'&&$('#j-vary-second').value==='power','a new result keeps the settings and drops the old table');
+  for(const width of [320,390,1280]){frame.width=width;await run();await delay(60);check(doc().documentElement.scrollWidth<=width+1,width+'px: the comparison has no page overflow');}
+  frame.width=390;await load('#title');}
  // ---- A result without power: a test method (tests/fixtures/) in a borrowed corner ----
  {await load('#title');const w=win(),tag=doc().createElement('script');
   await new Promise((ok,no)=>{tag.onload=ok;tag.onerror=()=>no(Error('test method not served'));tag.src='tests/fixtures/mean-precision.js';doc().head.append(tag)});

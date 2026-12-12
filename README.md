@@ -33,7 +33,7 @@ Twenty-two fighters live in four districts, and every one of them faces The Null
 
 A future fighter can be marked `artPending: true` in `journey/content.js`: it stays out of the menus, and its direct link opens it with a placeholder silhouette.
 
-Methods marked *approximate* use explicitly stated large-sample models; each fighter's arena explains its assumptions. Each fighter answers two questions: the size needed for a target power, or the power that a given size provides. Every result can show an optional dropout allowance (for event counts, an enrolment step from accrual, follow-up and loss to follow-up instead), a power curve and the sample size at 80, 90 and 95 percent power; none of these changes the verified number.
+Methods marked *approximate* use explicitly stated large-sample models; each fighter's arena explains its assumptions. Each fighter answers two questions: the size needed for a target power, or the power that a given size provides. *Several values* below a result repeats it for a range of effect sizes, SDs or any other numbers, as a table, a plot and CSV. Every result can show an optional dropout allowance (for event counts, an enrolment step from accrual, follow-up and loss to follow-up instead), a power curve and the sample size at 80, 90 and 95 percent power; none of these changes the verified number.
 
 A result is shown only if it passes a final check: finite numbers, whole counts, distinct interim looks and power at or above the target. Otherwise the arena says why. Vaccine efficacy is searched up to 50,000 cases; a group sequential design so small that two looks would coincide after rounding is refused. [CHANGELOG.md](CHANGELOG.md) lists corrections that can change earlier results.
 
@@ -53,6 +53,7 @@ The calculation layer is independent of the interface and runs in Node without a
 | `src/application/calculate.js` | The one way from inputs to a result: a request (method, objective, inputs) in, a checked record or a coded error out |
 | `src/application/session.js` | What is being typed, the last result and whether the two still match. An interface creates one; several can run side by side. |
 | `src/application/reports.js` | Everything there is to say about a result, as data and plain text, and which reports it has |
+| `src/application/scenarios.js` | Several values of one or two inputs: independent calculations around a result, and their CSV |
 | `src/application/enrolment.js` | Dropout allowance, and enrolment from events or cases |
 | `src/application/links.js` | Writes and reads arena links |
 

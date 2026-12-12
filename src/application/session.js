@@ -8,6 +8,8 @@
   const service = node ? require('./calculate.js') : globalThis.StatFighter.calculate;
   const reports = node ? require('./reports.js') : globalThis.StatFighter.reports;
 
+  const several = node ? require('./scenarios.js') : globalThis.StatFighter.scenarios;
+
   // env: { methods, stats, protocol, rcode, version, disclaimer }
   //   changed()             called whenever something worth saving has changed
   //   warn(message, error)  called for failures that the user only sees as a short notice
@@ -120,6 +122,16 @@
       return m.derive(m.objectives[objective].complete?.(draft) ?? draft, objective);
     }
 
+    // ---- Several values of one or two inputs, around the current result ----
+    const variable = () => { const s = state(); return s.outcome ? several.variable(method(), s.outcome.inputs, s.outcome.objective) : []; };
+    const suggest = id => { const s = state(); return several.suggest(method(), s.outcome.inputs, s.outcome.objective, id); };
+    const preferred = () => { const s = state(); return several.preferred(method(), s.outcome.inputs, s.outcome.objective); };
+    // first, second: { id, text }. The table belongs to the current result; see scenarios.js.
+    function vary(first, second = null) {
+      if (!current()) return { ok: false, error: { field: 'first', message: 'Calculate first, then vary the result.' } };
+      return several.scenarios({ method: method(), base: state().outcome, first, second }, { methods, stats, warn });
+    }
+
     // Unusual but valid inputs. Advisory only; never blocks a calculation.
     function advice() {
       const m = method(), p = parameters(), out = [];
@@ -142,7 +154,7 @@
 
     return {
       get activeId() { return activeId; }, get method() { return method(); }, get state() { return state(); },
-      stateOf, snapshot, restore, select, ask, edit, derived, setExtra, place, calculate, open, current, link, report, parameters, advice,
+      stateOf, snapshot, restore, select, ask, edit, derived, setExtra, place, calculate, open, current, link, report, variable, preferred, suggest, vary, parameters, advice,
     };
   }
 

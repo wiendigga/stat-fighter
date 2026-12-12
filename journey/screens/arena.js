@@ -148,7 +148,7 @@
     const { outcome, stale } = kit.state, m = kit.method;
     if (!outcome) return '';
     const report = session.report(), { offers } = report;
-    return [offers.planning && planningPanel(report), (offers.curve || offers.whatIf) && curvePanel(offers), receiptPanel(report), offers.protocol && protocolPanel(report, stale), offers.rcode && codePanels(report, stale)].filter(Boolean).join('') + `
+    return [offers.planning && planningPanel(report), (offers.curve || offers.whatIf) && curvePanel(offers), scenarioPanel(report, stale), receiptPanel(report), offers.protocol && protocolPanel(report, stale), offers.rcode && codePanels(report, stale)].filter(Boolean).join('') + `
       <button class="j-edit-inputs j-text-link" data-edit-inputs type="button">↑ Edit parameters / Rematch</button>
       <div class="j-result-actions"><button class="j-button" data-copy="result" ${stale ? 'disabled' : ''}>COPY RESULT</button><button class="j-button" data-copy="link" ${stale ? 'disabled' : ''}>COPY LINK</button></div>
       <p id="j-copy-status" class="j-small" role="status"></p><textarea id="j-manual-copy" aria-label="Result or link to copy" readonly hidden></textarea>`;
@@ -181,6 +181,137 @@
       ? `<tr><th scope="row">${pct(x.target)}</th><td colspan="2">${escape(x.error)}</td></tr>`
       : `<tr${x.current ? ' class="current"' : ''}><th scope="row">${pct(x.target)}</th><td>${fmt.format(x.total)}</td><td>${pct(x.power)}</td></tr>`).join('');
     target.innerHTML = `${points.length > 1 ? curveSvg(points, report.record) : ''}${rows && `<table class="j-table j-whatif"><caption>What if you wanted more power?</caption><thead><tr><th scope="col">Target</th><th scope="col">${escape(kit.method.labelsFor(report.record.inputs).totalLabel.toLowerCase())}</th><th scope="col">Achieved</th></tr></thead><tbody>${rows}</tbody></table>`}`;
+  }
+
+  // ---- Several values: a table, a plot and a CSV for one or two varied inputs ----
+  // Settings and the finished table stay with the fighter until the next calculation.
+  const scenarioState = new Map();
+  let scenarioRun = 0;
+  function scenarioSettings(report) {
+    const known = scenarioState.get(kit.activeId);
+    if (known?.record === report.record) return known;
+    const ids = session.variable().map(x => x.id), kept = axis => axis && ids.includes(axis.id) ? axis : null;
+    // After a new calculation the choices stay if they still exist; the old table goes.
+    const first = kept(known?.first) ?? { id: session.preferred() };
+    const settings = { record: report.record, first: { ...first, text: first.text ?? session.suggest(first.id) }, second: kept(known?.second) ?? { id: '', text: '' }, table: null };
+    scenarioState.set(kit.activeId, settings);
+    return settings;
+  }
+  function scenarioPanel(report, stale) {
+    const choices = session.variable();
+    if (!choices.length) return '';
+    const known = scenarioState.get(kit.activeId);
+    const set = stale ? known ?? { first: { id: choices[0].id, text: '' }, second: { id: '', text: '' } } : scenarioSettings(report);
+    const axis = (which, title, hint) => `<div class="j-field"><div class="j-field-label"><label for="j-vary-${which}">${title}</label>${which === 'first' ? kit.helpButton('scenarios', 'Help with several values') : ''}</div>
+        <select id="j-vary-${which}" data-vary="${which}" ${stale ? 'disabled' : ''}>${which === 'second' ? '<option value="">Nothing else</option>' : ''}${choices.map(x => `<option value="${x.id}" ${x.id === set[which].id ? 'selected' : ''}>${escape(x.label)}</option>`).join('')}</select>
+        <input id="j-vary-${which}-values" data-vary-values="${which}" type="text" autocomplete="off" spellcheck="false" aria-label="${title}: values" aria-describedby="j-vary-${which}-hint" value="${escape(set[which].text)}" ${stale ? 'disabled' : ''} ${set[which].id ? '' : 'hidden'}><small id="j-vary-${which}-hint">${hint}</small></div>`;
+    return `<section class="j-scenarios" aria-labelledby="j-scenarios-title"><h3 id="j-scenarios-title">SEVERAL VALUES</h3>
+        <p class="j-small">See how the answer changes. Everything you do not vary stays as entered.</p>
+        <div class="j-fields">${axis('first', 'Vary', 'For example 8, 10, 12 or 8 to 14 by 2. Up to 12 values.')}${axis('second', 'And vary', 'Optional. Up to 5 values.')}</div>
+        <p id="j-vary-error" class="j-error" role="alert" hidden></p>
+        <button class="j-button" type="button" data-vary-run ${stale ? 'disabled' : ''}>COMPARE</button>
+        <div id="j-vary-out">${set.table?.done ? scenarioHtml(set.table, stale) : ''}</div></section>`;
+  }
+  const valueText = x => String(Number(x.toPrecision(6)));
+  const measureText = (table, value) => calculate.measures[table.measure].format(value);
+  // The answer of one combination: a size, or the power that a given size has.
+  const answerOf = (table, cell) => table.solvesFor === 'size' ? cell.summary?.total : cell.summary?.criterion.achieved;
+  const answerText = (table, cell) => cell.error ? '—' : table.solvesFor === 'size' ? fmt.format(cell.summary.total) : measureText(table, cell.summary.criterion.achieved);
+  const answerName = table => table.solvesFor === 'size' ? kit.method.labelsFor(table.base.inputs).totalLabel.toLowerCase() : 'power';
+  // The combinations without an answer, each reason once; a value that fails throughout is named alone.
+  function scenarioProblems(table) {
+    const [a, b] = table.axes, out = new Map(), add = (message, where) => out.set(message, [...(out.get(message) ?? []), where]);
+    const failsAlways = (axis, value, cells) => cells.every(cell => cell.error && cell.error === cells[0].error) && (add(cells[0].error, `${axis.label} ${valueText(value)}`), true);
+    const left = !b ? a.values.map((_, i) => i).filter(i => !failsAlways(a, a.values[i], [table.at(i)])) : a.values.map((_, i) => i).filter(i => !failsAlways(a, a.values[i], b.values.map((_, j) => table.at(i, j))));
+    if (b && left.length) b.values.forEach((y, j) => {
+      const cells = left.map(i => table.at(i, j));
+      if (!failsAlways(b, y, cells)) for (const cell of cells) if (cell.error) add(cell.error, `${a.label} ${valueText(cell.values[0])} with ${b.label} ${valueText(y)}`);
+    });
+    return [...out];
+  }
+
+  function scenarioHtml(table, stale) {
+    const [a, b] = table.axes, label = calculate.measures[table.measure].label.toLowerCase();
+    const mark = cell => cell.current ? ' class="current"' : '';
+    const name = answerName(table), caption = `${name[0].toUpperCase()}${name.slice(1)} by ${a.label}${b ? ` and ${b.label}` : ''}`;
+    const grid = b
+      ? `<thead><tr><th scope="col">${escape(a.label)}</th>${b.values.map(y => `<th scope="col">${valueText(y)}</th>`).join('')}</tr></thead><tbody>${a.values.map((x, i) => `<tr><th scope="row">${valueText(x)}</th>${b.values.map((_, j) => `<td${mark(table.at(i, j))}>${answerText(table, table.at(i, j))}</td>`).join('')}</tr>`).join('')}</tbody>`
+      : `<thead><tr><th scope="col">${escape(a.label)}</th><th scope="col">${escape(table.solvesFor === 'size' ? answerName(table) : 'size')}</th><th scope="col">${escape(label)}</th></tr></thead><tbody>${table.cells.map(cell => `<tr${mark(cell)}><th scope="row">${valueText(cell.values[0])}</th><td>${cell.error ? '—' : `${fmt.format(cell.summary.total)}${cell.summary.groups.length === 2 ? `<small>${cell.summary.groups.map(g => fmt.format(g.size)).join(' + ')}</small>` : ''}`}</td><td>${cell.error ? '—' : measureText(table, cell.summary.criterion.achieved)}</td></tr>`).join('')}</tbody>`;
+    return `${scenarioPlot(table)}
+      <div class="j-table-wrap" tabindex="0" role="region" aria-label="${escape(caption)}"><table class="j-table j-vary-table${b ? ' j-grid' : ''}"><caption>${escape(caption)}${b ? `<br>Columns: ${escape(b.label)}` : ''}</caption>${grid}</table></div>
+      ${scenarioProblems(table).map(([message, where]) => `<p class="j-small">— ${escape(where.join('; '))}: ${escape(message)}</p>`).join('')}
+      <button class="j-button" type="button" data-copy="csv" ${stale ? 'disabled' : ''}>COPY AS CSV</button>`;
+  }
+  // Lines over the first input, one per value of the second. The second input is ordered, so its
+  // lines run from pale to deep in one hue; the legend and the labels at the line ends name them.
+  const ramp = ['#cce3fd', '#84b9f3', '#519ced', '#2370cd', '#1757ac'];
+  // The axis covers the values that have an answer.
+  const plotValues = table => table.axes[0].values.filter((_, i) => (table.axes[1]?.values ?? [null]).some((_, j) => !table.at(i, j).error));
+  function scenarioPlot(table) {
+    const [a, b] = table.axes, xs = plotValues(table), names = b?.values ?? [null];
+    const lines = names.map((name, j) => ({ name, color: b ? ramp[names.length < 4 ? j * 2 : j] : 'var(--accent)', points: a.values.map((x, i) => [x, answerOf(table, table.at(i, j)), table.at(i, j)]).filter(pt => pt[1] !== undefined) }));
+    const all = lines.flatMap(line => line.points);
+    if (xs.length < 2 || all.length < 2) return '';
+    const size = table.solvesFor === 'size', W = 320, H = 180, L = 46, R = b ? 42 : 14, T = 12, B = 30;
+    // The scale starts at zero: a size twice as large looks twice as large.
+    const most = Math.max(...all.map(pt => pt[1])), unit = 10 ** Math.floor(Math.log10(most)), top = size ? [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map(k => k * unit).find(k => k >= most - 1e-9) : 1;
+    const X = x => L + (x - xs[0]) / (xs.at(-1) - xs[0]) * (W - L - R), Y = y => T + (1 - y / top) * (H - T - B);
+    const tick = y => size ? (y >= 1e6 ? `${valueText(y / 1e6)}M` : y >= 1e4 ? `${valueText(y / 1e3)}k` : fmt.format(y)) : `${Math.round(100 * y)}%`;
+    // A value that has no answer interrupts its line.
+    const path = points => points.map((pt, i) => `${i && a.values.indexOf(pt[0]) === a.values.indexOf(points[i - 1][0]) + 1 ? 'L' : 'M'}${X(pt[0]).toFixed(1)} ${Y(pt[1]).toFixed(1)}`).join(' ');
+    // Labels at the line ends, pushed apart where lines end close together.
+    const ends = b ? lines.filter(line => line.points.length).map(line => ({ text: valueText(line.name), y: Y(line.points.at(-1)[1]) + 3 })).sort((p, q) => p.y - q.y) : [];
+    ends.forEach((end, i) => { if (i) end.y = Math.max(end.y, ends[i - 1].y + 10); });
+    const over = ends.length ? Math.max(0, ends.at(-1).y - (H - B + 4)) : 0;
+    const ticks = xs.filter((x, i) => i === 0 || i === xs.length - 1 || (xs.length < 6 && X(x) - X(xs[i - 1]) > 44 && X(xs.at(-1)) - X(x) > 44));
+    const summary = `${answerName(table)} by ${a.label}${b ? `, one line per ${b.label}` : ''}. ${lines.filter(line => line.points.length).map(line => `${b ? `${b.label} ${valueText(line.name)}: ` : ''}from ${answerText(table, line.points[0][2])} at ${valueText(line.points[0][0])} to ${answerText(table, line.points.at(-1)[2])} at ${valueText(line.points.at(-1)[0])}`).join('; ')}. The table below has every value.`;
+    return `${b ? `<ul class="j-legend" aria-label="${escape(b.label)}"><li>${escape(b.label)}</li>${lines.map(line => `<li><i style="background:${line.color}" aria-hidden="true"></i>${valueText(line.name)}</li>`).join('')}</ul>` : ''}
+      <svg class="j-curve j-vary-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escape(summary)}">
+      ${[0, .5, 1].map(k => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(k * top)}" y2="${Y(k * top)}"/><text x="${L - 5}" y="${Y(k * top) + 3}" text-anchor="end">${tick(k * top)}</text>`).join('')}
+      ${lines.map(line => `<path class="series" style="stroke:${line.color}" d="${path(line.points)}"/>${line.points.map(pt => `<rect class="dot" style="fill:${pt[2].current ? 'var(--j-gold)' : line.color}" x="${(X(pt[0]) - 4).toFixed(1)}" y="${(Y(pt[1]) - 4).toFixed(1)}" width="8" height="8"/>`).join('')}`).join('')}
+      ${ends.map(end => `<text x="${W - R + 9}" y="${(end.y - over).toFixed(1)}">${end.text}</text>`).join('')}
+      ${ticks.map(x => `<text x="${X(x)}" y="${H - 14}" text-anchor="${x === xs[0] ? 'start' : x === xs.at(-1) ? 'end' : 'middle'}">${valueText(x)}</text>`).join('')}
+      <line class="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/></svg>
+      <p class="j-small j-vary-readout" data-idle="${escape(a.label)} runs along the bottom. The gold mark is your current result.">${escape(a.label)} runs along the bottom. The gold mark is your current result.</p>`;
+  }
+  // Pointing at the plot reads off every line at the nearest value. The table holds the same numbers.
+  function readPlot(event) {
+    const svg = event.target.closest?.('.j-vary-plot') ?? null, table = scenarioState.get(kit.activeId)?.table, plot = kit.root.querySelector('.j-vary-plot');
+    if (!plot || !table) return;
+    const out = kit.root.querySelector('.j-vary-readout'), cross = plot.querySelector('.cross');
+    if (!svg) { if (cross.getAttribute('visibility') !== 'hidden') { cross.setAttribute('visibility', 'hidden'); out.textContent = out.dataset.idle; } return; }
+    const [a, b] = table.axes, xs = plotValues(table), box = plot.getBoundingClientRect(), L = 46, right = 320 - (b ? 42 : 14), x = (event.clientX - box.left) / box.width * 320;
+    const at = v => L + (v - xs[0]) / (xs.at(-1) - xs[0]) * (right - L);
+    const i = a.values.indexOf(xs.reduce((best, v) => Math.abs(at(v) - x) < Math.abs(at(best) - x) ? v : best));
+    for (const end of ['x1', 'x2']) cross.setAttribute(end, at(a.values[i]));
+    cross.setAttribute('visibility', 'visible');
+    out.textContent = `${a.label} ${valueText(a.values[i])}: ${b ? b.values.map((y, j) => `${answerText(table, table.at(i, j))} (${b.label} ${valueText(y)})`).join(' · ') : answerText(table, table.at(i))}`;
+  }
+  function runScenarios() {
+    const set = scenarioSettings(session.report()), error = kit.root.querySelector('#j-vary-error'), out = kit.root.querySelector('#j-vary-out'), button = kit.root.querySelector('[data-vary-run]');
+    for (const which of ['first', 'second']) {
+      set[which] = { id: kit.root.querySelector(`#j-vary-${which}`).value, text: kit.root.querySelector(`#j-vary-${which}-values`).value };
+      kit.root.querySelector(`#j-vary-${which}-values`).removeAttribute('aria-invalid');
+    }
+    set.table = null; error.hidden = true; out.innerHTML = '';
+    const answer = session.vary(set.first, set.second);
+    if (!answer.ok) {
+      const input = kit.root.querySelector(`#j-vary-${answer.error.field}-values`);
+      error.textContent = answer.error.message; error.hidden = false; input.setAttribute('aria-invalid', 'true'); input.focus();
+      return;
+    }
+    const { table } = answer, run = ++scenarioRun;
+    set.table = table; button.disabled = true;
+    // In short bursts, so a slow method leaves the page responsive. A new run, a changed input or
+    // another screen ends this one.
+    (function burst() {
+      if (run !== scenarioRun || !out.isConnected) return;
+      const until = performance.now() + 30;
+      let more = true;
+      while (more && performance.now() < until) more = table.step();
+      if (more) { out.innerHTML = `<p class="j-small" role="status">${table.cells.filter(c => c.done).length} of ${table.cells.length} calculated…</p>`; setTimeout(burst); return; }
+      button.disabled = false; out.innerHTML = scenarioHtml(table, false);
+    })();
   }
 
   function refreshResult() {
@@ -239,9 +370,9 @@
   async function copy(kind) {
     if (!session.current()) return;
     const report = session.report();
-    const text = kind === 'link' ? location.href.split('#')[0] + session.link() : kind === 'protocol' ? report.protocol().value : kind === 'r-verify' ? report.rcode().verify : kind === 'r-analysis' ? report.rcode().analysis : report.text();
+    const text = kind === 'csv' ? scenarioState.get(kit.activeId).table.csv() : kind === 'link' ? location.href.split('#')[0] + session.link() : kind === 'protocol' ? report.protocol().value : kind === 'r-verify' ? report.rcode().verify : kind === 'r-analysis' ? report.rcode().analysis : report.text();
     const status = kit.root.querySelector('#j-copy-status');
-    try { await navigator.clipboard.writeText(text); status.textContent = `${{ link: 'Link', protocol: 'Protocol text', 'r-verify': 'R code', 'r-analysis': 'R code' }[kind] ?? 'Result'} copied.`; }
+    try { await navigator.clipboard.writeText(text); status.textContent = `${{ csv: 'Table', link: 'Link', protocol: 'Protocol text', 'r-verify': 'R code', 'r-analysis': 'R code' }[kind] ?? 'Result'} copied.`; }
     catch { const area = kit.root.querySelector('#j-manual-copy'); area.hidden = false; area.value = text; area.focus(); area.select(); status.textContent = 'Select and copy the text below.'; }
   }
 
@@ -308,6 +439,7 @@
         kit.root.querySelector('#j-arena-form input[type=number], #j-arena-form select').focus({ preventScroll: true });
         return true;
       }
+      if (event.target.closest('[data-vary-run]')) { runScenarios(); return true; }
       const copyButton = event.target.closest('[data-copy]');
       if (copyButton) { copy(copyButton.dataset.copy); return true; }
       return false;
@@ -331,7 +463,9 @@
 
   function wireForm() {
     const form = kit.root.querySelector('#j-arena-form'), m = () => kit.method;
+    kit.root.onpointermove = kit.root.onpointerdown = readPlot;
     kit.root.oninput = event => {
+      if (event.target.dataset.varyValues) return;
       if (event.target.dataset.extra) { updateExtra(event.target); return; }
       if (!form.contains(event.target) || ['mode', 'objective'].includes(event.target.name)) return;
       const wasFresh = kit.state.outcome && !kit.state.stale;
@@ -363,6 +497,13 @@
     // The screen root outlives the arena, so these listeners are added once and act only on .j-num.
     if (!stepWired) {
       stepWired = true;
+      // Several values: choosing an input offers values for it; Enter compares.
+      kit.root.addEventListener('change', event => {
+        const which = event.target.dataset?.vary; if (!which) return;
+        const values = kit.root.querySelector(`#j-vary-${which}-values`), id = event.target.value;
+        values.hidden = !id; values.value = id ? session.suggest(id) : '';
+      });
+      kit.root.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches?.('[data-vary-values]')) { event.preventDefault(); runScenarios(); } });
       kit.root.addEventListener('click', event => {
         const button = event.target.closest('.j-num [data-step]');
         if (button) stepInput(button.parentElement.querySelector('input'), Number(button.dataset.step));

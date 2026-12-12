@@ -33,6 +33,7 @@ Functions that several methods need are in `src/engine/`: `planning.js` (limits,
 | `design(raw)`, `effect(raw, design)` | Read and check what was typed. Use `number`, `positive` and `fail` from the registry's `inputs`, so errors name their field. |
 | `solve(stats, p)`, `powerAt(stats, p, n)` | Call your calculation |
 | `sizes` | The size inputs for "which power at this size?", for example `twoSizes()` for two free groups. The registry derives that question from `powerAt`. |
+| `tied(raw)` | Optional: inputs that cannot vary alone, such as probabilities that must sum to one. *Several values* leaves them out. |
 | `allocations(r, p)` | Label and size of each group |
 | `assumptions`, `allocationRule`, `help` | Text for the user |
 | `protocol`, `rcode` | The two report functions |

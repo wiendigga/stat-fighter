@@ -193,6 +193,8 @@
     ...expansionBase, id: 'chi-square', sizes: [{ id: 'n', label: 'Total observations', hint: 'All cells together.', start: '200', min: 2, max: 1000000 }], name: 'Chi-square · noncentral χ² approximation', signed: false, effectSymbol: 'w', unit: 'observations', totalLabel: 'TOTAL OBSERVATIONS',
     defaults: { mode: 'effect', effect: '0.2', df: '1', cell11: '0.3', cell12: '0.2', cell21: '0.2', cell22: '0.3', alpha: '0.05', power: '0.8' },
     modes: [{ id: 'effect', label: 'Cohen’s w + df', fields: ['effect'] }, { id: 'table', label: '2 × 2 joint probabilities', fields: cells }],
+    // The four probabilities must add up to one and df is fixed by the table: none can vary alone.
+    tied: raw => raw.mode === 'table' ? ['df', ...cells] : [],
     designFields: ['df'], fields: { df: numeric('Chi-square degrees of freedom', '1–100; must be 1 for the 2 × 2 independence mode.', { min: 1, max: 100, step: '1' }), effect: numeric('Effect size · Cohen’s w', '√Σ[(alternative − null)² / null] over cells.', { min: .001, max: 5 }), ...Object.fromEntries(cells.map((id,i)=>[id,numeric(`Joint probability · row ${Math.floor(i/2)+1}, column ${i%2+1}`, 'Four positive joint probabilities must sum to one.', { min: 0, max: 1 })])) },
     design(raw) { const df = whole(raw,'df','Degrees of freedom',1,100); if (raw.mode === 'table' && df !== 1) fail('df','A 2 × 2 independence table requires df = 1.'); return { df }; },
     effectRange: { min: .001, max: 5, label: 'Cohen’s w' }, effectErrorField: 'cell11',
